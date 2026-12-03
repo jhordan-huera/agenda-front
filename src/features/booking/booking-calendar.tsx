@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { WEEK_DAYS } from "@/lib/constants/business";
-import { capitalize, formatDate } from "@/lib/format";
+import { capitalize, formatDate, plural } from "@/lib/format";
 import { addDaysISO, addMonthsISO, eachDayISO, endOfMonthISO, startOfMonthISO, startOfWeekISO } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ISODate } from "@/types";
@@ -11,13 +11,19 @@ interface BookingCalendarProps {
   today: ISODate;
   /** Última fecha reservable (hoy + anticipación máxima). */
   lastDate: ISODate;
-  availableDates: Set<ISODate>;
+  /** Cuántas horas libres le quedan a cada día que tiene alguna (los demás no se pueden elegir). */
+  slotCounts: ReadonlyMap<ISODate, number>;
   selected: ISODate | null;
   onSelect: (date: ISODate) => void;
 }
 
-/** Calendario mensual en el que sólo se pueden elegir días con horas libres. */
-export function BookingCalendar({ today, lastDate, availableDates, selected, onSelect }: BookingCalendarProps) {
+/**
+ * Calendario mensual en el que sólo se pueden elegir días con horas libres, al lado de las horas del día elegido
+ * (pedido del dueño, 2026-12-03, con el estilo de la «Cabecera de marca», spec 055): los días con horas en el tono
+ * suave del negocio, el elegido pintado con su color y hoy subrayado. Cada día dice a los lectores de pantalla cuántas
+ * horas le quedan.
+ */
+export function BookingCalendar({ today, lastDate, slotCounts, selected, onSelect }: BookingCalendarProps) {
   const [month, setMonth] = useState(() => startOfMonthISO(selected ?? today));
   // Si la fecha elegida cambia sin tocar el calendario (p. ej. el día pedido ya pasó y se propone
   // el primer día con huecos, en otro mes), se muestra su mes.
@@ -31,7 +37,7 @@ export function BookingCalendar({ today, lastDate, availableDates, selected, onS
   const days = eachDayISO(startOfWeekISO(month), addDaysISO(startOfWeekISO(endOfMonthISO(month)), 6));
 
   return (
-    <div className="rounded-xl border bg-background p-3">
+    <div className="rounded-2xl border bg-background p-3 sm:p-4">
       <div className="mb-2 flex items-center justify-between">
         <Button
           variant="ghost"
@@ -62,10 +68,11 @@ export function BookingCalendar({ today, lastDate, availableDates, selected, onS
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-1.5">
         {days.map((day) => {
           if (!day.startsWith(month.slice(0, 7))) return <span key={day} aria-hidden />;
-          const available = availableDates.has(day);
+          const count = day <= lastDate ? (slotCounts.get(day) ?? 0) : 0;
+          const available = count > 0;
           const isSelected = day === selected;
           return (
             <button
@@ -73,17 +80,18 @@ export function BookingCalendar({ today, lastDate, availableDates, selected, onS
               type="button"
               disabled={!available}
               aria-pressed={isSelected}
-              aria-label={`${capitalize(formatDate(day, "EEEE d 'de' MMMM"))}${available ? "" : ", sin horas disponibles"}`}
+              aria-label={`${capitalize(formatDate(day, "EEEE d 'de' MMMM"))}, ${available ? plural(count, "hora libre", "horas libres") : "sin horas disponibles"}`}
               onClick={() => onSelect(day)}
               className={cn(
-                "flex aspect-square items-center justify-center rounded-md tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                available ? "bg-accent font-bold text-ink hover:bg-[color-mix(in_oklch,var(--accent),var(--ink)_10%)]" : "text-muted-foreground/50",
-                // El día elegido se marca con el resaltador (igual que la hora).
-                isSelected && "bg-transparent hover:bg-transparent",
+                "flex aspect-square items-center justify-center rounded-xl tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                available
+                  ? "bg-accent font-bold text-ink hover:bg-[color-mix(in_oklch,var(--accent),var(--primary)_14%)]"
+                  : "text-muted-foreground/50",
+                isSelected && "bg-primary text-primary-foreground hover:bg-primary",
                 day === today && "underline decoration-2 underline-offset-4",
               )}
             >
-              <span className={cn(isSelected && "marker marker-sweep px-1.5 text-base font-extrabold")}>{formatDate(day, "d")}</span>
+              {formatDate(day, "d")}
             </button>
           );
         })}

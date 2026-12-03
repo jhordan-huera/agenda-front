@@ -31,7 +31,8 @@ function useNearViewport(margin = "300px") {
 /**
  * Ubicación del local en la página de reservas: el punto exacto en nuestro mapa y "Cómo llegar". Si el negocio
  * no marcó su punto pero escribió su dirección, el mapa de Google con esa dirección (2026-11-11). Los dos se cargan
- * sólo cuando el paciente baja hasta ellos.
+ * sólo cuando el paciente baja hasta ellos. Un solo botón para abrir el mapa (spec 055): el mapa de Google ya trae
+ * el suyo, así que el nuestro va sólo con el mapa propio.
  */
 export function BusinessLocationCard({ business }: { business: PublicBusiness }) {
   const { ref, near } = useNearViewport();
@@ -40,8 +41,8 @@ export function BusinessLocationCard({ business }: { business: PublicBusiness })
   if (!point && !address) return null;
   const placeholder = <Skeleton className={point ? "h-40 rounded-none" : "h-52 rounded-none"} />;
   return (
-    <section aria-labelledby="business-location-heading" className="space-y-3">
-      <div ref={ref} className="overflow-hidden rounded-xl border">
+    <section aria-labelledby="business-location-heading" className="overflow-hidden rounded-3xl bg-background">
+      <div ref={ref}>
         {!near ? (
           placeholder
         ) : point ? (
@@ -60,17 +61,19 @@ export function BusinessLocationCard({ business }: { business: PublicBusiness })
           />
         )}
       </div>
-      <div className="px-1">
+      <div className="p-5">
         <h2 id="business-location-heading" className="font-bold">
           Cómo llegar
         </h2>
         {business.address && <p className="text-sm text-muted-foreground">{business.address}</p>}
+        {point && (
+          <Button asChild variant="outline" className="mt-4 h-11 w-full rounded-xl">
+            <a href={getDirectionsUrl(business)} target="_blank" rel="noreferrer">
+              <Navigation /> Abrir en Google Maps
+            </a>
+          </Button>
+        )}
       </div>
-      <Button asChild variant="outline" className="h-10 w-full">
-        <a href={getDirectionsUrl(business)} target="_blank" rel="noreferrer">
-          <Navigation /> Abrir en Google Maps
-        </a>
-      </Button>
     </section>
   );
 }

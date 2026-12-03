@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BrandThemeProvider } from "@/features/branding/brand-theme-provider";
 import { BookingFlow } from "@/features/booking/booking-flow";
 import { BookingHeader } from "@/features/booking/booking-header";
+import "@/features/booking/booking.css";
 import { SocialLinks } from "@/features/loyalty/social-links";
 import { usePublicProfile } from "@/hooks/queries/use-public-booking";
 
@@ -21,21 +22,23 @@ export default function BookingPage() {
   const profileQuery = usePublicProfile(username, searchParams.has("espera"));
 
   if (profileQuery.isPending) {
+    // Con la forma de la página (spec 055): la franja, en gris, y la tarjeta y «Tu reserva» montadas encima. Al
+    // llegar los datos cambian los colores, no el sitio de las cosas.
     return (
       <div className="min-h-screen bg-muted dark:bg-canvas" role="status" aria-label="Cargando">
-        <div className="border-b bg-background">
-          <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-8">
-            <Skeleton className="size-16 rounded-2xl" />
-            <div className="space-y-2">
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="h-7 w-56" />
-              <Skeleton className="h-4 w-40" />
+        <div className="bg-foreground/[0.07]">
+          <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-8 pb-28 sm:flex-row sm:gap-6 sm:pt-12 sm:pb-36">
+            <Skeleton className="size-16 rounded-2xl sm:size-24" />
+            <div className="space-y-3">
+              <Skeleton className="h-9 w-56 sm:h-11 sm:w-96" />
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-5 w-72 max-w-full" />
             </div>
           </div>
         </div>
-        <div className="mx-auto grid grid-cols-1 max-w-5xl gap-6 px-4 py-8 lg:grid-cols-[1fr_320px]">
-          <Skeleton className="h-96 rounded-2xl" />
-          <Skeleton className="h-48 rounded-xl" />
+        <div className="mx-auto -mt-20 grid max-w-5xl grid-cols-1 gap-6 px-4 sm:-mt-24 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="h-[28rem] rounded-3xl bg-background" />
+          <div className="hidden h-60 rounded-3xl bg-background lg:block" />
         </div>
       </div>
     );
@@ -80,13 +83,15 @@ export default function BookingPage() {
   return (
     <BrandThemeProvider colors={profile.business.brandColors}>
       {/* En el oscuro, el fondo es el lienzo: así las tarjetas quedan más claras que él, como en el claro (spec 019). */}
-      <div className="flex min-h-screen flex-col bg-muted dark:bg-canvas">
+      <div className="booking-page flex min-h-screen flex-col bg-muted dark:bg-canvas">
         <PageTitle title={`Reservar con ${profile.business.name}`} />
         <BookingHeader business={profile.business} professionals={profile.professionals} />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
+        {/* La tarjeta y «Tu reserva» suben sobre el borde de la franja (spec 055). */}
+        <main className="relative mx-auto -mt-20 w-full max-w-5xl flex-1 px-4 pb-6 sm:-mt-24 sm:pb-8">
           {profile.services.length === 0 ? (
             <EmptyState
               icon={CalendarX2}
+              className="rounded-3xl border-solid"
               title="Este negocio aún no tiene servicios disponibles"
               description="Vuelve a intentarlo más tarde."
             />

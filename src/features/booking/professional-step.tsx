@@ -2,6 +2,7 @@ import { Users } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { cn } from "@/lib/utils";
 import type { PublicProfessional } from "@/types";
+import { ChoiceName } from "./choice-name";
 
 /** "El primero disponible": la cita va a quien tenga libre la hora elegida. */
 export const ANY_PROFESSIONAL = "any";
@@ -14,12 +15,12 @@ interface ProfessionalStepProps {
 }
 
 const OPTION =
-  "flex w-full items-center gap-4 bg-background px-4 py-4 text-left transition-colors outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5";
+  "flex w-full items-center gap-4 bg-background px-4 py-4 text-left transition-colors outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6";
 
 /** Con varias agendas: con quién quiere atenderse el paciente. */
 export function ProfessionalStep({ professionals, selectedId, onSelect }: ProfessionalStepProps) {
   return (
-    <div role="radiogroup" aria-label="Profesionales" className="divide-y overflow-hidden rounded-xl border">
+    <div role="radiogroup" aria-label="Profesionales" className="divide-y overflow-hidden rounded-2xl border">
       <button
         type="button"
         role="radio"
@@ -31,7 +32,7 @@ export function ProfessionalStep({ professionals, selectedId, onSelect }: Profes
           <Users className="size-5" aria-hidden />
         </span>
         <span className="min-w-0">
-          <span className="block text-lg font-bold">El primero disponible</span>
+          <ChoiceName name="El primero disponible" selected={selectedId === ANY_PROFESSIONAL} />
           <span className="block text-muted-foreground">Verás todas las horas libres y te atiende quien tenga la que elijas.</span>
         </span>
       </button>
@@ -48,7 +49,7 @@ export function ProfessionalStep({ professionals, selectedId, onSelect }: Profes
           >
             <UserAvatar name={professional.displayName} src={professional.avatarUrl} />
             <span className="min-w-0">
-              <span className="block text-lg font-bold">{professional.displayName}</span>
+              <ChoiceName name={professional.displayName} selected={selected} />
               {professional.title && <span className="block text-muted-foreground">{professional.title}</span>}
             </span>
           </button>
