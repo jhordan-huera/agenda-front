@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { APP_NAME } from "@/lib/constants/app";
 import { cn } from "@/lib/utils";
@@ -10,20 +11,24 @@ interface LogoProps {
   tone?: "default" | "inverse";
   /** Sólo el símbolo, sin el nombre (el menú encogido, spec 036). */
   markOnly?: boolean;
+  /** En lugar del símbolo de Agenda360 (el logo del negocio en el menú del panel, spec 056). */
+  mark?: ReactNode;
+  /** Lo que dice el enlace a los lectores de pantalla (por defecto, «Agenda360»). */
+  label?: string;
 }
 
 // "Agenda360" → "Agenda" en negrita y "360" más ligero, junto al símbolo.
 const [, WORD = APP_NAME, NUMBER = ""] = /^(\D+)(\d*)$/.exec(APP_NAME) ?? [];
 
 /** Logotipo: el símbolo (calendario con el día reservado) y el nombre en el color de la marca (o claro, sobre `shell`). */
-export function Logo({ href = "/", className, tone = "default", markOnly = false }: LogoProps) {
+export function Logo({ href = "/", className, tone = "default", markOnly = false, mark, label = APP_NAME }: LogoProps) {
   return (
     <Link
       to={href}
-      aria-label={APP_NAME}
+      aria-label={label}
       className={cn("inline-flex items-center gap-2 rounded-md text-xl tracking-[-0.02em]", tone === "inverse" ? "text-shell-foreground" : "text-ink", className)}
     >
-      <BrandMark />
+      {mark ?? <BrandMark />}
       {!markOnly && <Wordmark />}
     </Link>
   );

@@ -1,6 +1,8 @@
 import { ExternalLink, LogOut } from "lucide-react";
 import type { ReactNode } from "react";
+import { BusinessLogoMark } from "@/components/shared/business-logo-mark";
 import { Logo } from "@/components/shared/logo";
+import { APP_NAME } from "@/lib/constants/app";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/features/auth/use-permissions";
 import { InstallAppButton } from "@/features/install/install-app";
@@ -18,6 +20,7 @@ import { UserMenu } from "./user-menu";
 /**
  * `bell`: la campana de avisos (spec 014), junto al logo; sólo en la computadora (en el celular va en la barra).
  * Encogido (spec 036): el símbolo, la campana debajo, los iconos del menú y la cuenta en su avatar.
+ * El símbolo es el logo del negocio (spec 056); sin logo, el calendario de Agenda360.
  */
 export function SidebarContent({ onNavigate, bell }: { onNavigate?: () => void; bell?: ReactNode }) {
   const { data: business } = useCurrentBusiness();
@@ -33,7 +36,13 @@ export function SidebarContent({ onNavigate, bell }: { onNavigate?: () => void; 
     <div className="flex h-full w-full flex-col bg-sidebar text-sidebar-foreground">
       <div className={cn("shrink-0", collapsed ? "py-3" : "px-4 pt-6 pb-4")}>
         <div className={cn("flex items-center", collapsed ? "flex-col gap-2" : "justify-between gap-2")}>
-          <Logo href="/dashboard" className={collapsed ? undefined : "px-2"} markOnly={collapsed} />
+          <Logo
+            href="/dashboard"
+            className={collapsed ? undefined : "px-2"}
+            markOnly={collapsed}
+            mark={<BusinessLogoMark logoUrl={business?.logoUrl} />}
+            label={business ? `${business.name}, ${APP_NAME}` : APP_NAME}
+          />
           {bell}
         </div>
         {/* El negocio, en su recuadro (como el espacio de trabajo de una aplicación). */}

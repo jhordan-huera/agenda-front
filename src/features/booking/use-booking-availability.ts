@@ -28,16 +28,19 @@ export function useBookingAvailability(
     [schedules, busySlots, blockedTimes, business.bookingSettings, now],
   );
 
-  const availableDates = useMemo(() => {
-    const dates = new Set<ISODate>();
-    if (!service) return dates;
+  // Cuántas horas libres le quedan a cada día reservable que tiene alguna (también para los días de 7 en 7, spec 055).
+  const slotCounts = useMemo(() => {
+    const counts = new Map<ISODate, number>();
+    if (!service) return counts;
     const ids = agendasKey ? agendasKey.split(",") : [];
     for (let offset = 0; offset <= maxAdvanceDays; offset++) {
       const day = addDaysISO(now.date, offset);
-      if (getAvailableSlotsForAny(day, service.durationMinutes, context, ids).length > 0) dates.add(day);
+      const count = getAvailableSlotsForAny(day, service.durationMinutes, context, ids).length;
+      if (count > 0) counts.set(day, count);
     }
-    return dates;
+    return counts;
   }, [service, now.date, maxAdvanceDays, context, agendasKey]);
+  const availableDates = useMemo(() => new Set(slotCounts.keys()), [slotCounts]);
 
   // El día pedido se conserva mientras se pueda reservar (aunque ya no le queden huecos: se avisa
   // de que la hora no está disponible en vez de cambiar de día sin decirlo). Si no hay día pedido
@@ -57,5 +60,5 @@ export function useBookingAvailability(
   );
   const time = requestedTime && requestedDate === date && slots.includes(requestedTime) ? requestedTime : null;
 
-  return { today: now.date, availableDates, date, slots, time };
+  return { today: now.date, lastDate, availableDates, slotCounts, date, slots, time, context };
 }

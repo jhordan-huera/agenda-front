@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BusinessLogoMark } from "@/components/shared/business-logo-mark";
 import { FullPageLoader } from "@/components/shared/full-page-loader";
 import { useSession } from "@/features/auth/use-session";
 import { closeLater, isClosingLater } from "@/features/appointments/to-close/close-later";
@@ -21,7 +22,7 @@ import { isBillingUnavailable, useBusinessBilling } from "@/hooks/queries/use-bi
 import { useProfessionals } from "@/hooks/queries/use-professionals";
 import { useServices } from "@/hooks/queries/use-services";
 import { useToCloseCount } from "@/hooks/queries/use-to-close";
-import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
+import { APP_NAME, DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { TO_CLOSE_PARAM } from "@/lib/constants/notices";
 import { getHomePath, loginPathFor } from "@/lib/auth";
 import { AppShell } from "./app-shell";
@@ -151,6 +152,9 @@ function DashboardShell() {
               homeHref="/dashboard"
               renderSidebar={(onNavigate) => <SidebarContent onNavigate={onNavigate} bell={onNavigate ? null : bell("start")} />}
               bell={bell("end")}
+              // El logo del negocio en la barra del celular (spec 056), como en el menú.
+              mark={<BusinessLogoMark logoUrl={business?.logoUrl} />}
+              markLabel={business ? `${business.name}, ${APP_NAME}` : undefined}
               banner={
                 <>
                   {session?.support ? (
