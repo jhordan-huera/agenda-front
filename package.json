@@ -23,7 +23,8 @@
     "check:surveys": "node scripts/check-surveys.ts",
     "check:control-reminders": "node scripts/check-control-reminders.ts",
     "check:loyalty": "node scripts/check-loyalty.ts",
-    "check:password-recovery": "node scripts/check-password-recovery.ts"
+    "check:password-recovery": "node scripts/check-password-recovery.ts",
+    "check:booking-page": "node scripts/check-booking-page.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

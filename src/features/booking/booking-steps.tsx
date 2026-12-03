@@ -12,8 +12,10 @@ const STEP_LABELS: Record<BookingStep, string> = {
 };
 
 /**
- * Pasos de la reserva como pestañas de agenda sobre la hoja: la del paso actual es del mismo
- * papel que la hoja y se une a ella; las de pasos ya hechos permiten volver atrás.
+ * Los pasos de la reserva como círculos numerados unidos por una línea (spec 055, pedido del dueño: «que se van
+ * pintando cuando se pase»). Al avanzar, primero se llena la línea hacia el paso siguiente y después se pinta su
+ * círculo (booking.css). El actual va pintado y con un aro; el hecho, pintado con un check, se toca para volver; el
+ * que falta, en blanco. En el móvil sólo se ve el nombre del actual (los demás lo dicen a los lectores de pantalla).
  */
 export function BookingSteps({
   steps,
@@ -25,32 +27,53 @@ export function BookingSteps({
   current: BookingStep;
   onStepClick: (step: BookingStep) => void;
 }) {
-  const STEPS = steps.map((value) => ({ value, label: STEP_LABELS[value] }));
-  const currentIndex = STEPS.findIndex((step) => step.value === current);
+  const currentIndex = steps.indexOf(current);
 
   return (
-    <ol className="flex gap-1 px-2 sm:px-4">
-      {STEPS.map((step, index) => {
+    <ol className={cn("grid", steps.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
+      {steps.map((step, index) => {
         const done = index < currentIndex;
         const active = index === currentIndex;
+        const label = STEP_LABELS[step];
         return (
-          // En móvil la pestaña actual ocupa el espacio (con su nombre); las demás sólo muestran el número.
-          <li key={step.value} className={cn("min-w-0 sm:flex-none", active ? "flex-1" : "w-12 shrink-0 sm:w-auto")}>
+          <li key={step} className="relative min-w-0">
+            {index < steps.length - 1 && (
+              <span
+                aria-hidden
+                className="absolute top-[15px] right-[calc(-50%+1.25rem)] left-[calc(50%+1.25rem)] h-[3px] overflow-hidden rounded-full bg-border sm:top-[17px] sm:right-[calc(-50%+1.5rem)] sm:left-[calc(50%+1.5rem)]"
+              >
+                <span className="booking-step-line block size-full bg-primary" style={{ transform: `scaleX(${done ? 1 : 0})` }} />
+              </span>
+            )}
             <button
               type="button"
               disabled={!done}
-              onClick={() => onStepClick(step.value)}
+              onClick={() => onStepClick(step)}
               aria-current={active ? "step" : undefined}
-              aria-label={`Paso ${index + 1}: ${step.label}${done ? " (hecho)" : ""}`}
-              className={cn(
-                "relative -mb-px flex h-11 w-full items-center justify-center gap-2 rounded-t-lg border border-b-0 px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:cursor-default sm:px-4",
-                active && "z-10 border-border bg-background font-bold text-ink",
-                done && "border-transparent bg-accent font-semibold text-ink hover:bg-[color-mix(in_oklch,var(--accent),var(--ink)_8%)]",
-                !active && !done && "border-transparent text-muted-foreground",
-              )}
+              aria-label={`Paso ${index + 1}: ${label}${done ? " (hecho)" : ""}`}
+              className="group flex w-full flex-col items-center gap-2 rounded-lg pb-1 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
             >
-              {done ? <Check className="size-4 shrink-0" aria-hidden /> : <span className="tabular-nums">{index + 1}</span>}
-              <span className={cn("truncate", !active && "hidden sm:inline")}>{step.label}</span>
+              <span
+                aria-hidden
+                className={cn(
+                  "booking-step-dot grid size-8 shrink-0 place-items-center rounded-full border-2 text-sm font-bold tabular-nums sm:size-9",
+                  active && "border-primary bg-primary text-primary-foreground shadow-[0_0_0_5px_var(--highlight)]",
+                  done && "border-primary bg-primary text-primary-foreground group-hover:brightness-110",
+                  !active && !done && "border-border bg-background text-muted-foreground",
+                )}
+              >
+                {done ? <Check className="booking-pop-late size-4" strokeWidth={3} /> : index + 1}
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "text-[13px] leading-tight whitespace-nowrap sm:text-sm sm:whitespace-normal",
+                  active ? "font-bold text-ink" : "hidden sm:block",
+                  done ? "font-semibold text-foreground group-hover:underline group-hover:underline-offset-4" : !active && "text-muted-foreground",
+                )}
+              >
+                {label}
+              </span>
             </button>
           </li>
         );
