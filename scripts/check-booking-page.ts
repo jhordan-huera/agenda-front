@@ -6,6 +6,8 @@
  *   negocio), las citas ocupadas y varias agendas («el primero disponible»).
  * - describeNextFreeSlot: hoy, mañana, los próximos 6 días y más adelante, sola o dentro de una frase.
  * - isRedundantDescription: la descripción que sólo repite el nombre del servicio.
+ * - expectsPayment (spec 056): cuándo se ve el círculo «Pago» desde el inicio (se cobra y alguna agenda posible
+ *   recibe transferencias), también con el precio oculto, el recargo a domicilio y una página guardada de antes.
  *
  * El «hoy» de las pruebas es fijo (miércoles 2 de diciembre de 2026, 10:15): no dependen del día en que se corren.
  * Node ejecuta los .ts directamente; el gancho de abajo resuelve el alias `@/` y los imports sin extensión de src/
@@ -35,6 +37,7 @@ registerHooks({
 const { describeNextFreeSlot, findNextFreeSlot, isRedundantDescription } = await import(
   "../src/features/booking/next-free-slot.ts"
 );
+const { expectsPayment } = await import("../src/features/booking/payment-expectation.ts");
 const { getAvailableSlotsForAny } = await import("../src/lib/availability.ts");
 const { addDaysISO, getDayOfWeek } = await import("../src/lib/time.ts");
 
@@ -219,6 +222,31 @@ ok(isRedundantDescription("Evaluación inicial", "Evaluacion inicial"), "sin la 
 ok(!isRedundantDescription("Terapia de pareja", "Terapia de pareja, 2 personas por sesión"), "con algo más: se muestra");
 ok(!isRedundantDescription("Terapia", ""), "vacía: nada que comparar");
 ok(!isRedundantDescription("Terapia", " . "), "sólo puntos y espacios: nada que comparar");
+
+console.log("expectsPayment: el círculo «Pago» desde el inicio (spec 056)");
+type PaymentService = Parameters<typeof expectsPayment>[0];
+const paid: PaymentService = { hasPrice: true, hasHomeVisitFee: false, modes: ["business"] };
+const free: PaymentService = { hasPrice: false, hasHomeVisitFee: false, modes: ["business"] };
+const freeWithHomeFee: PaymentService = { hasPrice: false, hasHomeVisitFee: true, modes: ["business", "home"] };
+const onlyHome: PaymentService = { hasPrice: false, hasHomeVisitFee: true, modes: ["home"] };
+const withAccounts = { acceptsTransfers: true };
+const withoutAccounts = { acceptsTransfers: false };
+ok(expectsPayment(paid, [withAccounts], null), "con precio y una agenda con cuentas: sí");
+ok(!expectsPayment(free, [withAccounts], null), "sin precio: no");
+ok(!expectsPayment(paid, [withoutAccounts], null), "con precio y una agenda sin cuentas: no");
+ok(!expectsPayment(paid, [], null), "nadie atiende el servicio: no");
+ok(expectsPayment(paid, [withoutAccounts, withAccounts], null), "«el primero disponible» con una agenda con cuentas y otra sin: sí");
+ok(!expectsPayment(paid, [withoutAccounts, withoutAccounts], null), "«el primero disponible» sin cuentas en ninguna: no");
+ok(expectsPayment(freeWithHomeFee, [withAccounts], "home"), "sin precio, con recargo y a domicilio: sí");
+ok(!expectsPayment(freeWithHomeFee, [withAccounts], "business"), "sin precio, con recargo y en el local: no");
+ok(!expectsPayment(freeWithHomeFee, [withAccounts], null), "sin precio, con recargo y el lugar sin elegir: aún no");
+ok(expectsPayment(onlyHome, [withAccounts], null), "sin precio, con recargo y sólo a domicilio: sí, aunque no se haya elegido el lugar");
+// Con el precio oculto la página recibe el precio en 0, pero `hasPrice` dice que se cobra.
+const hidden = { ...paid, price: 0, showPrice: false } as PaymentService;
+ok(expectsPayment(hidden, [withAccounts], null), "con el precio oculto: sí (lo dice `hasPrice`, sin el monto)");
+// Una página guardada en la CDN de antes de la spec 056 no trae los sí/no: el círculo no se adelanta.
+const old = { modes: ["business"] } as unknown as PaymentService;
+ok(!expectsPayment(old, [{} as typeof withAccounts], null), "una página de antes, sin los sí/no: no (al confirmar manda la respuesta)");
 
 if (failures > 0) {
   console.log(`\n${failures} comprobación(es) fallaron.`);

@@ -21,6 +21,8 @@ import { BusinessLocationCard } from "./business-location-card";
 import { ConfirmStep } from "./confirm-step";
 import { initialContact, otherPeopleOf, type ContactValues } from "./contact";
 import { describeNextFreeSlot, findNextFreeSlot, type FreeSlot } from "./next-free-slot";
+import { expectsPayment } from "./payment-expectation";
+import { PaymentStep, type BookingReceipt } from "./payment-step";
 import { ANY_PROFESSIONAL, ProfessionalStep } from "./professional-step";
 import { DetailsStep } from "./details-step";
 import { forgetSavedContact, saveContact } from "./saved-contact";
@@ -45,7 +47,7 @@ const BLOCKING_ERRORS = new Set(["forbidden", "rate_limited", "plan_limit", "una
 const LOST_RESPONSE_TOAST = "booking-lost-response";
 
 /** El orden de todos los pasos, para saber si se avanza o se vuelve (el paso nuevo entra por un lado o por el otro). */
-const STEP_ORDER: BookingStep[] = ["service", "professional", "datetime", "details", "confirm"];
+const STEP_ORDER: BookingStep[] = ["service", "professional", "datetime", "details", "confirm", "payment"];
 
 /** Lo que espera el paso siguiente tras elegir un servicio o un profesional: se ve el check y el resaltador (spec 055). */
 const ADVANCE_DELAY_MS = 400;
@@ -60,6 +62,7 @@ const STEP_COPY: Record<BookingStep, { title: string; description: string }> = {
   datetime: { title: "Elige fecha y hora", description: "Sólo se muestran los horarios disponibles." },
   details: { title: "Tus datos", description: "Los necesitamos para confirmar tu cita." },
   confirm: { title: "Confirma tu reserva", description: "Revisa que todo esté correcto antes de reservar." },
+  payment: { title: "Pago por transferencia", description: "Tu cita quedó reservada. Si ya transferiste, envía el comprobante." },
 };
 
 export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBusinessProfile }) {
@@ -98,6 +101,11 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
    */
   const [unconfirmedInput, setUnconfirmedInput] = useState<PublicBookingInput | null>(null);
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
+  /**
+   * Después de reservar con pago por transferencia (spec 056): "payment" mientras se ve el paso «Pago» y, al
+   * terminarlo, cómo quedó el comprobante (lo dice la pantalla final). null: sin paso «Pago».
+   */
+  const [paymentStage, setPaymentStage] = useState<"payment" | BookingReceipt | null>(null);
   /**
    * Horas que este navegador ya sabe ocupadas aunque la página aún no lo refleje (la página de
    * reservas se guarda unos segundos en la CDN): la que se acaba de reservar y la que se ocupó.
@@ -142,19 +150,17 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
     }
     return { byService, first: first && describeNextFreeSlot(first, context.now.date, true) };
   }, [services, profile.professionals, context]);
-  // «Profesional» se suma con un servicio de varias agendas. Antes de elegir, si algún servicio lo pregunta: así los
-  // círculos no cambian de 4 a 5 al tocar el primero (spec 055).
-  const steps: BookingStep[] = (service ? asksProfessional : services.some(asksProfessionalFor))
-    ? ["service", "professional", "datetime", "details", "confirm"]
-    : ["service", "datetime", "details", "confirm"];
-  // Si el servicio deja de estar disponible, se vuelve al primer paso; sin elegir profesional, a ese paso.
-  const currentStep: BookingStep = !service
-    ? "service"
-    : step === "professional" && !asksProfessional
-      ? "datetime"
-      : asksProfessional && !professionalChoice && step !== "service"
-        ? "professional"
-        : step;
+  // Si el servicio deja de estar disponible, se vuelve al primer paso; sin elegir profesional, a ese paso. Ya
+  // reservada, sólo queda el paso «Pago» (spec 056).
+  const currentStep: BookingStep = confirmation
+    ? "payment"
+    : !service
+      ? "service"
+      : step === "professional" && !asksProfessional
+        ? "datetime"
+        : asksProfessional && !professionalChoice && step !== "service"
+          ? "professional"
+          : step;
   // Mientras se reserva, o para reintentar tras perder la respuesta, se sigue mostrando la hora
   // enviada aunque al recargar la disponibilidad ya figure ocupada (por esta misma reserva).
   const holdsPendingTime =
@@ -217,7 +223,7 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
   // Dónde será la cita: la única modalidad del servicio o, al confirmar, la que eligió el cliente.
   const place: ServiceMode | null = !service
     ? null
-    : currentStep === "confirm" && pendingInput
+    : (currentStep === "confirm" || currentStep === "payment") && pendingInput
       ? getPlace(pendingInput)
       : service.modes.length === 1
         ? service.modes[0]
@@ -225,8 +231,24 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
   // El local sólo interesa si el cliente va a ir: no en citas a domicilio o virtuales, ni si nada se atiende en el local.
   const showLocation = (place === null || place === "business") && services.some((s) => s.modes.includes("business"));
 
+  // «Profesional» se suma con un servicio de varias agendas. Antes de elegir, si algún servicio lo pregunta: así los
+  // círculos no cambian de 4 a 5 al tocar el primero (spec 055).
+  const baseSteps: BookingStep[] = (service ? asksProfessional : services.some(asksProfessionalFor))
+    ? ["service", "professional", "datetime", "details", "confirm"]
+    : ["service", "datetime", "details", "confirm"];
+  // «Pago» al final si la cita se pagará por transferencia (spec 056), desde el inicio para que los círculos no cambien
+  // de número al confirmar: con la agenda elegida o las que hacen el servicio; sin servicio, si alguno se paga así. Ya
+  // reservada, manda la respuesta.
+  const paysByTransfer = confirmation
+    ? Boolean(confirmation.payment)
+    : service
+      ? expectsPayment(service, chosen ? [chosen] : eligible, place)
+      : services.some((candidate) => expectsPayment(candidate, eligibleFor(candidate), null));
+  const steps: BookingStep[] = paysByTransfer ? [...baseSteps, "payment"] : baseSteps;
+
   const reset = () => {
     setConfirmation(null);
+    setPaymentStage(null);
     setServiceId(null);
     setProfessionalChoice(null);
     setRequestedDate(null);
@@ -249,6 +271,8 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
       // Si antes se perdió la respuesta, el aviso ya no hace falta: aquí está la confirmación.
       toast.dismiss(LOST_RESPONSE_TOAST);
       setConfirmation(booked);
+      // Con pago por transferencia, primero el paso «Pago» (spec 056); si no, la pantalla final.
+      setPaymentStage(booked.payment ? "payment" : null);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
       const lostResponse = error instanceof DataError && error.code === "network";
@@ -287,17 +311,24 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
     }
   };
 
-  if (confirmation) {
+  if (confirmation && paymentStage !== "payment") {
     return (
       <BookingSuccess
         confirmation={confirmation}
         business={business}
         clientName={contact.name}
         otherNames={pendingInput?.extraPatients.map((person) => person.name) ?? []}
+        receipt={paymentStage}
+        onShowPayment={() => setPaymentStage("payment")}
         onBookAnother={reset}
       />
     );
   }
+  // En el paso «Pago», «Tu reserva» muestra la cita reservada: la agenda que quedó (también con «el primero
+  // disponible»), su día y su hora.
+  const bookedProfessional = confirmation
+    ? (profile.professionals.find((professional) => professional.id === confirmation.professionalId) ?? shownProfessional)
+    : shownProfessional;
 
   // La barra del celular (spec 055): en Servicio y Profesional con algo elegido, y en Fecha y hora.
   const dock: { title: string; detail: string | null; actionLabel: string; disabled?: boolean; target: BookingStep } | null = !service
@@ -347,7 +378,7 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
       <div ref={stepRef} className={cn("booking-rise min-w-0 scroll-mt-4 rounded-3xl bg-background p-5 sm:p-8", CARD_SHADOW)}>
         <nav aria-label="Pasos de la reserva" className="mb-7 sm:mb-8">
-          <BookingSteps steps={steps} current={currentStep} onStepClick={(target) => goTo(target)} />
+          <BookingSteps steps={steps} current={currentStep} locked={Boolean(confirmation)} onStepClick={(target) => goTo(target)} />
         </nav>
         <section key={currentStep} className={cn("space-y-6", stepMotion.className)} aria-labelledby="booking-step-title">
           <div className="space-y-1">
@@ -465,6 +496,19 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
             </>
           )}
 
+          {currentStep === "payment" && confirmation?.payment && (
+            <PaymentStep
+              confirmation={confirmation}
+              payment={confirmation.payment}
+              business={business}
+              clientName={contact.name}
+              onFinish={(receipt) => {
+                setPaymentStage(receipt);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
+          )}
+
           {currentStep === "confirm" && service && pendingInput && shownTime && (
             <ConfirmStep
               captchaRef={captchaRef}
@@ -515,10 +559,10 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
       <aside className="space-y-6 lg:sticky lg:top-6">
         <BookingSummary
           business={business}
-          professional={shownProfessional}
+          professional={bookedProfessional}
           service={service}
-          date={date}
-          time={shownTime}
+          date={confirmation?.date ?? date}
+          time={confirmation?.startTime ?? shownTime}
           place={place}
           nextFree={nextFree.first}
         />

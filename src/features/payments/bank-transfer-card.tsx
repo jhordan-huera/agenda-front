@@ -1,6 +1,6 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { CircleCheck, Copy, FileUp, Landmark, Loader2 } from "lucide-react";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { toast } from "sonner";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";
@@ -166,9 +166,11 @@ export function DataList({ rows, className }: { rows: DataRow[]; className?: str
   return (
     <dl className={cn("divide-y border-y", className)}>
       {rows.map((row) => (
-        <div key={row.label} className="flex items-center justify-between gap-3 py-2.5">
+        // Un número (cuenta, cédula) que no cabe al lado de la etiqueta baja entero a su línea, a la derecha, en vez
+        // de partirse entre dos dígitos (spec 056: en el celular, dentro del paso «Pago»).
+        <div key={row.label} className={cn("flex items-center justify-between gap-x-3 py-2.5", row.copy && "flex-wrap gap-y-0.5")}>
           <dt className="shrink-0 text-sm text-muted-foreground">{row.label}</dt>
-          <dd className="flex min-w-0 items-center gap-1 text-right font-semibold">
+          <dd className={cn("flex min-w-0 items-center gap-1 text-right font-semibold", row.copy && "ml-auto")}>
             <span className={cn("min-w-0 [overflow-wrap:anywhere]", row.copy && "font-mono")}>{row.value}</span>
             {row.copy && (
               <Button
@@ -230,27 +232,47 @@ export type ReceiptUploadMutation = Pick<
 /**
  * Sube la foto o el PDF del comprobante, con progreso; al terminar, quien cobra recibe un aviso. `sentText`:
  * lo que dice el aviso de «Comprobante enviado» (por defecto, el del paciente).
+ *
+ * `variant="area"` (el paso «Pago» de la reserva, spec 056): un recuadro grande de todo el ancho, en el que también
+ * se puede soltar el archivo. `notifySent={false}`: sin el aviso flotante, porque quien lo usa ya muestra el envío.
  */
 export function ReceiptUploadButton({
   upload,
   onSent,
   sentText = "El negocio lo revisará y confirmará tu pago.",
+  variant = "button",
+  notifySent = true,
   className,
 }: {
   upload: ReceiptUploadMutation;
   onSent: () => void;
   sentText?: string;
+  variant?: "button" | "area";
+  notifySent?: boolean;
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState(0);
+  const [dragging, setDragging] = useState(false);
   // Evita dos subidas a la vez (p. ej. "Reintentar" en el aviso mientras ya se envía otro archivo).
   const sending = useRef(false);
 
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (file) void checkAndSend(file);
+  };
+
+  // Soltar el archivo encima del recuadro (sin esto, el navegador lo abriría en la pestaña).
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    const file = event.dataTransfer.files[0];
+    if (file && !upload.isPending) void checkAndSend(file);
+  };
+
+  /** El tipo y el peso, igual al elegirlo y al soltarlo. */
+  const checkAndSend = async (file: File) => {
     const type = fileContentType(file);
     if (!(RECEIPT_TYPES as readonly string[]).includes(type)) {
       toast.error("Sube una foto (JPG, PNG, WebP, HEIC) o un PDF.");
@@ -270,7 +292,7 @@ export function ReceiptUploadButton({
     setProgress(0);
     try {
       await upload.mutateAsync({ file, onProgress: setProgress });
-      toast.success("Comprobante enviado", { description: sentText });
+      if (notifySent) toast.success("Comprobante enviado", { description: sentText });
       onSent();
     } catch (error) {
       // Si la red falló (o la subida tardó demasiado), se puede reintentar con el mismo archivo.
@@ -284,9 +306,45 @@ export function ReceiptUploadButton({
     }
   };
 
+  const input = (
+    <input ref={inputRef} type="file" accept="image/*,application/pdf" className="sr-only" tabIndex={-1} onChange={handleFile} />
+  );
+
+  if (variant === "area") {
+    return (
+      <div
+        className={cn("grid gap-2", className)}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+      >
+        {input}
+        <button
+          type="button"
+          disabled={upload.isPending}
+          onClick={() => inputRef.current?.click()}
+          className={cn(
+            "flex w-full flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:hover:border-border",
+            dragging && "border-primary bg-accent",
+          )}
+        >
+          <span aria-hidden className="mb-1 grid size-12 place-items-center rounded-full bg-accent text-ink">
+            {upload.isPending ? <Loader2 className="size-5 animate-spin" /> : <FileUp className="size-5" />}
+          </span>
+          <span className="font-bold">{upload.isPending ? "Enviando…" : "Sube tu comprobante"}</span>
+          <span className="text-sm text-muted-foreground">Foto o PDF, hasta 10 MB</span>
+        </button>
+        {upload.isPending && <Progress value={progress} aria-label="Progreso de la subida" />}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("grid gap-2", className)}>
-      <input ref={inputRef} type="file" accept="image/*,application/pdf" className="sr-only" tabIndex={-1} onChange={handleFile} />
+      {input}
       <Button type="button" className="h-11 px-5" disabled={upload.isPending} onClick={() => inputRef.current?.click()}>
         {upload.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <FileUp aria-hidden />}
         {upload.isPending ? "Enviando…" : "Subir comprobante"}

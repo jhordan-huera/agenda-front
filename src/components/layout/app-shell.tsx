@@ -15,6 +15,10 @@ interface AppShellProps {
   banner?: ReactNode;
   /** La campana de avisos (spec 014) en la barra de arriba del celular; en la computadora va en el menú. */
   bell?: ReactNode;
+  /** El símbolo de la barra de arriba del celular (el logo del negocio, spec 056); sin él, el de Agenda360. */
+  mark?: ReactNode;
+  /** Lo que dice ese enlace a los lectores de pantalla (por defecto, «Agenda360»). */
+  markLabel?: string;
 }
 
 /**
@@ -23,7 +27,7 @@ interface AppShellProps {
  * pantalla completa y el menú en un cajón. En escritorio el menú se puede encoger a una barra de iconos
  * (spec 036): el contenido se ensancha. El cajón del celular lo muestra siempre completo.
  */
-export function AppShell({ homeHref, renderSidebar, banner, bell }: AppShellProps) {
+export function AppShell({ homeHref, renderSidebar, banner, bell, mark, markLabel }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, toggle] = useStoredCollapse();
 
@@ -58,7 +62,7 @@ export function AppShell({ homeHref, renderSidebar, banner, bell }: AppShellProp
             {renderSidebar(() => setMobileOpen(false))}
           </SheetContent>
         </Sheet>
-        <Logo href={homeHref} />
+        <Logo href={homeHref} mark={mark} label={markLabel} />
         {bell && <div className="ml-auto">{bell}</div>}
       </header>
 
