@@ -1,0 +1,166 @@
+/*
+ * La página de reservas «Cabecera de marca» (spec 055). Cada movimiento responde a algo: abrir la página, elegir,
+ * avanzar o terminar. Todos son cortos, con curvas de salida y sin bucles. Con «reducir movimiento» no se mueve nada
+ * y todo aparece en su sitio (el bloque del final).
+ */
+
+/* Al abrir: la tarjeta y el talón suben sobre la franja del negocio. */
+@keyframes booking-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.booking-rise {
+  animation: booking-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.booking-rise-late {
+  animation: booking-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+
+/* El paso nuevo entra deslizándose: desde la derecha al avanzar y desde la izquierda al volver. */
+@keyframes booking-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes booking-step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+.booking-step-in {
+  animation: booking-step-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.booking-step-back {
+  animation: booking-step-back 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Los círculos de los pasos: primero se llena la línea y después se pinta el círculo siguiente. */
+.booking-step-line {
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.booking-step-dot {
+  transition:
+    background-color 0.3s 0.35s,
+    border-color 0.3s 0.35s,
+    color 0.3s 0.35s,
+    box-shadow 0.4s 0.35s;
+}
+
+/* El check de lo elegido (servicio, profesional, paso hecho). */
+@keyframes booking-pop {
+  from {
+    transform: scale(0);
+  }
+}
+.booking-pop {
+  animation: booking-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.booking-pop-late {
+  animation: booking-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) 0.3s both;
+}
+
+/* Lo que se escribe en el talón aparece como si se imprimiera. */
+@keyframes booking-print {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-6px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.booking-print {
+  animation: booking-print 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Las horas de un día aparecen una tras otra (cada botón lleva su --d). */
+@keyframes booking-slot-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.booking-slot-in {
+  animation: booking-slot-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0s);
+}
+
+/* La barra del celular sube al aparecer. */
+@keyframes booking-dock-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.booking-dock-up {
+  animation: booking-dock-up 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/*
+ * Mientras se ve la barra del celular (debajo de `lg`), la página deja abajo su espacio para que no tape el pie ni lo
+ * último de la tarjeta.
+ */
+@media (max-width: 63.99rem) {
+  .booking-page:has(.booking-dock) {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* El check de «¡Cita reservada correctamente!» se dibuja: primero el círculo y después el trazo. */
+@keyframes booking-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.booking-draw-circle {
+  stroke-dasharray: 190;
+  stroke-dashoffset: 190;
+  animation: booking-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+}
+.booking-draw-check {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: booking-draw 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.75s forwards;
+}
+
+/*
+ * El talón: dos muescas a los lados, a la altura de la línea de corte que va antes del total (--cut, desde abajo).
+ * Es una máscara: deja ver el fondo que haya detrás, en claro y en oscuro.
+ */
+.booking-ticket {
+  --cut: 4.5rem;
+  -webkit-mask:
+    radial-gradient(circle 11px at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 11px at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-rise,
+  .booking-rise-late,
+  .booking-step-in,
+  .booking-step-back,
+  .booking-pop,
+  .booking-pop-late,
+  .booking-print,
+  .booking-slot-in,
+  .booking-dock-up {
+    animation: none;
+  }
+  .booking-step-line,
+  .booking-step-dot {
+    transition: none;
+  }
+  .booking-draw-circle,
+  .booking-draw-check {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

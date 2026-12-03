@@ -20,9 +20,10 @@ interface BookingSuccessProps {
 }
 
 /**
- * La cita queda apuntada: la hora reservada se marca con el resaltador. Si la agenda cobra por
- * transferencia, al lado (debajo en el móvil) van sus cuentas (todas, una debajo de otra) y el
- * envío del comprobante.
+ * La cita queda apuntada: arriba, un check del color del negocio que se dibuja (spec 055), y la cita en un talón con
+ * la hora marcada con el resaltador; con precio, el precio va debajo de la línea de corte. Si la agenda cobra por
+ * transferencia, al lado (debajo en el móvil) van sus cuentas (todas, una debajo de otra) y el envío del
+ * comprobante.
  */
 export function BookingSuccess({ confirmation, business, clientName, otherNames = [], onBookAnother }: BookingSuccessProps) {
   const currency = business.currency;
@@ -38,7 +39,6 @@ export function BookingSuccess({ confirmation, business, clientName, otherNames 
       ? [{ label: "Lugar", value: confirmation.meetingUrl ? "Videollamada" : "Videollamada (te enviaremos el enlace)" }]
       : []),
     ...(atBusiness && business.address ? [{ label: "Lugar", value: business.address }] : []),
-    ...(confirmation.showPrice ? [{ label: "Precio", value: formatPrice(confirmation.price, currency) }] : []),
   ];
 
   const { payment } = confirmation;
@@ -46,34 +46,60 @@ export function BookingSuccess({ confirmation, business, clientName, otherNames 
   return (
     // Con pago por transferencia, en pantallas anchas los datos van a la derecha, a la misma altura.
     <div className={cn("mx-auto grid grid-cols-1 gap-4", payment ? "max-w-5xl items-start lg:grid-cols-2" : "max-w-xl")}>
-      <div className="min-w-0 rounded-2xl border bg-background p-6 sm:p-9" role="status">
-        <h2 className="text-3xl font-extrabold tracking-[-0.02em]">¡Cita reservada correctamente!</h2>
+      <div
+        className="booking-rise min-w-0 rounded-3xl bg-background p-6 shadow-[0_1px_2px_rgb(28_25_23/0.06),0_30px_60px_-30px_color-mix(in_oklch,var(--primary)_45%,transparent)] sm:p-9"
+        role="status"
+      >
+        <svg
+          viewBox="0 0 64 64"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-14 text-primary"
+          aria-hidden
+        >
+          <circle cx="32" cy="32" r="29" strokeWidth="3.5" transform="rotate(-90 32 32)" className="booking-draw-circle" />
+          <path d="M20 33l8 8 16-17" strokeWidth="4" className="booking-draw-check" />
+        </svg>
+        <h2 className="mt-5 text-3xl font-extrabold tracking-[-0.03em]">¡Cita reservada correctamente!</h2>
         <p className="mt-2 text-muted-foreground">
           Queda pendiente hasta que {confirmation.professionalName} la confirme.
         </p>
 
-        <p className="mt-7 text-lg">{capitalize(formatLongDate(confirmation.date))}</p>
-        <p className="mt-1 text-5xl leading-none font-extrabold tracking-[-0.02em] text-ink tabular-nums">
-          <span className="marker marker-sweep [--marker-delay:0.15s]">{confirmation.startTime}</span>
-          <span className="ml-3 text-2xl font-bold tracking-normal text-muted-foreground">
-            hasta las {confirmation.endTime}
-          </span>
-        </p>
-        <TimezoneNote
-          timezone={business.timezone}
-          date={confirmation.date}
-          time={confirmation.startTime}
-          className="mt-3 text-sm"
-        />
+        {/* La cita, como un talón: con precio, el precio queda debajo de la línea de corte, entre las muescas. */}
+        <div className={cn("mt-7 rounded-2xl bg-muted", confirmation.showPrice && "booking-ticket")}>
+          <div className="p-5 sm:p-6">
+            <p className="text-lg">{capitalize(formatLongDate(confirmation.date))}</p>
+            <p className="mt-1 text-5xl leading-none font-extrabold tracking-[-0.02em] text-ink tabular-nums">
+              <span className="marker marker-sweep [--marker-delay:0.9s]">{confirmation.startTime}</span>
+              <span className="ml-3 text-2xl font-bold tracking-normal text-muted-foreground">
+                hasta las {confirmation.endTime}
+              </span>
+            </p>
+            <TimezoneNote
+              timezone={business.timezone}
+              date={confirmation.date}
+              time={confirmation.startTime}
+              className="mt-3 text-sm"
+            />
 
-        <dl className="mt-7 divide-y border-y">
-          {rows.map((row) => (
-            <div key={row.label} className="flex justify-between gap-4 py-3">
-              <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
+            <dl className="mt-5 divide-y border-t">
+              {rows.map((row) => (
+                <div key={row.label} className="flex justify-between gap-4 py-3">
+                  <dt className="text-muted-foreground">{row.label}</dt>
+                  <dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          {confirmation.showPrice && (
+            <dl className="flex h-18 items-center justify-between gap-4 border-t-2 border-dashed px-5 sm:px-6">
+              <dt className="text-muted-foreground">Precio</dt>
+              <dd className="text-xl font-extrabold tabular-nums">{formatPrice(confirmation.price, currency)}</dd>
+            </dl>
+          )}
+        </div>
 
         {confirmation.emailSent && (
           <p className="mt-5 flex items-start gap-2 text-sm text-muted-foreground">

@@ -7,18 +7,21 @@ import { getPlace } from "@/features/appointments/appointment-utils";
 import { useCreateBooking, usePublicWaitlist } from "@/hooks/queries/use-public-booking";
 import { getMinNoticeHours, offersService } from "@/lib/availability";
 import { DataError, getErrorMessage } from "@/lib/data";
-import { capitalize, formatLongDate, plural } from "@/lib/format";
-import { addDaysISO, addMinutesToTime, getDayOfWeek } from "@/lib/time";
+import { capitalize, formatDate, formatDuration, formatLongDate, formatPrice, isPriceVisible, plural } from "@/lib/format";
+import { addMinutesToTime, getDayOfWeek } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import type { PublicBookingInput } from "@/lib/validations/booking";
 import type { BookingConfirmation, BusySlot, ISODate, PublicBusinessProfile, PublicService, ServiceMode } from "@/types";
 import { BookingCalendar } from "./booking-calendar";
+import { BookingDock } from "./booking-dock";
 import { BookingSteps, type BookingStep } from "./booking-steps";
 import { BookingSuccess } from "./booking-success";
 import { BookingSummary } from "./booking-summary";
 import { BusinessLocationCard } from "./business-location-card";
 import { ConfirmStep } from "./confirm-step";
 import { initialContact, otherPeopleOf, type ContactValues } from "./contact";
-import { ProfessionalStep } from "./professional-step";
+import { describeNextFreeSlot, findNextFreeSlot, type FreeSlot } from "./next-free-slot";
+import { ANY_PROFESSIONAL, ProfessionalStep } from "./professional-step";
 import { DetailsStep } from "./details-step";
 import { forgetSavedContact, saveContact } from "./saved-contact";
 import { readServiceLink } from "./service-link";
@@ -40,6 +43,16 @@ const BLOCKING_ERRORS = new Set(["forbidden", "rate_limited", "plan_limit", "una
 
 /** Aviso de "se perdió la respuesta": se cierra si el reintento confirma la reserva. */
 const LOST_RESPONSE_TOAST = "booking-lost-response";
+
+/** El orden de todos los pasos, para saber si se avanza o se vuelve (el paso nuevo entra por un lado o por el otro). */
+const STEP_ORDER: BookingStep[] = ["service", "professional", "datetime", "details", "confirm"];
+
+/** Lo que espera el paso siguiente tras elegir un servicio o un profesional: se ve el check y el resaltador (spec 055). */
+const ADVANCE_DELAY_MS = 400;
+
+/** La sombra de la tarjeta, teñida del color del negocio (spec 055). */
+const CARD_SHADOW =
+  "shadow-[0_1px_2px_rgb(28_25_23/0.06),0_30px_60px_-30px_color-mix(in_oklch,var(--primary)_45%,transparent)]";
 
 const STEP_COPY: Record<BookingStep, { title: string; description: string }> = {
   service: { title: "¿Qué servicio necesitas?", description: "Elige el servicio que quieres reservar." },
@@ -109,14 +122,29 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
   // La agenda que se muestra: la elegida, la única que atiende el servicio o ninguna ("el primero disponible").
   const shownProfessional = chosen ?? (eligible.length === 1 ? eligible[0] : profile.professionals.length === 1 ? profile.professionals[0] : null);
   const agendaIds = chosen ? [chosen.id] : eligible.map((professional) => professional.id);
-  const { today, availableDates, date, slots, time } = useBookingAvailability(
+  const { today, lastDate, availableDates, slotCounts, date, slots, time, context } = useBookingAvailability(
     effectiveProfile,
     service,
     agendaIds,
     requestedDate,
     requestedTime,
   );
-  const steps: BookingStep[] = asksProfessional
+  // La próxima hora libre de cada servicio y la más próxima del negocio (spec 055), con las mismas reglas que el paso
+  // «Fecha y hora» y las agendas que atienden cada servicio (la unión, como «el primero disponible»).
+  const nextFree = useMemo(() => {
+    const byService = new Map<string, string | null>();
+    let first: FreeSlot | null = null;
+    for (const candidate of services) {
+      const ids = profile.professionals.filter((professional) => offersService(professional, candidate.id)).map((professional) => professional.id);
+      const slot = findNextFreeSlot(context, candidate.durationMinutes, ids);
+      byService.set(candidate.id, slot && describeNextFreeSlot(slot, context.now.date));
+      if (slot && (!first || `${slot.date} ${slot.time}` < `${first.date} ${first.time}`)) first = slot;
+    }
+    return { byService, first: first && describeNextFreeSlot(first, context.now.date, true) };
+  }, [services, profile.professionals, context]);
+  // «Profesional» se suma con un servicio de varias agendas. Antes de elegir, si algún servicio lo pregunta: así los
+  // círculos no cambian de 4 a 5 al tocar el primero (spec 055).
+  const steps: BookingStep[] = (service ? asksProfessional : services.some(asksProfessionalFor))
     ? ["service", "professional", "datetime", "details", "confirm"]
     : ["service", "datetime", "details", "confirm"];
   // Si el servicio deja de estar disponible, se vuelve al primer paso; sin elegir profesional, a ese paso.
@@ -132,6 +160,24 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
   const holdsPendingTime =
     currentStep === "confirm" && pendingInput !== null && (createBooking.isPending || unconfirmedInput === pendingInput);
   const shownTime = time ?? (holdsPendingTime ? pendingInput.startTime : null);
+
+  // El paso nuevo entra desde la derecha al avanzar y desde la izquierda al volver; el primero, sin moverse (ya sube
+  // la tarjeta entera).
+  const [stepMotion, setStepMotion] = useState({ step: currentStep, className: "" });
+  if (stepMotion.step !== currentStep) {
+    const forward = STEP_ORDER.indexOf(currentStep) > STEP_ORDER.indexOf(stepMotion.step);
+    setStepMotion({ step: currentStep, className: forward ? "booking-step-in" : "booking-step-back" });
+  }
+
+  // Al elegir un servicio o un profesional, el paso siguiente llega a los 400 ms (al instante con menos movimiento).
+  // Tocar otra opción o salir cancela el que estaba pendiente.
+  const advanceTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
+  const goTo = (next: BookingStep, delayed = false) => {
+    window.clearTimeout(advanceTimer.current);
+    if (!delayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStep(next);
+    else advanceTimer.current = window.setTimeout(() => setStep(next), ADVANCE_DELAY_MS);
+  };
 
   // «Reservar esta hora» (spec 047): con la hora libre, directo a los datos; si ya se tomó, el paso de la fecha y la
   // hora lo dice y muestra las otras horas. Se decide una sola vez, al pintar por primera vez con el servicio.
@@ -253,6 +299,33 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
     );
   }
 
+  // La barra del celular (spec 055): en Servicio y Profesional con algo elegido, y en Fecha y hora.
+  const dock: { title: string; detail: string | null; actionLabel: string; disabled?: boolean; target: BookingStep } | null = !service
+    ? null
+    : currentStep === "service"
+      ? {
+          title: service.name,
+          detail: isPriceVisible(service) ? formatPrice(service.price, business.currency) : formatDuration(service.durationMinutes),
+          actionLabel: asksProfessional ? "Continuar" : "Elegir hora",
+          target: asksProfessional ? "professional" : "datetime",
+        }
+      : currentStep === "professional" && professionalChoice
+        ? {
+            title: service.name,
+            detail: professionalChoice === ANY_PROFESSIONAL ? "El primero disponible" : (chosen?.displayName ?? null),
+            actionLabel: "Elegir hora",
+            target: "datetime",
+          }
+        : currentStep === "datetime"
+          ? {
+              title: service.name,
+              detail: date && time ? `${capitalize(formatDate(date, "EEEE d"))}, ${time}` : "Elige una hora",
+              actionLabel: "Continuar",
+              disabled: !date || !time,
+              target: "details",
+            }
+          : null;
+
   const minNotice = getMinNoticeHours(business.bookingSettings);
   const copy =
     currentStep === "datetime"
@@ -272,9 +345,11 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-      <div ref={stepRef} className="min-w-0 scroll-mt-4">
-        <BookingSteps steps={steps} current={currentStep} onStepClick={setStep} />
-        <section className="space-y-6 rounded-2xl border bg-background p-4 sm:p-7" aria-labelledby="booking-step-title">
+      <div ref={stepRef} className={cn("booking-rise min-w-0 scroll-mt-4 rounded-3xl bg-background p-5 sm:p-8", CARD_SHADOW)}>
+        <nav aria-label="Pasos de la reserva" className="mb-7 sm:mb-8">
+          <BookingSteps steps={steps} current={currentStep} onStepClick={(target) => goTo(target)} />
+        </nav>
+        <section key={currentStep} className={cn("space-y-6", stepMotion.className)} aria-labelledby="booking-step-title">
           <div className="space-y-1">
             <h2 id="booking-step-title" className="text-2xl font-extrabold tracking-[-0.02em]">
               {copy.title}
@@ -287,6 +362,7 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
               services={services}
               currency={business.currency}
               selectedId={serviceId}
+              nextFree={nextFree.byService}
               onSelect={(selected) => {
                 setServiceId(selected.id);
                 // Si el profesional elegido no atiende el nuevo servicio, se vuelve a preguntar.
@@ -295,7 +371,7 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
                 }
                 setRequestedDate(null);
                 setRequestedTime(null);
-                setStep(asksProfessionalFor(selected) ? "professional" : "datetime");
+                goTo(asksProfessionalFor(selected) ? "professional" : "datetime", true);
               }}
             />
           )}
@@ -309,10 +385,10 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
                   setProfessionalChoice(choice);
                   setRequestedDate(null);
                   setRequestedTime(null);
-                  setStep("datetime");
+                  goTo("datetime", true);
                 }}
               />
-              <Button variant="ghost" onClick={() => setStep("service")}>
+              <Button variant="ghost" onClick={() => goTo("service")}>
                 <ArrowLeft /> Cambiar servicio
               </Button>
             </>
@@ -331,12 +407,14 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
                   otro servicio o vuelve más tarde.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,300px)_1fr]">
+                // El mes a la izquierda y las horas del día a la derecha (debajo en el celular), pedido del dueño
+                // del 2026-12-03.
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,19rem)_1fr]">
                   <BookingCalendar
                     key={service.id}
                     today={today}
-                    lastDate={addDaysISO(today, business.bookingSettings.maxAdvanceDays)}
-                    availableDates={availableDates}
+                    lastDate={lastDate}
+                    slotCounts={slotCounts}
                     selected={date}
                     onSelect={(day) => {
                       setRequestedDate(day);
@@ -344,9 +422,10 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
                     }}
                   />
                   <div className="min-w-0">
-                    {date && <p className="mb-3 text-sm font-medium">{capitalize(formatLongDate(date))}</p>}
+                    {date && <p className="mb-3 font-semibold">{capitalize(formatLongDate(date))}</p>}
                     <TimezoneNote timezone={business.timezone} date={date} className="mb-3" />
                     <TimeSlots
+                      key={date ?? "sin-dia"}
                       slots={slots}
                       selected={time}
                       onSelect={(slot) => {
@@ -378,7 +457,8 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
                 <Button variant="ghost" onClick={() => setStep(asksProfessional ? "professional" : "service")}>
                   <ArrowLeft /> {asksProfessional ? "Cambiar profesional" : "Cambiar servicio"}
                 </Button>
-                <Button size="lg" disabled={!date || !time} onClick={() => setStep("details")}>
+                {/* En el celular, «Continuar» está en la barra de abajo. */}
+                <Button size="lg" className="max-lg:hidden" disabled={!date || !time} onClick={() => setStep("details")}>
                   Continuar
                 </Button>
               </div>
@@ -432,7 +512,7 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
         </section>
       </div>
 
-      <aside className="space-y-6 lg:sticky lg:top-6 lg:mt-11">
+      <aside className="space-y-6 lg:sticky lg:top-6">
         <BookingSummary
           business={business}
           professional={shownProfessional}
@@ -440,10 +520,21 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
           date={date}
           time={shownTime}
           place={place}
+          nextFree={nextFree.first}
         />
         {showLocation && <BusinessLocationCard business={business} />}
         <WhatsAppHelp business={business} />
       </aside>
+
+      {dock && (
+        <BookingDock
+          title={dock.title}
+          detail={dock.detail}
+          actionLabel={dock.actionLabel}
+          disabled={dock.disabled}
+          onAction={() => goTo(dock.target)}
+        />
+      )}
     </div>
   );
 }
