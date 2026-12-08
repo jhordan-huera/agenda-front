@@ -59,10 +59,11 @@ interface SummaryCardProps {
   /** Si se da, la tarjeta es un botón que lleva al ranking; `action` lo dice al lector de pantalla. */
   onClick?: () => void;
   action?: string;
+  className?: string;
 }
 
 /** Una cifra del resumen. Con `onClick`, un botón: cambia la cifra y el orden del ranking. */
-function SummaryCard({ label, icon: Icon, tone = "default", value, detail, onClick, action }: SummaryCardProps) {
+function SummaryCard({ label, icon: Icon, tone = "default", value, detail, onClick, action, className }: SummaryCardProps) {
   const content = (
     <>
       <span className="flex items-start justify-between gap-2">
@@ -78,7 +79,7 @@ function SummaryCard({ label, icon: Icon, tone = "default", value, detail, onCli
       </span>
     </>
   );
-  const base = "flex min-w-0 flex-col gap-1 rounded-xl bg-card p-3.5 text-left ring-1 ring-foreground/10 sm:p-4";
+  const base = cn("flex min-w-0 flex-col gap-1 rounded-xl bg-card p-3.5 text-left ring-1 ring-foreground/10 sm:p-4", className);
   if (!onClick) return <div className={base}>{content}</div>;
   return (
     <button
@@ -99,8 +100,8 @@ interface CompareSummaryProps {
   rows: BusinessAnalytics[];
   /** «Sin cerrar»: el ranking por «Sin cerrar», de mayor a menor. */
   onUnclosed: () => void;
-  /** «Salud»: el ranking por «Salud», de menor a mayor. */
-  onHealth: () => void;
+  /** «Salud»: el ranking por «Salud», de menor a mayor. Sin él (con un mes elegido, spec 057), no hay tarjeta de la salud: es de hoy. */
+  onHealth?: () => void;
 }
 
 /**
@@ -114,7 +115,7 @@ export function CompareSummary({ rows, onUnclosed, onHealth }: CompareSummaryPro
   const healthTone: Tone = rows.some((business) => business.health.group === "critical") ? "danger" : totals.atRisk > 0 ? "warning" : "success";
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className={cn("grid grid-cols-2 gap-3", onHealth ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
       <SummaryCard
         label="Citas"
         icon={CalendarCheck}
@@ -148,7 +149,9 @@ export function CompareSummary({ rows, onUnclosed, onHealth }: CompareSummaryPro
         icon={Banknote}
         value={oneCurrency ? formatCurrency(totals.estimatedRevenue, currency) : <span className="text-lg">Varias monedas</span>}
         detail={oneCurrency ? `cobrado ${formatCurrency(totals.collected, currency)}` : `${totals.currencies.join(", ")}: no se suman`}
+        className={onHealth ? undefined : "col-span-2 lg:col-span-1"}
       />
+      {onHealth && (
       <SummaryCard
         label="Salud"
         icon={HeartPulse}
@@ -165,6 +168,7 @@ export function CompareSummary({ rows, onUnclosed, onHealth }: CompareSummaryPro
         onClick={onHealth}
         action="Ver en el ranking, de menos a más salud"
       />
+      )}
     </div>
   );
 }

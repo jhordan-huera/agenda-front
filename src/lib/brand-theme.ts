@@ -239,6 +239,40 @@ export function mixWithOklch(hex: string, other: "black" | "white", share: numbe
   return oklchToHex({ l: color.l * (1 - share) + target * share, c: color.c * (1 - share), h: color.h });
 }
 
+/** Distancia de claridad (OKLCH) entre dos tonos seguidos de una gama: menos, y dos partes vecinas no se distinguen. */
+export const STEP_LIGHTNESS = 0.065;
+
+/**
+ * `n` tonos de una sola gama a partir de `series` (el primero), para las partes de un pastel de la analítica (spec
+ * 057): el mismo tono, la claridad en pasos de STEP_LIGHTNESS. Van hacia donde hay más contraste con el fondo
+ * (`paper`): más oscuros en el claro y más claros en el oscuro; si no caben, hacia el otro lado y, si tampoco,
+ * repartidos entre los dos topes. Todos con 2:1 o más sobre el fondo.
+ */
+export function lightnessSteps(series: string, paper: string, n: number): string[] {
+  const base = rgbToOklch(hexToRgb(series));
+  const dark = rgbToOklch(hexToRgb(paper)).l < 0.5;
+  const at = (l: number) => oklchToHex({ ...base, l });
+  const visible = (l: number) => contrastRatio(at(l), paper) >= 2;
+  // Los topes: lo más claro (en el claro) o lo más oscuro (en el oscuro) que todavía se ve sobre el fondo.
+  let low = dark ? base.l : 0.3;
+  let high = dark ? 0.95 : base.l;
+  if (dark) {
+    while (low > 0.3 && visible(low - 0.005)) low -= 0.005;
+  } else {
+    while (high < 0.95 && visible(high + 0.005)) high += 0.005;
+  }
+  const span = STEP_LIGHTNESS * (n - 1);
+  const towardContrast = dark ? 1 : -1;
+  for (const direction of [towardContrast, -towardContrast]) {
+    const end = base.l + direction * span;
+    if (end >= low - 1e-9 && end <= high + 1e-9) {
+      return Array.from({ length: n }, (_, index) => (index === 0 ? series : at(base.l + direction * STEP_LIGHTNESS * index)));
+    }
+  }
+  const step = n > 1 ? (high - low) / (n - 1) : 0;
+  return Array.from({ length: n }, (_, index) => at(dark ? low + step * index : high - step * index));
+}
+
 /**
  * ¿Tienen dos colores casi el mismo tono? Los dos deben tener color (un gris no se confunde con un
  * rojo) y su tono, a menos de `degrees` grados en el círculo OKLCH.

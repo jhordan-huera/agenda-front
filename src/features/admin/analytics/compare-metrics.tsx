@@ -86,6 +86,8 @@ export interface Metric {
   rateKey?: AnalyticsRateKey;
   /** El color de la barra, si no es el de la marca (o el ámbar de las que más es peor). */
   tone?: (business: BusinessAnalytics) => string | null;
+  /** Una cifra de hoy (el acceso, el plan, las agendas, el equipo, la salud): con un mes elegido no sale (spec 057). */
+  nowOnly?: true;
 }
 
 const money = (business: BusinessAnalytics, amount: number | null) => (amount === null ? "—" : formatCurrency(amount, business.currency));
@@ -216,6 +218,7 @@ export const METRICS: Metric[] = [
     key: "ultimo-acceso",
     label: "Último acceso",
     group: "Actividad",
+    nowOnly: true,
     hint: "Días desde la última vez que alguien del equipo inició sesión o usó el panel. «Hace más de 90 días» cuenta como lo más lejano",
     worse: true,
     scale: "max",
@@ -280,6 +283,7 @@ export const METRICS: Metric[] = [
     key: "uso-del-plan",
     label: "Uso del plan",
     group: "Cuenta",
+    nowOnly: true,
     hint: "La parte del tope del plan que usa: la mayor entre las citas del mes y los pacientes. «Sin tope» si su plan no tiene",
     scale: "share",
     value: usageShare,
@@ -296,6 +300,7 @@ export const METRICS: Metric[] = [
     key: "agendas",
     label: "Agendas",
     group: "Cuenta",
+    nowOnly: true,
     hint: "Profesionales activos y, en Business, las agendas contratadas",
     scale: "max",
     ...count((business) => business.agendas.active, "agenda", "agendas"),
@@ -306,6 +311,7 @@ export const METRICS: Metric[] = [
     key: "equipo",
     label: "Equipo",
     group: "Cuenta",
+    nowOnly: true,
     hint: "Personas del equipo con acceso al panel, con el propietario, frente a los usuarios que permite su plan",
     scale: "max",
     ...count((business) => business.teamMembers, "persona", "personas"),
@@ -316,6 +322,7 @@ export const METRICS: Metric[] = [
     key: "salud",
     label: "Salud",
     group: "Cuenta",
+    nowOnly: true,
     hint: "De 0 a 100: sano (70 o más), en riesgo (de 40 a 69) o crítico (menos de 40). Sus motivos, al tocar el negocio",
     scale: "score",
     value: (business) => business.health.score,
@@ -328,6 +335,12 @@ export const METRICS: Metric[] = [
 ];
 
 export const DEFAULT_METRIC: MetricKey = "citas";
+
+/** Las cifras que se ven: con un mes elegido, sin las de hoy (spec 057). */
+export const metricsFor = (month: boolean) => (month ? METRICS.filter((metric) => !metric.nowOnly) : METRICS);
+
+/** Los grupos que tienen alguna cifra (con un mes, «Cuenta» se queda sin ninguna). */
+export const groupsFor = (month: boolean) => METRIC_GROUPS.filter((group) => metricsFor(month).some((metric) => metric.group === group));
 
 /** La ayuda de una cifra: en las que más es peor, empieza por «Mayor es peor». */
 export const helpOf = (metric: Metric) => (metric.worse ? `Mayor es peor. ${metric.hint}` : metric.hint);

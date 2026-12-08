@@ -5,15 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
-import type { AnalyticsPeriodDays, BusinessAnalytics } from "@/types";
+import type { BusinessAnalytics } from "@/types";
 import { BusinessStatusBadge, PlanBadge } from "../business-badges";
 import { nextPlan } from "../sales-lists";
 import { FEATURE_HINTS, FEATURE_KEYS, FEATURE_LABELS } from "./analytics-format";
 import { FEW_DATA_HINT, FewDataTag, HealthBadge } from "./analytics-parts";
-import { helpOf, METRIC_GROUPS, METRICS, type CompareContext, type Metric } from "./compare-metrics";
+import { BusinessMonthsChart } from "./charts/business-months-chart";
+import { groupsFor, helpOf, metricsFor, type CompareContext, type Metric } from "./compare-metrics";
 
-/** Las cifras de cada tema en el panel. La salud tiene su propio apartado, con sus motivos. */
-const SECTIONS = METRIC_GROUPS.map((group) => ({ group, metrics: METRICS.filter((metric) => metric.group === group && metric.key !== "salud") }));
+/**
+ * Las cifras de cada tema en el panel. La salud tiene su propio apartado, con sus motivos. Con un mes (spec 057), sin
+ * las cifras de hoy.
+ */
+const sectionsFor = (monthMode: boolean) =>
+  groupsFor(monthMode)
+    .map((group) => ({ group, metrics: metricsFor(monthMode).filter((metric) => metric.group === group && metric.key !== "salud") }))
+    .filter((section) => section.metrics.length > 0);
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -46,7 +53,7 @@ function Figures({ business, ctx, metrics }: { business: BusinessAnalytics; ctx:
   );
 }
 
-function Details({ business, ctx, periodDays }: { business: BusinessAnalytics; ctx: CompareContext; periodDays: AnalyticsPeriodDays }) {
+function Details({ business, ctx, period, monthMode }: { business: BusinessAnalytics; ctx: CompareContext; period: string; monthMode: boolean }) {
   const offer = nextPlan(business.plan);
   const features = [...FEATURE_KEYS].sort((a, b) => Number(business.features[b]) - Number(business.features[a]));
   const used = FEATURE_KEYS.filter((key) => business.features[key]).length;
@@ -55,7 +62,7 @@ function Details({ business, ctx, periodDays }: { business: BusinessAnalytics; c
       <SheetHeader className="gap-1 border-b pr-12">
         <SheetTitle className="text-lg leading-snug font-semibold">{business.name}</SheetTitle>
         <SheetDescription>
-          {business.category.name} · últimos {periodDays} días
+          {business.category.name} · {period}
         </SheetDescription>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <PlanBadge plan={business.plan} />
@@ -65,6 +72,11 @@ function Details({ business, ctx, periodDays }: { business: BusinessAnalytics; c
       </SheetHeader>
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-5">
+        <Section title="Citas mes a mes">
+          <BusinessMonthsChart businessId={business.id} />
+        </Section>
+
+        {!monthMode && (
         <Section title="Salud">
           <div className="space-y-2 rounded-lg border px-3 py-2.5">
             <HealthBadge score={business.health.score} group={business.health.group} />
@@ -79,8 +91,9 @@ function Details({ business, ctx, periodDays }: { business: BusinessAnalytics; c
             )}
           </div>
         </Section>
+        )}
 
-        {business.upsell.length > 0 && (
+        {!monthMode && business.upsell.length > 0 && (
           <div className="space-y-1.5 rounded-lg bg-accent px-3 py-2.5">
             <p className="text-sm font-semibold text-ink">Listo para subir de plan</p>
             <ul className="space-y-0.5 text-sm">
@@ -95,7 +108,7 @@ function Details({ business, ctx, periodDays }: { business: BusinessAnalytics; c
           </div>
         )}
 
-        {SECTIONS.map((section) => (
+        {sectionsFor(monthMode).map((section) => (
           <Section key={section.group} title={section.group}>
             <Figures business={business} ctx={ctx} metrics={section.metrics} />
           </Section>
@@ -135,7 +148,10 @@ function Details({ business, ctx, periodDays }: { business: BusinessAnalytics; c
 interface BusinessAnalyticsSheetProps {
   business: BusinessAnalytics | null;
   ctx: CompareContext;
-  periodDays: AnalyticsPeriodDays;
+  /** El periodo, debajo del nombre: «últimos 30 días» o «Noviembre 2026». */
+  period: string;
+  /** Con un mes elegido (spec 057): sin la salud, sin «Listo para subir de plan» ni las cifras de hoy. */
+  monthMode: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Al cerrarse: se abre sin disparador (lo abre una fila), así que el foco vuelve a donde diga quien lo abre. */
@@ -147,7 +163,7 @@ interface BusinessAnalyticsSheetProps {
  * listo para subir de plan y las funciones que usa. A la derecha en la computadora y desde abajo en el
  * celular. Sólo muestra la foto del día: para cambiar algo, «Abrir ficha».
  */
-export function BusinessAnalyticsSheet({ business, ctx, periodDays, open, onOpenChange, onCloseAutoFocus }: BusinessAnalyticsSheetProps) {
+export function BusinessAnalyticsSheet({ business, ctx, period, monthMode, open, onOpenChange, onCloseAutoFocus }: BusinessAnalyticsSheetProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -157,7 +173,7 @@ export function BusinessAnalyticsSheet({ business, ctx, periodDays, open, onOpen
         className={cn("gap-0 p-0", isDesktop ? "w-full sm:max-w-md" : "max-h-[92dvh] rounded-t-2xl")}
       >
         {business ? (
-          <Details key={business.id} business={business} ctx={ctx} periodDays={periodDays} />
+          <Details key={business.id} business={business} ctx={ctx} period={period} monthMode={monthMode} />
         ) : (
           <SheetTitle className="sr-only">Negocio</SheetTitle>
         )}

@@ -11,14 +11,16 @@ import { normalizeSearch, plural } from "@/lib/format";
 import type { AnalyticsSnapshot, BusinessAnalytics, ISODate, PlanId } from "@/types";
 import { FilterChips } from "../filter-chips";
 import { categoryOf } from "./analytics-format";
+import { monthLabel } from "./analytics-period";
 import { BusinessAnalyticsSheet } from "./business-analytics-sheet";
+import { TopBusinessesChart } from "./charts/top-businesses-chart";
 import {
   CSV_METRICS,
   DEFAULT_METRIC,
+  groupsFor,
   isMetricKey,
-  METRIC_GROUPS,
   metricOf,
-  METRICS,
+  metricsFor,
   rankRows,
   type CompareContext,
   type Direction,
@@ -54,7 +56,7 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
   const [selected, setSelected] = useState<{ id: string; open: boolean } | null>(null);
   const rankingTop = useRef<HTMLDivElement>(null);
   // El negocio que abrió el panel: al cerrarlo, el foco vuelve a él.
-  const opener = useRef<HTMLLIElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const labelId = useId();
 
   const ctx = useMemo<CompareContext>(() => ({ category: (business) => categoryOf(snapshot, business), today }), [snapshot, today]);
@@ -74,8 +76,16 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
   const searched = all.filter((business) => matchesSearch(business) && matchesType(business));
   const planCount = (value: PlanFilter) => searched.filter((business) => matchesPlan(business, value)).length;
   const visible = searched.filter((business) => matchesPlan(business, plan));
-  const metric = metricOf(order.metric);
-  const rows = rankRows(visible, metric, order.direction, ctx);
+  // Con un mes no salen las cifras de hoy: si el ranking estaba ordenado por una de ellas, pasa a «Citas».
+  const monthMode = Boolean(snapshot.month);
+  const chosen = metricOf(order.metric);
+  const metric = monthMode && chosen.nowOnly ? metricOf(DEFAULT_METRIC) : chosen;
+  const direction = metric === chosen ? order.direction : "desc";
+  const rows = rankRows(visible, metric, direction, ctx);
+  const csvMetrics = CSV_METRICS.filter((key) => !monthMode || !metricOf(key).nowOnly);
+  const period = snapshot.month
+    ? `${monthLabel(snapshot.month.month)}${snapshot.month.partial ? ", hasta hoy" : ""}`
+    : `últimos ${snapshot.periodDays} días`;
   const selectedBusiness = selected ? (all.find((business) => business.id === selected.id) ?? null) : null;
 
   const rememberMetric = (value: MetricKey) =>
@@ -103,7 +113,7 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
       top.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
     }
   };
-  const toggleDirection = () => setOrder((current) => ({ ...current, direction: current.direction === "desc" ? "asc" : "desc" }));
+  const toggleDirection = () => setOrder({ metric: metric.key, direction: direction === "desc" ? "asc" : "desc" });
   const clear = () => {
     setSearch("");
     setType(ALL_TYPES);
@@ -112,15 +122,15 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
   const exportCsv = () =>
     downloadCsv(
       [
-        ["Negocio", "Tipo", "Plan", ...CSV_METRICS.map((key) => metricOf(key).label)],
+        ["Negocio", "Tipo", "Plan", ...csvMetrics.map((key) => metricOf(key).label)],
         ...rows.map((business) => [
           business.name,
           business.category.name,
           getPlan(business.plan).name,
-          ...CSV_METRICS.map((key) => metricOf(key).text(business, ctx)),
+          ...csvMetrics.map((key) => metricOf(key).text(business, ctx)),
         ]),
       ],
-      `analitica-${snapshot.periodDays}-dias-${snapshot.to}.csv`,
+      snapshot.month ? `analitica-${snapshot.month.month}.csv` : `analitica-${snapshot.periodDays}-dias-${snapshot.to}.csv`,
     );
 
   return (
@@ -128,7 +138,17 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
       <CompareSummary
         rows={visible}
         onUnclosed={() => showInRanking("sin-cerrar", "desc")}
-        onHealth={() => showInRanking("salud", "asc")}
+        onHealth={monthMode ? undefined : () => showInRanking("salud", "asc")}
+      />
+
+      <TopBusinessesChart
+        snapshot={snapshot}
+        rows={visible}
+        onOpen={(business) => {
+          // Al cerrar la hoja, el foco vuelve a la gráfica.
+          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          setSelected({ id: business.id, open: true });
+        }}
       />
 
       <div className="space-y-3">
@@ -185,10 +205,10 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper">
-                {METRIC_GROUPS.map((group) => (
+                {groupsFor(monthMode).map((group) => (
                   <SelectGroup key={group}>
                     <SelectLabel>{group}</SelectLabel>
-                    {METRICS.filter((candidate) => candidate.group === group).map((candidate) => (
+                    {metricsFor(monthMode).filter((candidate) => candidate.group === group).map((candidate) => (
                       <SelectItem key={candidate.key} value={candidate.key}>
                         {candidate.label}
                       </SelectItem>
@@ -198,9 +218,9 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
               </SelectContent>
             </Select>
             <Button variant="outline" onClick={toggleDirection} title="Cambiar el orden" className="shrink-0">
-              {order.direction === "desc" ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
-              {order.direction === "desc" ? "Mayor primero" : "Menor primero"}
-              <span className="sr-only">. Cambiar a {order.direction === "desc" ? "menor" : "mayor"} primero</span>
+              {direction === "desc" ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
+              {direction === "desc" ? "Mayor primero" : "Menor primero"}
+              <span className="sr-only">. Cambiar a {direction === "desc" ? "menor" : "mayor"} primero</span>
             </Button>
           </div>
         </div>
@@ -235,7 +255,7 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
           <CompareRanking
             rows={rows}
             metric={metric}
-            direction={order.direction}
+            direction={direction}
             ctx={ctx}
             onOpen={(business, item) => {
               opener.current = item;
@@ -248,7 +268,8 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
       <BusinessAnalyticsSheet
         business={selectedBusiness}
         ctx={ctx}
-        periodDays={snapshot.periodDays}
+        period={period}
+        monthMode={monthMode}
         open={Boolean(selected?.open)}
         onOpenChange={(open) => setSelected((current) => (current ? { ...current, open } : null))}
         onCloseAutoFocus={(event) => {

@@ -5,6 +5,8 @@ import { formatCurrency, plural } from "@/lib/format";
 import type { AnalyticsSnapshot, BusinessAnalytics, CategoryAnalytics } from "@/types";
 import { dayName, formatRate, hourLabel, RATE_KEYS, RATE_LABELS } from "./analytics-format";
 import { FewDataTag, HealthBadge } from "./analytics-parts";
+import { CategoryShareChart } from "./charts/category-share-chart";
+import { DemandChart } from "./charts/demand-chart";
 
 function Typical({ label, value }: { label: string; value: string }) {
   return (
@@ -115,6 +117,10 @@ export function TypesTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
         El valor típico es la mediana de los negocios activos del tipo con 10 citas o más en el periodo: un negocio muy grande no lo
         tuerce. Los suspendidos no cuentan.
       </p>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
+        <CategoryShareChart snapshot={snapshot} />
+        <DemandChart categories={snapshot.categories} />
+      </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
         {snapshot.categories.map((category) => (
           <CategoryCard
