@@ -2,17 +2,21 @@ import type { ReactNode } from "react";
 
 /** Piezas comunes de los gráficos del inicio del super admin (spec 006). */
 
-/** Leyenda pequeña bajo el título: un color por serie (la línea punteada, como en el gráfico). */
-export function ChartLegend({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
+/** Leyenda pequeña bajo el título: un color por serie (la línea punteada, como en el gráfico; un cuadrito, si son barras). */
+export function ChartLegend({ items }: { items: { label: string; color: string; dashed?: boolean; square?: boolean }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {items.map((item) => (
         <li key={item.label} className="inline-flex items-center gap-1.5">
-          <span
-            className="inline-block h-0 w-4 border-t-[3px]"
-            style={{ borderColor: item.color, borderStyle: item.dashed ? "dashed" : "solid" }}
-            aria-hidden
-          />
+          {item.square ? (
+            <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: item.color }} aria-hidden />
+          ) : (
+            <span
+              className="inline-block h-0 w-4 border-t-[3px]"
+              style={{ borderColor: item.color, borderStyle: item.dashed ? "dashed" : "solid" }}
+              aria-hidden
+            />
+          )}
           {item.label}
         </li>
       ))}

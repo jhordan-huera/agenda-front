@@ -13,6 +13,7 @@ import type {
   AdminGrowthDetail,
   AdminPlanRequest,
   AdminUserSummary,
+  AnalyticsMonths,
   AnalyticsSnapshot,
   Appointment,
   AppointmentSeriesCreated,
@@ -375,7 +376,11 @@ export const apiRepository: DataRepository = {
   admin: {
     getStats: () => api.get<PlatformStats>("/admin/stats"),
     getGrowthDetail: () => api.get<AdminGrowthDetail>("/admin/growth"),
-    getAnalytics: (days) => api.get<{ snapshot: AnalyticsSnapshot | null }>("/admin/analytics", { days }).then((result) => result.snapshot),
+    getAnalytics: (period) =>
+      api
+        .get<{ snapshot: AnalyticsSnapshot | null }>("/admin/analytics", "month" in period ? { month: period.month } : { days: period.days })
+        .then((result) => result.snapshot),
+    getAnalyticsMonths: () => api.get<AnalyticsMonths>("/admin/analytics/months"),
     getCalendar: (from, to, filters) => api.get<AdminCalendar>("/admin/calendar", { from, to, ...filters }),
     getCalendarDay: (date, hour, filters) => api.get<AdminCalendarDay>("/admin/calendar/day", { date, hour, ...filters }),
     getDatabaseStats: () => api.get<DatabaseStats>("/admin/database"),

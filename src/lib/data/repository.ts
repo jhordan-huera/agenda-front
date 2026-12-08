@@ -64,7 +64,8 @@ import type {
   AdminGrowthDetail,
   AdminPlanRequest,
   AdminUserSummary,
-  AnalyticsPeriodDays,
+  AnalyticsMonths,
+  AnalyticsPeriod,
   AnalyticsSnapshot,
   Appointment,
   AppointmentSeriesCreated,
@@ -599,10 +600,12 @@ export interface PlatformAdminRepository {
    */
   getGrowthDetail(): Promise<AdminGrowthDetail>;
   /**
-   * La analítica (spec 016): la última foto de ese periodo, que prepara el cron cada mañana (la API no
-   * calcula nada). null: todavía no hay ninguna.
+   * La analítica (spec 016): la última foto de 30 o 90 días, o la de un mes (spec 057), que prepara el cron cada
+   * mañana (la API no calcula nada). null: todavía no hay ninguna.
    */
-  getAnalytics(days: AnalyticsPeriodDays): Promise<AnalyticsSnapshot | null>;
+  getAnalytics(period: AnalyticsPeriod): Promise<AnalyticsSnapshot | null>;
+  /** «Mes a mes» (spec 057): los meses con foto (el selector) y lo justo de los últimos 12 para las gráficas. */
+  getAnalyticsMonths(): Promise<AnalyticsMonths>;
   /**
    * El calendario de la plataforma (spec 035): sólo cifras por día y por hora, de `from` a `to` (incluido,
    * 42 días como mucho). Nunca pacientes ni citas sueltas.

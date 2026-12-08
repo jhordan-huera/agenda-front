@@ -1,4 +1,4 @@
-import { ArrowRight, HeartPulse, Mail, Phone, ShieldAlert, Siren, TrendingUp } from "lucide-react";
+import { ArrowRight, HeartPulse, Info, Mail, Phone, ShieldAlert, Siren, TrendingUp } from "lucide-react";
 import { Link } from "react-router";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { nextPlan } from "../sales-lists";
 import { StatGrid } from "../stat-cards";
 import { formatGrowth } from "./analytics-format";
 import { HealthBadge } from "./analytics-parts";
+import { HealthGroupsChart } from "./charts/health-groups-chart";
 
 const GROUP_ORDER: Record<HealthGroup, number> = { critical: 0, risk: 1, healthy: 2 };
 
@@ -71,8 +72,10 @@ function BusinessName({ business }: { business: BusinessAnalytics }) {
  * Pestaña «Salud y ventas» (Historia 3): cuántos negocios activos están sanos, en riesgo o críticos; la
  * lista «En riesgo» (los críticos primero, con los motivos y el contacto del propietario) y «Listos para
  * subir de plan», con su motivo. «Negocios para vender» del Inicio sigue igual.
+ *
+ * Con un mes elegido (spec 057, RF-007) la página le pasa la foto de 30 días y `notice`: la salud es de hoy.
  */
-export function HealthTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
+export function HealthTab({ snapshot, notice }: { snapshot: AnalyticsSnapshot; notice?: string }) {
   const active = snapshot.businesses.filter((business) => business.status === "active");
   const inGroup = (group: HealthGroup) => active.filter((business) => business.health.group === group).length;
   const atRisk = active
@@ -84,6 +87,12 @@ export function HealthTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
 
   return (
     <div className="space-y-6">
+      {notice && (
+        <p className="flex items-start gap-3 rounded-lg border bg-muted/50 p-3 text-sm">
+          <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          {notice}
+        </p>
+      )}
       <StatGrid
         items={[
           { label: "Sanos", value: inGroup("healthy"), icon: HeartPulse, tone: "success", hint: "De 70 a 100 puntos" },
@@ -91,6 +100,11 @@ export function HealthTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
           { label: "Críticos", value: inGroup("critical"), icon: Siren, tone: inGroup("critical") ? "danger" : "default", hint: "Menos de 40 puntos" },
         ]}
       />
+
+      {/* Del ancho de una columna de abajo: la dona no necesita más. */}
+      <div className="xl:w-[calc(50%-0.75rem)]">
+        <HealthGroupsChart businesses={active} />
+      </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
         <Card>

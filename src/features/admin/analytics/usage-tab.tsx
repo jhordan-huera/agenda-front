@@ -10,20 +10,27 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AnalyticsSnapshot, BusinessAnalytics } from "@/types";
 import { FEATURE_HINTS, FEATURE_KEYS, FEATURE_LABELS, formatCount, formatRate } from "./analytics-format";
+import { salesPeriod } from "./analytics-period";
+import { ChannelChart, OutcomesChart } from "./charts/outcome-charts";
 
 const STICKY_HEAD = "sticky left-0 z-10 bg-muted pl-4 shadow-[inset_-1px_0_0_var(--border)]";
 const STICKY_CELL = "sticky left-0 z-10 bg-background pl-4 shadow-[inset_-1px_0_0_var(--border)]";
 
+/** «1 cita» o «1.240 citas»: con un mes suelto los números pequeños son frecuentes. */
+const counted = (count: number, one: string, many: string) => `${formatCount(count)} ${count === 1 ? one : many}`;
+
 /** Las frases para ventas con los totales de la plataforma, cada una con su botón «Copiar». */
 function salesLines(snapshot: AnalyticsSnapshot): string[] {
-  const { platform, periodDays } = snapshot;
-  const period = `en los últimos ${periodDays} días`;
+  const { platform } = snapshot;
+  const period = salesPeriod(snapshot);
   return [
-    `Agenda360 gestionó ${formatCount(platform.appointments)} citas ${period}.`,
-    `Los pacientes reservaron ${formatCount(platform.online)} citas online, sin llamar ni escribir, ${period}.`,
-    `Agenda360 envió ${formatCount(platform.reminders)} recordatorios de citas ${period}.`,
-    `${formatCount(platform.confirmations)} pacientes confirmaron su cita con «Confirmo que voy» ${period}.`,
-    `Los negocios registraron ${formatCount(platform.newClients)} pacientes nuevos ${period}.`,
+    `Agenda360 gestionó ${counted(platform.appointments, "cita", "citas")} ${period}.`,
+    `Los pacientes reservaron ${counted(platform.online, "cita", "citas")} online, sin llamar ni escribir, ${period}.`,
+    `Agenda360 envió ${counted(platform.reminders, "recordatorio", "recordatorios")} de citas ${period}.`,
+    platform.confirmations === 1
+      ? `1 paciente confirmó su cita con «Confirmo que voy» ${period}.`
+      : `${formatCount(platform.confirmations)} pacientes confirmaron su cita con «Confirmo que voy» ${period}.`,
+    `Los negocios registraron ${counted(platform.newClients, "paciente nuevo", "pacientes nuevos")} ${period}.`,
   ];
 }
 
@@ -67,6 +74,37 @@ function beforeAfter(business: BusinessAnalytics): string {
 }
 
 /**
+ * Con un mes de hace tiempo (spec 057, RF-008), lo que se borra con los días puede faltar: las lecturas de la campana
+ * se guardan 30 días, y la importación y las cancelaciones con tiempo salen de la actividad, que se guarda 5 meses.
+ */
+function incompleteNotes(snapshot: AnalyticsSnapshot): { features: string[]; timely: boolean } {
+  const incomplete = snapshot.month?.incomplete;
+  const features = [
+    ...(incomplete?.bell ? [`${FEATURE_LABELS.bell}: incompleta, sus lecturas se guardan 30 días.`] : []),
+    ...(incomplete?.activity ? [`${FEATURE_LABELS.clientImport}: incompleta, la actividad se guarda 5 meses.`] : []),
+  ];
+  return { features, timely: Boolean(incomplete?.activity) };
+}
+
+/** El nombre de una función, con «(incompleta)» si en ese mes le faltan datos. */
+function featureLabel(key: (typeof FEATURE_KEYS)[number], snapshot: AnalyticsSnapshot): string {
+  const incomplete = snapshot.month?.incomplete;
+  const partial = (key === "bell" && incomplete?.bell) || (key === "clientImport" && incomplete?.activity);
+  return partial ? `${FEATURE_LABELS[key]} (incompleta)` : FEATURE_LABELS[key];
+}
+
+function Notes({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <ul className="mt-3 space-y-0.5 text-xs text-muted-foreground">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * Pestaña «Uso y valor» (Historia 4): los totales de la plataforma listos para ventas, la adopción de cada
  * función, qué funciones usa cada negocio activo y el valor del periodo (con las inasistencias antes y
  * después de los recordatorios o «Confirmo que voy», sólo si hay datos suficientes).
@@ -76,6 +114,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
     .filter((business) => business.status === "active")
     .sort((a, b) => b.value.appointments - a.value.appointments || a.name.localeCompare(b.name, "es"));
   const { adoption, businesses } = snapshot.platform;
+  const notes = incompleteNotes(snapshot);
 
   return (
     <div className="space-y-6">
@@ -107,13 +146,19 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
                 .sort((a, b) => adoption[b].rate - adoption[a].rate)
                 .map((key) => ({
                   key,
-                  label: FEATURE_LABELS[key],
+                  label: featureLabel(key, snapshot),
                   value: adoption[key].rate,
                   detail: `${adoption[key].businesses} · ${formatRate(adoption[key].rate)}`,
                 }))}
             />
+            <Notes lines={notes.features} />
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
+        <OutcomesChart platform={snapshot.platform} />
+        <ChannelChart platform={snapshot.platform} />
       </div>
 
       <Card>
@@ -130,7 +175,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
                   <TableHead className={STICKY_HEAD}>Negocio</TableHead>
                   {FEATURE_KEYS.map((key) => (
                     <TableHead key={key} className="px-3 text-center" title={FEATURE_HINTS[key]}>
-                      {FEATURE_LABELS[key]}
+                      {featureLabel(key, snapshot)}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -153,6 +198,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
               </TableBody>
             </Table>
           </div>
+          <Notes lines={notes.features} />
         </CardContent>
       </Card>
 
@@ -206,6 +252,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             Cancelaciones con tiempo: las canceladas 24 horas o más antes de la cita, por el paciente o por el negocio. La hora quedó libre.
+            {notes.timely && " En este mes están incompletas: salen de la actividad, que se guarda 5 meses."}
           </p>
         </CardContent>
       </Card>
