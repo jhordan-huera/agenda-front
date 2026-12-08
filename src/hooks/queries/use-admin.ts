@@ -20,7 +20,7 @@ import type {
   AdminBusinessDetail,
   AdminCalendarFilters,
   AdminEmailFilter,
-  AnalyticsPeriodDays,
+  AnalyticsPeriod,
   Business,
   BusinessStatus,
   ClientRequiredFields,
@@ -47,16 +47,31 @@ export const useAdminGrowthDetail = (enabled: boolean) =>
   });
 
 /**
- * La analítica (spec 016): la foto que prepara el cron una vez al día. Cambia una vez por mañana, así que
- * no se vuelve a pedir al volver a la pestaña; al cambiar de periodo se ve la anterior mientras llega.
+ * La analítica (spec 016): la foto que prepara el cron una vez al día, de 30 o 90 días o de un mes (spec 057).
+ * Cambia una vez por mañana, así que no se vuelve a pedir al volver a la pestaña; al cambiar de periodo se ve la
+ * anterior mientras llega. `enabled`: con un mes elegido, la de 30 días sólo se pide para «Salud y ventas».
  */
-export const useAdminAnalytics = (days: AnalyticsPeriodDays) =>
+export const useAdminAnalytics = (period: AnalyticsPeriod, options: { enabled?: boolean } = {}) =>
   useQuery({
-    queryKey: queryKeys.admin.analytics(days),
-    queryFn: () => data.admin.getAnalytics(days),
+    queryKey: queryKeys.admin.analytics(period),
+    queryFn: () => data.admin.getAnalytics(period),
+    enabled: options.enabled ?? true,
     staleTime: 10 * 60_000,
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
+  });
+
+/**
+ * «Mes a mes» (spec 057): el selector «Mes» y las gráficas de los 12 meses. Como la foto, cambia una vez por
+ * mañana. Si falla (con una API de antes de la 057), la página sigue sin el selector ni la pestaña: un reintento.
+ */
+export const useAdminAnalyticsMonths = () =>
+  useQuery({
+    queryKey: queryKeys.admin.analyticsMonths,
+    queryFn: () => data.admin.getAnalyticsMonths(),
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: 1,
   });
 
 /**

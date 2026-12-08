@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 import { PROFESSIONAL_COLORS, PROFESSIONAL_MIN_CONTRAST, professionalColor } from "../src/features/professionals/colors.ts";
 import { CHART_COLORS, CHART_COLORS_DARK } from "../src/features/reports/chart-colors.ts";
+import { HEALTH_COLORS } from "../src/features/admin/analytics/charts/health-colors.ts";
 import { EMAIL_COLORS } from "../src/lib/email/layout.ts";
 import {
   BRAND_PRESETS,
@@ -22,6 +23,7 @@ import {
   contrastRatio,
   DEFAULT_BRAND_COLORS,
   HEX_COLOR,
+  lightnessSteps,
   mixWithOklch,
   resolveBrandPalette,
   type BrandPalette,
@@ -112,6 +114,24 @@ for (const mode of ["light", "dark"] as const) {
   });
   console.log(`${mode === "light" ? "\n" : ""}Profesionales (${MODE_LABEL[mode]}, mínimo ${PROFESSIONAL_MIN_CONTRAST} sobre ${paper}): ${professionals.join(" · ")}`);
 }
+
+// Las gráficas de la analítica (spec 057), en cada paleta y en los dos modos: los tres colores fijos de la salud, 3:1
+// sobre la tarjeta; y los tonos de los pasteles (hasta 6), 2:1 sobre la tarjeta y todos distintos.
+for (const { name, colors } of PALETTES) {
+  const palettes = resolveBrandPalette(colors);
+  for (const mode of ["light", "dark"] as const) {
+    const paper = palettes[mode].paper;
+    for (const [group, color] of Object.entries(HEALTH_COLORS[mode])) {
+      const ratio = contrastRatio(color, paper);
+      if (ratio < 3) failures.push(`${name} (${MODE_LABEL[mode]}): la salud «${group}» ${color} sobre ${paper} = ${format(ratio)} (mínimo 3)`);
+    }
+    const steps = lightnessSteps(palettes[mode].chart.series, paper, 6);
+    const faint = steps.find((step) => contrastRatio(step, paper) < 2);
+    if (faint) failures.push(`${name} (${MODE_LABEL[mode]}): el tono ${faint} de los pasteles sobre ${paper} = ${format(contrastRatio(faint, paper))} (mínimo 2)`);
+    if (new Set(steps).size !== steps.length) failures.push(`${name} (${MODE_LABEL[mode]}): los tonos de los pasteles se repiten (${steps.join(", ")})`);
+  }
+}
+console.log(`\nAnalítica (spec 057): la salud ${["light", "dark"].map((mode) => Object.values(HEALTH_COLORS[mode as "light" | "dark"]).join(" ")).join(" · ")} (3:1) y 6 tonos por paleta (2:1), en ${PALETTES.length} paletas.`);
 
 // La portada (spec 032) y el acceso (spec 030). Desde src/index.css, en el claro (:root) y en el oscuro
 // (:root.dark):
