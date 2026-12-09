@@ -17,6 +17,7 @@ import { KeyRound } from "lucide-react";
 import { ChangePasswordForm } from "@/features/settings/change-password-form";
 import { ClinicalSettingsCard } from "@/features/settings/clinical-settings-card";
 import { EmailOutbox } from "@/features/settings/email-outbox";
+import { WhatsAppOutbox } from "@/features/settings/whatsapp-outbox";
 import {
   ControlReminderSettingsForm,
   MonthlyReportSettingsForm,
@@ -145,6 +146,8 @@ export default function SettingsPage() {
               </>
             ))}
             <EmailOutbox />
+            {/* Los WhatsApp del número de Agenda360 (spec 060): sólo en los negocios que habilitó el super admin. */}
+            {businessQuery.data?.whatsappReminders && <WhatsAppOutbox timezone={businessQuery.data.timezone} />}
           </TabsContent>
           <TabsContent value="equipo" className="max-w-3xl">
             <TeamSettings />

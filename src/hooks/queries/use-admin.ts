@@ -292,6 +292,19 @@ export function useSetMultiClientAppointments() {
   });
 }
 
+/** Los recordatorios por WhatsApp en un negocio (spec 060), como las citas con varios pacientes. */
+export function useSetWhatsAppReminders() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ businessId, enabled }: { businessId: string; enabled: boolean }) => data.admin.setWhatsAppReminders(businessId, enabled),
+    onSuccess: (business) => onBusinessSettingSaved(queryClient, business),
+  });
+}
+
+/** El estado del número de WhatsApp (spec 060): lo guarda el cron cada 10 minutos. */
+export const useWhatsAppStatus = () =>
+  useQuery({ queryKey: queryKeys.admin.whatsapp, queryFn: () => data.admin.getWhatsAppStatus(), staleTime: 60_000 });
+
 /** «Pedir el comprobante de pago» de un negocio (spec 039), como las citas con varios pacientes. */
 export function useSetPaymentReminders() {
   const queryClient = useQueryClient();
