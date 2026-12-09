@@ -43,6 +43,7 @@ import { ClinicalSupportNotice } from "@/features/clinical/clinical-support-noti
 import { useClinicalAccess, useClinicalSupportBlocked } from "@/features/clinical/use-clinical-access";
 import { ClientFormDialog } from "@/features/clients/client-form-dialog";
 import { ClientNotesCard } from "@/features/clients/client-notes-card";
+import { WhatsAppConsentRow } from "@/features/clients/whatsapp-consent-row";
 import { getClientSummary, summarizeByClient } from "@/features/clients/client-summary";
 import { DeleteClientDialog } from "@/features/clients/delete-client-dialog";
 import { clientMissingFields, missingDataText } from "@/features/clients/missing-fields";
@@ -284,6 +285,8 @@ export default function ClientDetailPage() {
                 <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 {client.address || "Sin dirección"}
               </p>
+              {/* Spec 060: sólo en los negocios que habilitó el super admin. */}
+              {business && <WhatsAppConsentRow client={client} business={business} canEdit={can("clients.manage")} />}
               <dl className="grid grid-cols-2 gap-3 border-t pt-3">
                 <div>
                   <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">

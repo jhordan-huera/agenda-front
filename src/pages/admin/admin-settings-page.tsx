@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { BillingAccountsCard } from "@/features/admin/billing-accounts-card";
 import { PanelColorsCard } from "@/features/admin/panel-colors-card";
 import { PlatformTeamCard } from "@/features/admin/platform-team-card";
+import { WhatsAppStatusCard } from "@/features/admin/whatsapp-status-card";
 import { PushSettingsCard } from "@/features/push/push-settings-card";
 import { ChangePasswordForm } from "@/features/settings/change-password-form";
 import { SettingsSection, SettingsSectionSkeleton } from "@/features/settings/settings-section";
@@ -41,6 +42,8 @@ export default function AdminSettingsPage() {
           )}
           {/* Las cuentas de las mensualidades (spec 029): aparte de la configuración pública. */}
           <BillingAccountsCard />
+          {/* El número de los recordatorios por WhatsApp (spec 060). */}
+          <WhatsAppStatusCard />
           <PlatformTeamCard />
         </div>
         <div className="grid min-w-0 gap-6">
