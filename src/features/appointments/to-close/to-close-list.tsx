@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { dayLabel } from "@/features/activity/day-groups";
+import { CancelAppointmentDialog } from "@/features/appointments/cancel-appointment-dialog";
 import { useCurrentBusiness } from "@/hooks/queries/use-account";
 import { useCloseAllAppointments, useCloseAppointment, useToCloseCount, useToCloseList } from "@/hooks/queries/use-to-close";
 import { useBusinessNow } from "@/hooks/use-business-now";
@@ -16,6 +17,7 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import { APPOINTMENT_STATUS_CONFIG, CLOSE_ALL_MAX, CLOSING_STATUSES, type ClosingStatus } from "@/lib/constants/appointment-status";
 import { formatTimeRange, joinNames, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { TeamCancelInput } from "@/lib/validations/appointment";
 import type { AppointmentToClose, ISODate } from "@/types";
 
 /** Las citas de un mismo día, en el orden de la lista (de la más vieja a la más nueva). */
@@ -57,6 +59,8 @@ export function ToCloseList({ className }: { className?: string }) {
   const [notify, setNotify] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  // «Cancelada» pide antes el motivo (spec 058).
+  const [cancelling, setCancelling] = useState<AppointmentToClose | null>(null);
 
   if (list.isPending) return <ListSkeleton rows={3} className={className} />;
   if (list.isError) return <ErrorState className={className} onRetry={() => list.refetch()} />;
@@ -85,15 +89,17 @@ export function ToCloseList({ className }: { className?: string }) {
       return next;
     });
 
-  const close = async (item: AppointmentToClose, status: ClosingStatus) => {
+  /** `cancel`: el motivo, para «Cancelada»; si falla, el error sigue (el diálogo del motivo queda abierto). */
+  const close = async (item: AppointmentToClose, status: ClosingStatus, cancel?: TeamCancelInput) => {
     setRowBusy(item.id, true);
     try {
-      await closeOne.mutateAsync({ id: item.id, status, notify });
+      await closeOne.mutateAsync({ id: item.id, status, notify, cancel });
       toast.success(`${joinNames(item.clientNames)}: ${APPOINTMENT_STATUS_CONFIG[status].label}`, {
         description: notify ? undefined : "Sin avisar al paciente.",
       });
     } catch (error) {
       showError(error);
+      if (cancel) throw error;
     } finally {
       setRowBusy(item.id, false);
     }
@@ -159,7 +165,12 @@ export function ToCloseList({ className }: { className?: string }) {
           </h3>
           <ul className="space-y-2">
             {group.items.map((item) => (
-              <ToCloseRow key={item.id} item={item} busy={busy.has(item.id)} onClose={(status) => void close(item, status)} />
+              <ToCloseRow
+                key={item.id}
+                item={item}
+                busy={busy.has(item.id)}
+                onClose={(status) => (status === "cancelled" ? setCancelling(item) : void close(item, status))}
+              />
             ))}
           </ul>
         </section>
@@ -187,6 +198,14 @@ export function ToCloseList({ className }: { className?: string }) {
         confirmLabel="Marcar como completadas"
         cancelLabel="Volver"
         onConfirm={markAll}
+      />
+      <CancelAppointmentDialog
+        open={cancelling !== null}
+        onOpenChange={(open) => !open && setCancelling(null)}
+        title="¿Cancelar esta cita?"
+        description={`La cita de ${cancelling ? joinNames(cancelling.clientNames) : ""} quedará como cancelada.${notify ? " Se avisará al paciente por email." : " No se avisará al paciente."}`}
+        confirmLabel="Cancelar cita"
+        onConfirm={(cancel) => (cancelling ? close(cancelling, "cancelled", cancel) : Promise.resolve())}
       />
     </div>
   );

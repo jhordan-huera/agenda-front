@@ -1,11 +1,12 @@
 import { CalendarPlus, Loader2, UserCheck, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { formatClockTime, formatDayMonth } from "@/lib/format";
+import type { PatientCancelInput } from "@/lib/validations/appointment";
 import type { PublicAppointment } from "@/types";
 import { BusinessContact } from "./business-contact";
+import { PatientCancelDialog } from "./patient-cancel-dialog";
 import { dayAndTimeOf, reachOf } from "./patient-appointment-utils";
 
 /**
@@ -50,7 +51,8 @@ export function AttendanceSection({
 /**
  * Cancelar desde «Tu cita» (spec 010). Lo decide el servidor (`cancellation.status`): sólo el paciente
  * principal, si el negocio permite cancelaciones y aún falta más que su antelación. Si no, el contacto
- * del negocio para avisarle. Pide confirmarlo: la hora queda libre para otra persona.
+ * del negocio para avisarle. Pide confirmarlo: la hora queda libre para otra persona. El paciente puede decir
+ * por qué, sin obligación (spec 058).
  */
 export function CancellationSection({
   appointment,
@@ -58,7 +60,7 @@ export function CancellationSection({
 }: {
   appointment: PublicAppointment;
   /** Si falla, el diálogo queda abierto (el error lo muestra quien cancela). */
-  onCancel: () => Promise<void>;
+  onCancel: (input: PatientCancelInput) => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
   const { cancellation, business } = appointment;
@@ -98,14 +100,10 @@ export function CancellationSection({
         ¿No puedes ir?
       </h2>
       {body}
-      <ConfirmDialog
+      <PatientCancelDialog
         open={confirming}
         onOpenChange={setConfirming}
         title={`¿Seguro que quieres cancelar tu cita del ${dayAndTimeOf(appointment)}?`}
-        description="La hora quedará libre para otra persona."
-        confirmLabel="Sí, cancelar mi cita"
-        cancelLabel="Volver"
-        destructive
         onConfirm={onCancel}
       />
     </section>
