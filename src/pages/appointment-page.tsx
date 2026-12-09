@@ -20,6 +20,7 @@ import { AppointmentSummaryCard } from "@/features/patient-appointment/appointme
 import { dayAndTimeOf, type AppointmentOutcome } from "@/features/patient-appointment/patient-appointment-utils";
 import { useCancelAppointment, useConfirmAppointment, usePublicAppointment } from "@/hooks/queries/use-public-booking";
 import { DataError, getErrorMessage } from "@/lib/data";
+import type { PatientCancelInput } from "@/lib/validations/appointment";
 import { cn } from "@/lib/utils";
 
 /**
@@ -52,9 +53,9 @@ export default function AppointmentPage() {
     });
   }, [sendConfirm, refetch]);
 
-  const cancelAppointment = async () => {
+  const cancelAppointment = async (input: PatientCancelInput) => {
     try {
-      const result = await cancel.mutateAsync();
+      const result = await cancel.mutateAsync(input);
       setOutcome(result.already ? null : "cancelled");
     } catch (error) {
       // Pudo abrir la página antes del plazo: se muestra cómo está ahora (p. ej. el contacto del negocio).

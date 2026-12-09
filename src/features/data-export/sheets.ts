@@ -30,6 +30,8 @@ export const APPOINTMENT_SHEET_HEADERS = [
   "Precio",
   "Pagada",
   "Notas",
+  "Motivo de la cancelación",
+  "Nota de la cancelación",
 ] as const;
 
 const DATE_FORMAT = "dd/mm/yyyy";
@@ -80,6 +82,9 @@ export function appointmentRows(appointments: readonly DataExportAppointment[]):
       { value: appointment.price, type: Number, format: "#,##0.00" },
       text(yesNo(appointment.paid)),
       text(appointment.notes),
+      // Spec 058; un backend anterior no los manda.
+      text(appointment.cancelReason ?? ""),
+      text(appointment.cancelNote ?? ""),
     ]);
   return [header(APPOINTMENT_SHEET_HEADERS), ...rows];
 }
@@ -151,7 +156,7 @@ export function surveyRows(surveys: readonly DataExportSurvey[], timezone: strin
 
 /** Ancho de cada columna, en caracteres. */
 export const CLIENT_COLUMN_WIDTHS = [30, 14, 30, 16, 30, 40, 8, 13, 13];
-export const APPOINTMENT_COLUMN_WIDTHS = [12, 8, 8, 32, 26, 24, 13, 13, 30, 10, 8, 40];
+export const APPOINTMENT_COLUMN_WIDTHS = [12, 8, 8, 32, 26, 24, 13, 13, 30, 10, 8, 40, 30, 40];
 export const WAITLIST_COLUMN_WIDTHS = [30, 30, 16, 26, 24, 28, 22, 12, 22, 12, 12, 30];
 export const SURVEY_COLUMN_WIDTHS = [14, 30, 24, 26, 10, 60, 14];
 

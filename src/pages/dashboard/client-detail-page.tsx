@@ -55,6 +55,7 @@ import { useAppointments } from "@/hooks/queries/use-appointments";
 import { useClient } from "@/hooks/queries/use-clients";
 import { useLookups } from "@/hooks/queries/use-lookups";
 import { useBusinessNow } from "@/hooks/use-business-now";
+import { cancelReasonLabel } from "@/lib/constants/appointment-status";
 import { capitalize, formatCurrency, formatShortDate, formatTimeRange, toZonedDate } from "@/lib/format";
 import { isPast } from "@/lib/time";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
@@ -217,6 +218,12 @@ export default function ClientDetailPage() {
                           <TableCell className="hidden tabular-nums sm:table-cell">{formatCurrency(appointment.price)}</TableCell>
                           <TableCell className="pr-4">
                             <StatusBadge status={appointment.status} />
+                            {/* El motivo al lado de «Cancelada» (spec 058); las de antes no tienen. */}
+                            {appointment.status === "cancelled" && appointment.cancelDetails?.reason && (
+                              <p className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">
+                                {cancelReasonLabel(appointment.cancelDetails)}
+                              </p>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}

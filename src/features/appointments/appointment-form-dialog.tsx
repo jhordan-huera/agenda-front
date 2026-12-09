@@ -39,6 +39,8 @@ import {
   APPOINTMENT_STATUS_CONFIG,
   BLOCKING_STATUSES,
   LOCKED_STATUS,
+  TEAM_CANCEL_REASON_LABELS,
+  TEAM_CANCEL_REASONS,
   canChangeStatus,
 } from "@/lib/constants/appointment-status";
 import { DURATION_OPTIONS, SERVICE_MODES } from "@/lib/constants/business";
@@ -61,6 +63,7 @@ import type {
   ISODate,
   Service,
   ServiceMode,
+  TeamCancelReason,
   TimeString,
 } from "@/types";
 import {
@@ -72,6 +75,7 @@ import {
   seriesDayLabel,
   suggestStartTime,
 } from "./appointment-utils";
+import { CancelNoteField, CancelReasonOptions } from "./cancel-reason-options";
 import { ExtraClientsField } from "./extra-clients-field";
 import { HomeVisitFields } from "./home-visit-fields";
 import { SeriesFields, type SeriesRepeatValue } from "./series-fields";
@@ -161,6 +165,9 @@ function AppointmentForm({
   const locked = appointment?.status === LOCKED_STATUS;
   // El navegador no entiende lo escrito en el precio (p. ej. "12,50" en algunos teléfonos): su valor llega vacío.
   const [priceUnreadable, setPriceUnreadable] = useState(false);
+  // «Cancelada» al crear o al pasar a cancelada lleva su motivo (spec 058); una que ya lo estaba conserva el suyo.
+  const [cancelReason, setCancelReason] = useState<TeamCancelReason | null>(null);
+  const [cancelNote, setCancelNote] = useState("");
 
   const [values, setValues] = useState<FormValues>(() => {
     const date = appointment?.date ?? defaults?.date ?? now.date;
@@ -285,6 +292,7 @@ function AppointmentForm({
     : repeating
       ? APPOINTMENT_STATUSES.filter((status) => status === "confirmed")
       : APPOINTMENT_STATUSES.filter((status) => status !== "pending");
+  const needsCancelReason = values.status === "cancelled" && appointment?.status !== "cancelled";
   const changeRepeat = (next: SeriesRepeatValue) => {
     setRepeat(next);
     if (next.enabled && values.status !== "confirmed") set("status", "confirmed");
@@ -333,9 +341,15 @@ function AppointmentForm({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     // Los espacios de «Otros pacientes» que quedaron sin elegir no cuentan.
-    const result = validate(appointmentSchema, { ...values, extraClientIds: extraClientIds.filter(Boolean), professionalId });
+    const result = validate(appointmentSchema, {
+      ...values,
+      extraClientIds: extraClientIds.filter(Boolean),
+      professionalId,
+      ...(needsCancelReason && cancelReason ? { cancel: { reason: cancelReason, note: cancelNote } } : {}),
+    });
     // Vacío o ilegible no es $0: se pide (el esquema rechaza el vacío con "Escribe el precio").
     const priceError = priceUnreadable && values.price === "" ? "Escribe sólo números, p. ej. 25.50" : undefined;
+    const cancelError = needsCancelReason && !cancelReason ? "Elige el motivo de la cancelación." : undefined;
     if (repeating) {
       const repeatResult = validate(seriesRepeatSchema, { frequency: repeat.frequency, count: repeat.count });
       const seriesErrors: FieldErrors = {
@@ -349,8 +363,8 @@ function AppointmentForm({
       await reviewDates({ appointment: result.data, repeat: repeatResult.data });
       return;
     }
-    setErrors(priceError ? { ...result.errors, price: priceError } : result.errors);
-    if (!result.success || priceError || conflict || saving) return;
+    setErrors({ ...result.errors, ...(priceError ? { price: priceError } : {}), ...(cancelError ? { cancelReason: cancelError } : {}) });
+    if (!result.success || priceError || cancelError || conflict || saving) return;
 
     try {
       const saved = await saveAppointment.mutateAsync({ id: appointment?.id, input: result.data });
@@ -647,6 +661,34 @@ function AppointmentForm({
       </FormField>
       </div>
       </fieldset>
+
+      {needsCancelReason && (
+        <div className="grid gap-3 rounded-lg border bg-muted/30 p-3">
+          <div className="grid gap-2">
+            <p id="form-cancel-label" className="text-sm font-medium">
+              ¿Por qué se cancela?
+            </p>
+            <CancelReasonOptions
+              name="form-cancel-reason"
+              labelledBy="form-cancel-label"
+              reasons={TEAM_CANCEL_REASONS}
+              labels={TEAM_CANCEL_REASON_LABELS}
+              value={cancelReason}
+              onChange={(next) => {
+                setCancelReason(next);
+                setErrors(({ cancelReason: _removed, ...rest }) => rest);
+              }}
+              errorId={errors.cancelReason ? "form-cancel-error" : undefined}
+            />
+            {errors.cancelReason && (
+              <p id="form-cancel-error" className="text-sm text-destructive">
+                {errors.cancelReason}
+              </p>
+            )}
+          </div>
+          <CancelNoteField id="form-cancel-note" value={cancelNote} onChange={setCancelNote} hint="La ve tu equipo, no el paciente." />
+        </div>
+      )}
 
       <FormField label="Notas" error={errors.notes} optional>
         {(field) => (
