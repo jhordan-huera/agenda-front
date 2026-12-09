@@ -10,6 +10,7 @@ import type {
   AppointmentInput,
   AppointmentSeriesInput,
   AppointmentSeriesPreviewInput,
+  TeamCancelInput,
 } from "@/lib/validations/appointment";
 import { noticeForChange, noticeForStatus } from "@/lib/whatsapp";
 import type { Appointment, AppointmentStatus } from "@/types";
@@ -365,15 +366,18 @@ export function useUpdateAppointmentStatus() {
       status,
       notify = true,
       onlyIfOpen = false,
+      cancel,
     }: {
       id: string;
       status: AppointmentStatus;
       notify?: boolean;
       onlyIfOpen?: boolean;
+      /** El motivo, obligatorio para cancelar (spec 058). */
+      cancel?: TeamCancelInput;
     }) => {
       // Si se acaba de mover en la agenda, ese movimiento se guarda antes: si no, la devolvería a su estado anterior.
       await settleAppointmentMove(id);
-      return data.appointments.updateStatus(businessId, id, status, notify, { onlyIfOpen });
+      return data.appointments.updateStatus(businessId, id, status, notify, { onlyIfOpen, cancel });
     },
     onMutate: ({ id }) => ({ previous: findCached(id) }),
     onSuccess: (appointment, { status, notify = true }, context) => {
@@ -440,10 +444,10 @@ export function useCancelFollowingAppointments() {
   const invalidate = useInvalidateAppointments();
   const offerWhatsApp = useOfferWhatsAppNotice();
   return useMutation({
-    mutationFn: async ({ id, notify = true }: { id: string; notify?: boolean }) => {
+    mutationFn: async ({ id, notify = true, cancel }: { id: string; notify?: boolean; cancel: TeamCancelInput }) => {
       // Si se acaba de mover en la agenda, ese movimiento se guarda antes.
       await settleAppointmentMove(id);
-      return data.appointments.cancelFollowing(businessId, id, notify);
+      return data.appointments.cancelFollowing(businessId, id, notify, cancel);
     },
     onSuccess: ({ cancelled }, { notify = true }) => {
       for (const appointment of cancelled) setCachedAppointment(queryClient, businessId, appointment.id, () => withPendingMove(appointment));

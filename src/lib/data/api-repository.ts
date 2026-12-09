@@ -230,6 +230,7 @@ export const apiRepository: DataRepository = {
         status,
         notify,
         ...(options.onlyIfOpen && { onlyIfOpen: true }),
+        ...(options.cancel && { cancel: options.cancel }),
       }),
     correctStatus: (businessId, appointmentId, input) =>
       api.post<Appointment>(`${business(businessId)}/appointments/${id(appointmentId)}/correct-status`, input),
@@ -240,8 +241,11 @@ export const apiRepository: DataRepository = {
     previewSeries: (businessId, input) =>
       api.post<AppointmentSeriesPreview>(`${business(businessId)}/appointment-series/preview`, input),
     createSeries: (businessId, input) => api.post<AppointmentSeriesCreated>(`${business(businessId)}/appointment-series`, input),
-    cancelFollowing: (businessId, appointmentId, notify = true) =>
-      api.post<{ cancelled: Appointment[] }>(`${business(businessId)}/appointments/${id(appointmentId)}/cancel-following`, { notify }),
+    cancelFollowing: (businessId, appointmentId, notify, cancel) =>
+      api.post<{ cancelled: Appointment[] }>(`${business(businessId)}/appointments/${id(appointmentId)}/cancel-following`, {
+        notify,
+        cancel,
+      }),
     logWhatsAppNotice: (businessId, appointmentId, kind, clientId) =>
       api.post<void>(`${business(businessId)}/appointments/${id(appointmentId)}/whatsapp-notice`, { kind, clientId }),
     setArrival: (businessId, appointmentId, arrived) =>
@@ -289,7 +293,7 @@ export const apiRepository: DataRepository = {
       api.post<PaymentReceipt>(`/public/payments/${id(token)}/receipts/${id(receiptId)}/complete`),
     getAppointment: (token) => api.get<PublicAppointment>(`/public/appointments/${id(token)}`),
     confirmAppointment: (token) => api.post<PublicAppointmentResult>(`/public/appointments/${id(token)}/confirm`),
-    cancelAppointment: (token) => api.post<PublicAppointmentResult>(`/public/appointments/${id(token)}/cancel`),
+    cancelAppointment: (token, input) => api.post<PublicAppointmentResult>(`/public/appointments/${id(token)}/cancel`, input ?? {}),
     joinWaitlist: (slug, input, captchaToken) =>
       api.post<{ until: string }>(`/public/businesses/${id(slug)}/waitlist`, { ...input, captchaToken }),
     getWaitlistEntry: (token) => api.get<PublicWaitlistEntry>(`/public/waitlist/${id(token)}`),

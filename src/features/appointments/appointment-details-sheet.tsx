@@ -24,7 +24,6 @@ import {
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorState } from "@/components/shared/error-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -72,6 +71,7 @@ import { durationInMinutes } from "@/lib/time";
 import { describeHomeVisit, getDirectionsUrl } from "@/lib/maps";
 import { cn } from "@/lib/utils";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+import type { TeamCancelInput } from "@/lib/validations/appointment";
 import type { Appointment, AppointmentStatus, Client } from "@/types";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { AppointmentCorrectionDialog } from "./appointment-correction-dialog";
@@ -85,6 +85,8 @@ import {
   getServiceName,
   seriesDayLabel,
 } from "./appointment-utils";
+import { CancelAppointmentDialog } from "./cancel-appointment-dialog";
+import { CancelDetails } from "./cancel-details";
 import { ClaimReview } from "./claim-review";
 
 interface AppointmentDetailsSheetProps {
@@ -211,9 +213,9 @@ function AppointmentDetails({
     }
   };
 
-  const cancelThisAndFollowing = async () => {
+  const cancelThisAndFollowing = async (cancel: TeamCancelInput) => {
     try {
-      const { cancelled } = await cancelFollowing.mutateAsync({ id: appointment.id, notify });
+      const { cancelled } = await cancelFollowing.mutateAsync({ id: appointment.id, notify, cancel });
       toast.success(cancelled.length === 1 ? "Se canceló 1 cita" : `Se cancelaron ${cancelled.length} citas`, {
         description: notify ? undefined : "Sin avisar al paciente.",
       });
@@ -223,9 +225,10 @@ function AppointmentDetails({
     }
   };
 
-  const changeStatus = async (status: AppointmentStatus) => {
+  /** `cancel`: el motivo, obligatorio para cancelar (spec 058). */
+  const changeStatus = async (status: AppointmentStatus, cancel?: TeamCancelInput) => {
     try {
-      await updateStatus.mutateAsync({ id: appointment.id, status, notify });
+      await updateStatus.mutateAsync({ id: appointment.id, status, notify, cancel });
       toast.success(`Estado actualizado: ${APPOINTMENT_STATUS_CONFIG[status].label}`, {
         description: notify ? undefined : "Sin avisar al paciente.",
       });
@@ -330,6 +333,10 @@ function AppointmentDetails({
             <p className="mb-1 text-xs font-medium text-muted-foreground">Notas</p>
             <p className="whitespace-pre-line">{appointment.notes}</p>
           </div>
+        )}
+
+        {appointment.status === "cancelled" && appointment.cancelDetails && (
+          <CancelDetails details={appointment.cancelDetails} timezone={business?.timezone ?? DEFAULT_TIMEZONE} />
         )}
 
         {(canMarkArrival || appointment.arrivedAt) && (
@@ -487,25 +494,21 @@ function AppointmentDetails({
         )}
       </div>
 
-      <ConfirmDialog
+      <CancelAppointmentDialog
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
         title="¿Cancelar esta cita?"
         description={`La cita de ${clientName} quedará como cancelada y el horario volverá a estar disponible.${notify ? "" : " No se avisará al paciente."}`}
         confirmLabel="Cancelar cita"
-        cancelLabel="Volver"
-        destructive
-        onConfirm={() => changeStatus("cancelled")}
+        onConfirm={(cancel) => changeStatus("cancelled", cancel)}
       />
       {canCancelFollowing && (
-        <ConfirmDialog
+        <CancelAppointmentDialog
           open={confirmCancelFollowing}
           onOpenChange={setConfirmCancelFollowing}
           title="¿Cancelar esta cita y las siguientes de la serie?"
           description={`Se cancelarán las que sigan activas desde el ${seriesDayLabel(appointment.date).toLowerCase()} (cita ${series.index} de ${series.total} en adelante). Las atendidas no cambian.${notify ? "" : " No se avisará al paciente."}`}
           confirmLabel="Cancelar ésta y las siguientes"
-          cancelLabel="Volver"
-          destructive
           onConfirm={cancelThisAndFollowing}
         />
       )}
