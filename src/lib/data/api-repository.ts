@@ -90,6 +90,9 @@ import type {
   PanelNoticePage,
   PushConfig,
   PushDevice,
+  WhatsAppMessage,
+  WhatsAppStatus,
+  WhatsAppSummary,
 } from "@/types";
 import { DataError } from "./errors";
 import type { AdminCreateBusinessResult, DataRepository, NoticeRepository } from "./repository";
@@ -403,6 +406,9 @@ export const apiRepository: DataRepository = {
       api.put<Business>(`/admin/businesses/${id(businessId)}/loyalty-allowed`, { enabled }),
     setMultiClientAppointments: (businessId, enabled) =>
       api.put<Business>(`/admin/businesses/${id(businessId)}/multi-client-appointments`, { enabled }),
+    setWhatsAppReminders: (businessId, enabled) =>
+      api.put<Business>(`/admin/businesses/${id(businessId)}/whatsapp-reminders`, { enabled }),
+    getWhatsAppStatus: () => api.get<WhatsAppStatus>("/admin/whatsapp"),
     setPaymentReminders: (businessId, input) => api.put<Business>(`/admin/businesses/${id(businessId)}/payment-reminders`, input),
     setReferredBy: (businessId, referredBy) =>
       api.put<AdminBusinessReferrals>(`/admin/businesses/${id(businessId)}/referred-by`, { referredBy }),
@@ -459,6 +465,13 @@ export const apiRepository: DataRepository = {
   notices: {
     business: (businessId) => noticesAt(`/businesses/${id(businessId)}/notices`),
     platform: noticesAt("/admin/notices"),
+  },
+
+  whatsapp: {
+    setClientConsent: (businessId, clientId, enabled) =>
+      api.put<Client>(`${business(businessId)}/clients/${id(clientId)}/whatsapp-reminders`, { enabled }),
+    summary: (businessId) => api.get<WhatsAppSummary>(`${business(businessId)}/whatsapp`),
+    listMessages: (businessId) => api.get<WhatsAppMessage[]>(`${business(businessId)}/whatsapp/messages`),
   },
 };
 

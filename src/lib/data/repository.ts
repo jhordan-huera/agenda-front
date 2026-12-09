@@ -155,6 +155,9 @@ import type {
   PushDevice,
   PushKind,
   PanelNoticePage,
+  WhatsAppMessage,
+  WhatsAppStatus,
+  WhatsAppSummary,
 } from "@/types";
 
 /**
@@ -653,6 +656,10 @@ export interface PlatformAdminRepository {
   setMultiClientAppointments(businessId: string, enabled: boolean): Promise<Business>;
   /** La tarjeta de fidelización en un negocio (spec 052): sólo el super admin; al quitarla se apaga el programa. */
   setLoyaltyAllowed(businessId: string, enabled: boolean): Promise<Business>;
+  /** Los recordatorios por WhatsApp en un negocio (spec 060): sólo el super admin; queda en la actividad del negocio. */
+  setWhatsAppReminders(businessId: string, enabled: boolean): Promise<Business>;
+  /** El número de los recordatorios por WhatsApp (spec 060): su estado, los envíos de hoy y los negocios habilitados. */
+  getWhatsAppStatus(): Promise<WhatsAppStatus>;
   /**
    * «Pedir el comprobante de pago» (spec 039). Sólo el super admin: el interruptor y, con él encendido, los
    * días de los recordatorios (siempre antes de la cita).
@@ -773,6 +780,19 @@ export interface NoticeRepository {
   markAllRead(): Promise<void>;
 }
 
+/** Los recordatorios por WhatsApp de un negocio (spec 060). */
+export interface WhatsAppRepository {
+  /**
+   * La marca de la ficha, cuando el paciente lo pide (o ya no quiere). Queda en la actividad; `conflict` si el
+   * negocio no está habilitado y se quiere marcar (quitarla siempre se puede).
+   */
+  setClientConsent(businessId: string, clientId: string, enabled: boolean): Promise<Client>;
+  /** Sólo el propietario: si está habilitado, el estado del número y cuántos pacientes aceptaron. */
+  summary(businessId: string): Promise<WhatsAppSummary>;
+  /** Sólo el propietario: los últimos 100 mensajes, sin los teléfonos. */
+  listMessages(businessId: string): Promise<WhatsAppMessage[]>;
+}
+
 /** El centro de avisos del panel (spec 014): la campana del negocio y la de /admin. */
 export interface NoticesRepository {
   business(businessId: string): NoticeRepository;
@@ -806,4 +826,5 @@ export interface DataRepository {
   admin: PlatformAdminRepository;
   push: PushRepository;
   notices: NoticesRepository;
+  whatsapp: WhatsAppRepository;
 }

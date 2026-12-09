@@ -7,7 +7,7 @@ import { SupportContact } from "@/components/shared/support-contact";
 import { usePlatformSettings } from "@/hooks/queries/use-admin";
 import { APP_NAME, DEFAULT_SUPPORT_EMAIL } from "@/lib/constants/app";
 
-const LAST_UPDATED = "16 de noviembre de 2026";
+const LAST_UPDATED = "9 de diciembre de 2026";
 
 /**
  * Política de privacidad (Ley Orgánica de Protección de Datos Personales del Ecuador, LOPDP).
@@ -121,6 +121,13 @@ export default function PrivacyPage() {
                 necesario para cumplir el contrato con el negocio y para atender la reserva que solicitas.
               </li>
               <li>
+                <strong>Recordatorios de cita por WhatsApp</strong>, en los negocios que los ofrecen y sólo si los aceptas
+                (al reservar online, o pidiéndoselo al negocio): tu consentimiento. Salen de un número de {APP_NAME}, con el
+                nombre del negocio, el día, la hora, el profesional y el enlace a tu cita; nunca el servicio, el precio ni
+                nada de tu historia clínica. Para dejar de recibirlos, responde BAJA: dejan de salir en todos los negocios y
+                los emails te siguen llegando. Ese número no lee los mensajes.
+              </li>
+              <li>
                 <strong>Seguridad y prevención de fraude</strong> (registro de actividad, límite de intentos de inicio de
                 sesión y alertas de accesos sospechosos): nuestro interés legítimo en proteger las cuentas y los datos.
               </li>
@@ -220,6 +227,10 @@ export default function PrivacyPage() {
                 <strong>Google (Gmail)</strong>, para enviar los emails y guardar las copias de seguridad (cifradas).
               </li>
               <li>
+                <strong>WhatsApp (Meta)</strong>, que entrega los recordatorios a quien los aceptó: recibe tu teléfono y el
+                texto del recordatorio. El programa que los envía funciona en un servidor de <strong>Oracle Cloud</strong>.
+              </li>
+              <li>
                 <strong>GitHub</strong>, que ejecuta las tareas automáticas (por ejemplo, los recordatorios de las citas y
                 la copia de seguridad diaria).
               </li>
@@ -290,6 +301,9 @@ export default function PrivacyPage() {
               <li>
                 Contenido de los emails enviados: 30 días. Después queda sólo el registro: a quién se envió, el asunto, la
                 fecha y si se entregó.
+              </li>
+              <li>
+                El registro de los WhatsApp enviados (a quién, cuándo y si salió, sin el texto): 180 días.
               </li>
               <li>
                 La cuenta del paciente, hasta que la elimine. Los enlaces para crear otra contraseña vencen a las 24 horas y

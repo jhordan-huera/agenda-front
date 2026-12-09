@@ -68,7 +68,11 @@ ok(
   `la importación reconoce sola las columnas de datos (${CLIENT_IMPORT_HEADERS.join(", ")})`,
   guessed,
 );
-ok(guessed.slice(CLIENT_IMPORT_HEADERS.length).every((target) => target === "ignore"), "y deja en «No importar» Activo, Por verificar y Fecha de alta", guessed);
+ok(
+  guessed.slice(CLIENT_IMPORT_HEADERS.length).every((target) => target === "ignore"),
+  "y deja en «No importar» Activo, Por verificar, Recordatorios por WhatsApp y Fecha de alta",
+  guessed,
+);
 ok(findHeaderRow([[...CLIENT_SHEET_HEADERS]]) === 0, "la fila de títulos es la primera");
 
 console.log("pacientes.xlsx: de ida y vuelta");
@@ -77,15 +81,15 @@ const clients: DataExportClient[] = [
   {
     id: "1", name: "Lucía Benítez Ñúñez", documentId: "0912345675", email: "lucia.benitez@correo.ec", phone: "0991234567",
     address: "Av. 9 de Octubre 1520, Guayaquil", notes: "Alérgica a la penicilina.\nPrefiere las mañanas.", isActive: true,
-    pendingVerification: false, createdAt: "2026-03-05T03:30:00.000Z",
+    pendingVerification: false, whatsappReminders: true, createdAt: "2026-03-05T03:30:00.000Z",
   },
   {
     id: "2", name: "Andrés O'Connor", documentId: "1710034065", email: "andres@correo.ec", phone: "+593 98 765 4321",
-    address: "", notes: "", isActive: false, pendingVerification: false, createdAt: "2026-10-01T15:00:00.000Z",
+    address: "", notes: "", isActive: false, pendingVerification: false, whatsappReminders: false, createdAt: "2026-10-01T15:00:00.000Z",
   },
   {
     id: "3", name: "Reserva Por Verificar", documentId: "", email: "verificar@correo.ec", phone: "0987654321",
-    address: "", notes: "", isActive: true, pendingVerification: true, createdAt: "2026-10-19T12:00:00.000Z",
+    address: "", notes: "", isActive: true, pendingVerification: true, whatsappReminders: false, createdAt: "2026-10-19T12:00:00.000Z",
   },
 ];
 const xlsx = await xlsxFile(clientRows(clients, TIMEZONE), "Pacientes", CLIENT_COLUMN_WIDTHS);
@@ -105,9 +109,9 @@ const same = back.length === sorted.length && back.every((row, i) => {
 ok(same, "devuelve los mismos pacientes: nombre, cédula (con su 0), email, teléfono, dirección y notas de varias líneas", back);
 const extras = Object.fromEntries(rows.slice(1).map((cells) => [cells[0], cells.slice(6).join(" | ")]));
 ok(
-  extras["Lucía Benítez Ñúñez"] === "Sí | No | 04/03/2026" && extras["Andrés O'Connor"] === "No | No | 01/10/2026" &&
-    extras["Reserva Por Verificar"] === "Sí | Sí | 19/10/2026",
-  "Activo, Por verificar y la fecha de alta en la zona del negocio (las 03:30 UTC del 5 de marzo son el 4 en Guayaquil)",
+  extras["Lucía Benítez Ñúñez"] === "Sí | No | Sí | 04/03/2026" && extras["Andrés O'Connor"] === "No | No | No | 01/10/2026" &&
+    extras["Reserva Por Verificar"] === "Sí | Sí | No | 19/10/2026",
+  "Activo, Por verificar, los recordatorios por WhatsApp y la fecha de alta en la zona del negocio (las 03:30 UTC del 5 de marzo son el 4 en Guayaquil)",
   extras,
 );
 const fresh = classifyImportRows(back, { required: DEFAULT_CLIENT_REQUIRED_FIELDS, timezone: TIMEZONE, existing: [], remaining: null, allowIncomplete: true });
