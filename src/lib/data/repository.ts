@@ -22,6 +22,8 @@ import type {
   AppointmentSeriesInput,
   AppointmentSeriesPreviewInput,
   CloseAllInput,
+  PatientCancelInput,
+  TeamCancelInput,
 } from "@/lib/validations/appointment";
 import type {
   ClinicalAddendumInput,
@@ -343,14 +345,15 @@ export interface AppointmentRepository {
   update(businessId: string, appointmentId: string, input: AppointmentInput): Promise<Appointment>;
   /**
    * `notify: false`: corrige un error sin avisar al paciente (spec 008). `onlyIfOpen` (la lista «Por
-   * cerrar», spec 018): falla con `conflict` si otra persona ya la cerró, y su estado se respeta.
+   * cerrar», spec 018): falla con `conflict` si otra persona ya la cerró, y su estado se respeta. `cancel`: el
+   * motivo, obligatorio para cancelar (spec 058).
    */
   updateStatus(
     businessId: string,
     appointmentId: string,
     status: AppointmentStatus,
     notify?: boolean,
-    options?: { onlyIfOpen?: boolean },
+    options?: { onlyIfOpen?: boolean; cancel?: TeamCancelInput },
   ): Promise<Appointment>;
   /**
    * «Corregir estado» de una cita completada (spec 020): sólo el propietario (y el super admin en modo
@@ -378,8 +381,16 @@ export interface AppointmentRepository {
    * `skipped`; si no se puede crear ninguna, falla con `conflict` (o `plan_limit`).
    */
   createSeries(businessId: string, input: AppointmentSeriesInput): Promise<AppointmentSeriesCreated>;
-  /** «Cancelar ésta y las siguientes» de una serie: las citas canceladas, en orden. `notify`: «Avisar al paciente». */
-  cancelFollowing(businessId: string, appointmentId: string, notify?: boolean): Promise<{ cancelled: Appointment[] }>;
+  /**
+   * «Cancelar ésta y las siguientes» de una serie: las citas canceladas, en orden. `notify`: «Avisar al
+   * paciente»; `cancel`: el motivo, el mismo para todas (spec 058).
+   */
+  cancelFollowing(
+    businessId: string,
+    appointmentId: string,
+    notify: boolean,
+    cancel: TeamCancelInput,
+  ): Promise<{ cancelled: Appointment[] }>;
   /** Registra en la actividad que se abrió WhatsApp con el aviso de un cambio de la cita. */
   /** `clientId`: a cuál de los pacientes de la cita (con varios pacientes, un registro por cada uno). */
   logWhatsAppNotice(businessId: string, appointmentId: string, kind: WhatsAppNoticeKind, clientId?: string): Promise<void>;
@@ -459,8 +470,11 @@ export interface PublicBookingRepository {
   getAppointment(token: string): Promise<PublicAppointment>;
   /** «Confirmo que voy»: una marca aparte, no cambia el estado de la cita. Repetirlo no cambia nada. */
   confirmAppointment(token: string): Promise<PublicAppointmentResult>;
-  /** «Cancelar mi cita»: sólo el paciente principal, si el negocio lo permite y aún está en plazo. */
-  cancelAppointment(token: string): Promise<PublicAppointmentResult>;
+  /**
+   * «Cancelar mi cita»: sólo el paciente principal, si el negocio lo permite y aún está en plazo. `input`: el
+   * motivo y la nota, los dos opcionales (spec 058).
+   */
+  cancelAppointment(token: string, input?: PatientCancelInput): Promise<PublicAppointmentResult>;
   /** Lista de espera (spec 047): anotarse desde la página de reservas, con el CAPTCHA. */
   joinWaitlist(slug: string, input: PublicWaitlistInput, captchaToken?: string): Promise<{ until: ISODate }>;
   /** El enlace personal de quien espera: lo que pidió y sus datos. */

@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteD
 import { useSession } from "@/features/auth/use-session";
 import { NOTICE_REFRESH_MS } from "@/lib/constants/notices";
 import { data, DataError } from "@/lib/data";
-import type { CloseAllInput } from "@/lib/validations/appointment";
+import type { CloseAllInput, TeamCancelInput } from "@/lib/validations/appointment";
 import type { AppointmentsToClose, AppointmentsToCloseCount, AppointmentStatus } from "@/types";
 import { queryKeys } from "./query-keys";
 import { useInvalidateActivity } from "./use-invalidate-activity";
@@ -145,14 +145,15 @@ function useRemoveFromCache() {
 
 /**
  * Cerrar una cita desde la lista: la ruta de siempre (PATCH …/status, spec 008) con `onlyIfOpen`. Si otra
- * persona ya la cerró, la API responde `conflict`, su estado se respeta y la lista se recarga.
+ * persona ya la cerró, la API responde `conflict`, su estado se respeta y la lista se recarga. «Cancelada»
+ * lleva su motivo (spec 058).
  */
 export function useCloseAppointment() {
   const businessId = useTarget().businessId;
   const cache = useRemoveFromCache();
   return useMutation({
-    mutationFn: ({ id, status, notify }: { id: string; status: AppointmentStatus; notify: boolean }) =>
-      data.appointments.updateStatus(businessId, id, status, notify, { onlyIfOpen: true }),
+    mutationFn: ({ id, status, notify, cancel }: { id: string; status: AppointmentStatus; notify: boolean; cancel?: TeamCancelInput }) =>
+      data.appointments.updateStatus(businessId, id, status, notify, { onlyIfOpen: true, cancel }),
     onSuccess: (_appointment, { id }) => {
       cache.remove([id]);
       void cache.refresh();

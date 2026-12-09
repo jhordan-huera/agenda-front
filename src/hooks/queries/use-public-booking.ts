@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { data } from "@/lib/data";
+import type { PatientCancelInput } from "@/lib/validations/appointment";
 import type { PublicBookingInput } from "@/lib/validations/booking";
 import type { SurveyAnswerInput } from "@/lib/validations/survey";
 import type { PublicWaitlistInput } from "@/lib/validations/waitlist";
@@ -77,10 +78,13 @@ export function usePublicAppointment(token: string) {
 }
 
 /** Al confirmar o cancelar, la respuesta ya trae la cita como queda: la página se actualiza sin pedirla otra vez. */
-function useAppointmentAction(token: string, action: (token: string) => Promise<PublicAppointmentResult>) {
+function useAppointmentAction<Input = void>(
+  token: string,
+  action: (token: string, input?: Input) => Promise<PublicAppointmentResult>,
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => action(token),
+    mutationFn: (input: Input) => action(token, input),
     onSuccess: (result) => queryClient.setQueryData(queryKeys.publicAppointment(token), result.appointment),
   });
 }
@@ -88,8 +92,9 @@ function useAppointmentAction(token: string, action: (token: string) => Promise<
 /** «Confirmo que voy». */
 export const useConfirmAppointment = (token: string) => useAppointmentAction(token, data.publicBooking.confirmAppointment);
 
-/** «Cancelar mi cita». */
-export const useCancelAppointment = (token: string) => useAppointmentAction(token, data.publicBooking.cancelAppointment);
+/** «Cancelar mi cita», con el motivo y la nota opcionales (spec 058). */
+export const useCancelAppointment = (token: string) =>
+  useAppointmentAction<PatientCancelInput>(token, data.publicBooking.cancelAppointment);
 
 /** Lista de espera (spec 047): anotarse desde la página de reservas, con el CAPTCHA de la reserva. */
 export function useJoinWaitlist(slug: string, getCaptchaToken: GetCaptchaToken) {

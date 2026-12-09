@@ -10,11 +10,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useCorrectAppointmentStatus } from "@/hooks/queries/use-appointments";
 import { useErrorToast } from "@/hooks/use-error-toast";
-import { APPOINTMENT_STATUS_CONFIG, correctionTargets, type CorrectableStatus } from "@/lib/constants/appointment-status";
+import {
+  APPOINTMENT_STATUS_CONFIG,
+  correctionTargets,
+  TEAM_CANCEL_REASON_LABELS,
+  TEAM_CANCEL_REASONS,
+  type CorrectableStatus,
+} from "@/lib/constants/appointment-status";
 import { getZonedNow, isPast } from "@/lib/time";
 import { appointmentCorrectionSchema, CORRECTION_REASON_MAX, CORRECTION_REASON_MIN } from "@/lib/validations/appointment";
 import { validate, type FieldErrors } from "@/lib/validations/validate";
-import type { Appointment } from "@/types";
+import type { Appointment, TeamCancelReason } from "@/types";
+import { CancelReasonOptions } from "./cancel-reason-options";
 
 interface AppointmentCorrectionDialogProps {
   appointment: Appointment;
@@ -28,12 +35,13 @@ interface AppointmentCorrectionDialogProps {
 /**
  * «Corregir estado» de una cita completada (spec 020), sólo para el propietario y el super admin en modo
  * soporte: el estado correcto, el motivo (de 10 a 300 caracteres, queda en la actividad) y «Avisar al
- * paciente», apagada: es un arreglo interno.
+ * paciente», apagada: es un arreglo interno. A «Cancelada», también el motivo de la cancelación de la lista del
+ * equipo; el texto de la corrección queda como su nota (spec 058).
  */
 export function AppointmentCorrectionDialog({ appointment, clientName, timezone, open, onOpenChange }: AppointmentCorrectionDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Corregir estado</DialogTitle>
           <DialogDescription>
@@ -55,7 +63,9 @@ function CorrectionForm({ appointment, timezone, onDone }: { appointment: Appoin
   const showError = useErrorToast();
   const [status, setStatus] = useState<CorrectableStatus | "">("");
   const [reason, setReason] = useState("");
+  const [cancelReason, setCancelReason] = useState<TeamCancelReason | null>(null);
   const [notify, setNotify] = useState(false);
+  const cancelling = status === "cancelled";
   const [errors, setErrors] = useState<FieldErrors>({});
   const length = reason.trim().length;
   // El error de un campo se va al cambiarlo (si no, quedaba en rojo con el valor ya bien).
@@ -67,7 +77,12 @@ function CorrectionForm({ appointment, timezone, onDone }: { appointment: Appoin
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const result = validate(appointmentCorrectionSchema, { status, reason, notify });
+    const result = validate(appointmentCorrectionSchema, {
+      status,
+      reason,
+      notify,
+      ...(cancelling && cancelReason ? { cancelReason } : {}),
+    });
     setErrors(result.errors);
     if (!result.success || correct.isPending) return;
     try {
@@ -111,7 +126,36 @@ function CorrectionForm({ appointment, timezone, onDone }: { appointment: Appoin
         )}
       </FormField>
 
-      <FormField label="Motivo" error={errors.reason} hint={`De ${CORRECTION_REASON_MIN} a ${CORRECTION_REASON_MAX} caracteres.`}>
+      {cancelling && (
+        <div className="grid gap-2">
+          <p id="correction-cancel-label" className="text-sm font-medium">
+            ¿Por qué se canceló?
+          </p>
+          <CancelReasonOptions
+            name="correction-cancel-reason"
+            labelledBy="correction-cancel-label"
+            reasons={TEAM_CANCEL_REASONS}
+            labels={TEAM_CANCEL_REASON_LABELS}
+            value={cancelReason}
+            onChange={(next) => {
+              setCancelReason(next);
+              clearError("cancelReason");
+            }}
+            errorId={errors.cancelReason ? "correction-cancel-error" : undefined}
+          />
+          {errors.cancelReason && (
+            <p id="correction-cancel-error" className="text-sm text-destructive">
+              Elige el motivo de la cancelación.
+            </p>
+          )}
+        </div>
+      )}
+
+      <FormField
+        label="Motivo"
+        error={errors.reason}
+        hint={`De ${CORRECTION_REASON_MIN} a ${CORRECTION_REASON_MAX} caracteres.${cancelling ? " Queda también como la nota de la cancelación." : ""}`}
+      >
         {(field) => (
           <div className="grid gap-1">
             <Textarea
