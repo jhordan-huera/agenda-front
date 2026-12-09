@@ -11,6 +11,7 @@ import type { Business, NotificationSettings } from "@/types";
 import { SettingsSection } from "./settings-section";
 import { SwitchField } from "./switch-field";
 import { useSettingsForm } from "./use-settings-form";
+import { WhatsAppReminderNote } from "./whatsapp-reminder-note";
 
 const REMINDER_OPTIONS = [2, 12, 24, 48];
 
@@ -116,6 +117,7 @@ export function NotificationSettingsForm({ business }: { business: Business }) {
             antes de la cita
           </label>
         )}
+        {values.reminders && <WhatsAppReminderNote business={business} />}
       </SwitchField>
       <SwitchField
         label="Cancelaciones"

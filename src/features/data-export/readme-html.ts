@@ -27,7 +27,7 @@ export function readmeHtml({ summary, included, missing }: ReadmeInput): string 
   const agenda = summary.scope === "agenda";
   const when = formatDateTime(summary.exportedAt, business.timezone);
   const items = [
-    `<li><strong>pacientes.xlsx</strong>: ${esc(count(included.clients, "paciente", "pacientes"))}, con sus datos de contacto, sus notas, si está activo, si está «Por verificar» y la fecha de alta. Tiene las columnas de la importación de pacientes de Agenda360: se puede volver a subir tal cual.</li>`,
+    `<li><strong>pacientes.xlsx</strong>: ${esc(count(included.clients, "paciente", "pacientes"))}, con sus datos de contacto, sus notas, si está activo, si está «Por verificar», si acepta los recordatorios por WhatsApp y la fecha de alta. Tiene las columnas de la importación de pacientes de Agenda360: se puede volver a subir tal cual.</li>`,
     `<li><strong>citas.xlsx</strong>: ${esc(count(included.appointments, "cita", "citas"))}, con la fecha y la hora, los pacientes, el servicio, el profesional, el estado, la modalidad, el precio, si se pagó, las notas y, en las canceladas, el motivo y la nota de la cancelación.</li>`,
     ...(included.waitlist > 0
       ? [

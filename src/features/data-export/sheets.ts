@@ -15,7 +15,13 @@ import type { DataExportAppointment, DataExportClient, DataExportSurvey, DataExp
  * deja en «No importar».
  */
 export const CLIENT_IMPORT_HEADERS = ["Nombre", "Cédula", "Email", "Teléfono", "Dirección", "Notas"] as const;
-export const CLIENT_SHEET_HEADERS = [...CLIENT_IMPORT_HEADERS, "Activo", "Por verificar", "Fecha de alta"] as const;
+export const CLIENT_SHEET_HEADERS = [
+  ...CLIENT_IMPORT_HEADERS,
+  "Activo",
+  "Por verificar",
+  "Recordatorios por WhatsApp",
+  "Fecha de alta",
+] as const;
 
 export const APPOINTMENT_SHEET_HEADERS = [
   "Fecha",
@@ -58,6 +64,7 @@ export function clientRows(clients: readonly DataExportClient[], timezone: strin
       text(client.notes),
       text(yesNo(client.isActive)),
       text(yesNo(client.pendingVerification)),
+      text(yesNo(client.whatsappReminders)),
       excelDate(toZonedDate(client.createdAt, timezone)),
     ]);
   return [header(CLIENT_SHEET_HEADERS), ...rows];
@@ -155,7 +162,7 @@ export function surveyRows(surveys: readonly DataExportSurvey[], timezone: strin
 }
 
 /** Ancho de cada columna, en caracteres. */
-export const CLIENT_COLUMN_WIDTHS = [30, 14, 30, 16, 30, 40, 8, 13, 13];
+export const CLIENT_COLUMN_WIDTHS = [30, 14, 30, 16, 30, 40, 8, 13, 15, 13];
 export const APPOINTMENT_COLUMN_WIDTHS = [12, 8, 8, 32, 26, 24, 13, 13, 30, 10, 8, 40, 30, 40];
 export const WAITLIST_COLUMN_WIDTHS = [30, 30, 16, 26, 24, 28, 22, 12, 22, 12, 12, 30];
 export const SURVEY_COLUMN_WIDTHS = [14, 30, 24, 26, 10, 60, 14];

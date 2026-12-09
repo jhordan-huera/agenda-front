@@ -47,6 +47,7 @@ import { ReferralsCard } from "@/features/admin/referrals-card";
 import { NEAR_LIMIT } from "@/features/admin/sales-lists";
 import { StatGrid, type StatItem } from "@/features/admin/stat-cards";
 import { useSetPasswordDialog } from "@/features/admin/use-set-password-dialog";
+import { WhatsAppRemindersCard } from "@/features/admin/whatsapp-reminders-card";
 import { useSession } from "@/features/auth/use-session";
 import { UsageMeter } from "@/features/billing/usage-meter";
 import {
@@ -442,6 +443,7 @@ export default function AdminBusinessDetailPage() {
           <MultiClientAppointmentsCard key={`multi-${business.id}`} business={business} />
           <LoyaltyAllowedCard key={`loyalty-${business.id}`} business={business} />
           <PaymentRemindersCard key={`pay-${business.id}`} business={business} />
+          <WhatsAppRemindersCard key={`whatsapp-${business.id}`} business={business} />
           <Card className="border-destructive/30">
             <CardHeader>
               <CardTitle>Eliminar negocio</CardTitle>

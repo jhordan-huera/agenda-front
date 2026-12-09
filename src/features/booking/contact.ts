@@ -8,7 +8,7 @@ import { loadSavedContact } from "./saved-contact";
  */
 export type ContactValues = Pick<
   PublicBookingInput,
-  "documentId" | "name" | "email" | "phone" | "extraPatients" | "notes" | "homeVisit" | "isVirtual"
+  "documentId" | "name" | "email" | "phone" | "extraPatients" | "notes" | "homeVisit" | "isVirtual" | "whatsappReminders"
 > & {
   /** Domicilio marcado antes de cambiar a "en el local" o virtual: se recupera si vuelve a elegir a domicilio. */
   lastHomeVisit: HomeVisitAddress | null;
@@ -27,6 +27,8 @@ export const EMPTY_CONTACT: ContactValues = {
   notes: "",
   homeVisit: null,
   isVirtual: false,
+  // «Recordarme la cita por WhatsApp» (spec 060): sin marcar; no se guarda en el navegador.
+  whatsappReminders: false,
   lastHomeVisit: null,
   // Desmarcada: en un equipo compartido (recepción, el celular de un familiar) sus datos no quedan
   // para el siguiente. Si ya los había guardado, sigue marcada.

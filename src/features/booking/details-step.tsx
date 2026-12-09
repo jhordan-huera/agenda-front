@@ -28,6 +28,11 @@ interface DetailsStepProps {
    */
   contact: ContactValues;
   onContactChange: Dispatch<SetStateAction<ContactValues>>;
+  /**
+   * El número de Agenda360 que envía los recordatorios por WhatsApp (spec 060); null si el negocio no los tiene: sin
+   * la casilla.
+   */
+  whatsappFrom: string | null;
   /** Devuelve la reserva ya validada. */
   onContinue: (input: PublicBookingInput) => void;
 }
@@ -57,7 +62,7 @@ const peopleFor = (service: PublicService, current: ContactValues): BookingPerso
  * servicio en pareja o en familia, lo mismo de cada una de las demás personas (quien reserva es el
  * paciente principal).
  */
-export function DetailsStep({ selection, service, business, contact, onContactChange, onContinue }: DetailsStepProps) {
+export function DetailsStep({ selection, service, business, contact, onContactChange, whatsappFrom, onContinue }: DetailsStepProps) {
   const values = withServicePlace(service, contact);
   const setValues = (update: (current: ContactValues) => ContactValues) =>
     onContactChange((current) => update(withServicePlace(service, current)));
@@ -102,7 +107,12 @@ export function DetailsStep({ selection, service, business, contact, onContactCh
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const result = validate(publicBookingSchema, { ...selection, ...values, extraPatients: others });
+    const result = validate(publicBookingSchema, {
+      ...selection,
+      ...values,
+      extraPatients: others,
+      whatsappReminders: Boolean(whatsappFrom) && values.whatsappReminders,
+    });
     setErrors(result.errors);
     if (result.success) onContinue(result.data);
   };
@@ -168,6 +178,26 @@ export function DetailsStep({ selection, service, business, contact, onContactCh
       <p className="-mt-2 text-xs text-muted-foreground">
         Si ya te atendieron aquí, usa el email o el teléfono que le diste a {business.name}.
       </p>
+      {whatsappFrom && (
+        <div className="flex items-start gap-2">
+          <Checkbox
+            id="whatsapp-reminders"
+            aria-describedby="whatsapp-reminders-hint"
+            checked={values.whatsappReminders}
+            onCheckedChange={(checked) => setValues((current) => ({ ...current, whatsappReminders: checked === true }))}
+            className="mt-0.5"
+          />
+          <div className="grid gap-1">
+            <Label htmlFor="whatsapp-reminders" className="font-normal">
+              Recordarme la cita por WhatsApp
+            </Label>
+            <p id="whatsapp-reminders-hint" className="text-xs text-muted-foreground">
+              Te escribiremos al {values.phone.trim() || "teléfono que pusiste"} desde el {whatsappFrom}. Para dejar de recibirlos, responde
+              BAJA.
+            </p>
+          </div>
+        </div>
+      )}
 
       {others.map((person, index) => (
         <OtherPersonFields

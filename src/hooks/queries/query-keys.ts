@@ -10,6 +10,11 @@ export const queryKeys = {
   usage: (businessId: string) => ["usage", businessId] as const,
   team: (businessId: string) => ["team", businessId] as const,
   notifications: (businessId: string) => ["notifications", businessId] as const,
+  /** Los recordatorios por WhatsApp del negocio (spec 060): la cifra del propietario y la lista de mensajes. */
+  whatsapp: {
+    summary: (businessId: string) => ["whatsapp", businessId, "summary"] as const,
+    messages: (businessId: string) => ["whatsapp", businessId, "messages"] as const,
+  },
   auditLogs: (businessId: string) => ["audit-logs", businessId] as const,
   clients: (businessId: string) => ["clients", businessId] as const,
   client: (businessId: string, clientId: string) => ["clients", businessId, clientId] as const,
@@ -110,6 +115,8 @@ export const queryKeys = {
     calendarDay: (date: string, hour: number | null, filters: AdminCalendarFilters) => ["admin", "calendar", "day", date, hour, filters] as const,
     /** La pantalla «Base de datos» (spec 024). */
     database: ["admin", "database"] as const,
+    /** El número de los recordatorios por WhatsApp (spec 060). */
+    whatsapp: ["admin", "whatsapp"] as const,
     businesses: ["admin", "businesses"] as const,
     business: (businessId: string) => ["admin", "businesses", businessId] as const,
     users: ["admin", "users"] as const,

@@ -534,6 +534,7 @@ export function BookingFlow({ slug, profile }: { slug: string; profile: PublicBu
                 business={business}
                 contact={contact}
                 onContactChange={setContact}
+                whatsappFrom={profile.whatsapp?.from ?? null}
                 onContinue={(input) => {
                   setPendingInput(input);
                   setBookingError(null);
