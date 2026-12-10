@@ -103,6 +103,12 @@ export const router = createBrowserRouter([
       { path: "/mi-tarjeta", lazy: lazyPage(() => import("@/pages/patient/patient-card-page")) },
       { path: "/mi-tarjeta/clave/:token", lazy: lazyPage(() => import("@/pages/patient/patient-reset-page")) },
       { path: "/q/:token", lazy: lazyPage(() => import("@/pages/patient/qr-landing-page")) },
+      // La agenda del profesional en el calendario del celular (spec 062): el enlace del panel y de /calendario en Telegram.
+      // El módulo se pide al abrirla (por su index.ts): importado aquí arriba, sus tarjetas irían en el arranque.
+      {
+        path: "/calendario/:token",
+        lazy: lazyPage(async () => (await import("@/features/telegram")).loadCalendarSubscribePage()),
+      },
       { path: "/privacidad", lazy: lazyPage(() => import("@/pages/privacy-page")) },
       // Las páginas por especialidad (spec 041); las direcciones con tilde llevan a la de siempre.
       ...["/psicologos", "/fisioterapeutas", "/odontologos"].map((path) => ({ path, lazy: lazyPage(() => import("@/pages/specialty-page")) })),

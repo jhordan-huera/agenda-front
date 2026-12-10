@@ -101,6 +101,7 @@ import type {
   BusinessCategoryInfo,
   BusinessReferrals,
   BusinessRole,
+  CalendarFeed,
   BusinessStatus,
   Client,
   ClientLoyalty,
@@ -143,11 +144,14 @@ import type {
   Professional,
   ProfessionalScope,
   PublicBusinessProfile,
+  PublicCalendarFeed,
   ReferralReward,
   Schedule,
   Service,
   Subscription,
   TeamMember,
+  TelegramLinkCode,
+  TelegramStatus,
   User,
   WhatsAppNoticeKind,
   PlatformAdmin,
@@ -793,6 +797,23 @@ export interface WhatsAppRepository {
   listMessages(businessId: string): Promise<WhatsAppMessage[]>;
 }
 
+/**
+ * Los avisos por Telegram de una ficha y su agenda en el calendario del celular (spec 062). En el panel, sólo el propio
+ * profesional o quien tenga `professionals.manage`; vincular, desconectar y cambiar el enlace quedan en la actividad.
+ */
+export interface TelegramRepository {
+  /** El estado de la ficha; la primera vez crea el enlace del calendario. */
+  status(businessId: string, professionalId: string): Promise<TelegramStatus>;
+  /** Un código nuevo para vincular (un solo uso, 15 minutos). */
+  createCode(businessId: string, professionalId: string): Promise<TelegramLinkCode>;
+  /** «Desconectar»: sólo de este negocio; el bot se lo confirma al profesional. */
+  disconnect(businessId: string, professionalId: string): Promise<void>;
+  /** «Cambiar el enlace»: el anterior deja de funcionar. */
+  resetCalendarFeed(businessId: string, professionalId: string): Promise<CalendarFeed>;
+  /** La página /calendario/:token, sin sesión; `not_found` si el enlace ya no existe. */
+  publicCalendar(token: string): Promise<PublicCalendarFeed>;
+}
+
 /** El centro de avisos del panel (spec 014): la campana del negocio y la de /admin. */
 export interface NoticesRepository {
   business(businessId: string): NoticeRepository;
@@ -827,4 +848,5 @@ export interface DataRepository {
   push: PushRepository;
   notices: NoticesRepository;
   whatsapp: WhatsAppRepository;
+  telegram: TelegramRepository;
 }

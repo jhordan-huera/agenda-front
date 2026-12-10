@@ -61,6 +61,7 @@ same(errorPagePath("/cita/Xk9_aB3-qwerty"), "/cita/[token]", "«Tu cita»: sin s
 same(errorPagePath(`/pago/${HEX}`), "/pago/[token]", "el pago: sin su token");
 same(errorPagePath(`/mi-tarjeta/clave/${RESET}`), "/mi-tarjeta/clave/[token]", "el enlace de la contraseña del paciente: sin su token, aunque no tenga cifras");
 same(errorPagePath(`/q/${HEX}`), "/q/[token]", "el QR del paciente: sin su token");
+same(errorPagePath(`/calendario/${RESET}`), "/calendario/[token]", "la agenda del profesional en el calendario: sin su token");
 same(errorPagePath("/mi-tarjeta"), "/mi-tarjeta", "«Mi tarjeta» queda igual");
 same(errorPagePath(`/admin/businesses/${ID}`), "/admin/businesses/[id]", "un negocio de /admin");
 same(errorPagePath("/dashboard/agenda"), "/dashboard/agenda", "una página sin datos queda igual");
@@ -73,6 +74,7 @@ same(errorApiPath(`/public/appointments/AbCdEf123456_x/confirm`), "/public/appoi
 same(errorApiPath(`/public/payments/${HEX}/receipts`), "/public/payments/[token]/receipts", "el pago: sin el token");
 same(errorApiPath("/public/referrals/PSICO24"), "/public/referrals/[código]", "la recomendación: sin el código");
 same(errorApiPath(`/patient/reset/${RESET}`), "/patient/reset/[token]", "el enlace de la contraseña del paciente: sin el token");
+same(errorApiPath(`/public/calendar/${RESET}`), "/public/calendar/[token]", "la página del calendario del profesional: sin el token");
 same(errorApiPath("/auth/check/ana.perez%40correo.com"), "/auth/check/[email]", "un email en la ruta");
 same(errorApiPath("/clients/lookup/0991234567"), "/clients/lookup/[número]", "un teléfono o una cédula en la ruta");
 same(errorApiPath("/auth/session"), "/auth/session", "una ruta sin datos queda igual");
@@ -82,6 +84,7 @@ same(anonymizePath(`/dashboard/clients/${ID}`), "/dashboard/clients/[id]", "el i
 same(anonymizePath(`/pago/${HEX}`), "/pago/[token]", "el token del pago");
 same(anonymizePath(`/mi-tarjeta/clave/${RESET}`), "/mi-tarjeta/clave/[token]", "el enlace de la contraseña del paciente");
 same(anonymizePath(`/q/${HEX}`), "/q/[token]", "el QR del paciente");
+same(anonymizePath(`/calendario/${RESET}`), "/calendario/[token]", "la agenda del profesional en el calendario");
 
 console.log("\nEl mensaje");
 const message = scrubMessage("No se pudo enviar a ana.perez@correo.com, tel. 0991234567 o +593 99 123 4567, cédula 1712345678");

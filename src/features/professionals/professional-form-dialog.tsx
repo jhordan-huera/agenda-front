@@ -9,13 +9,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { usePermissions } from "@/features/auth/use-permissions";
+import { useSession } from "@/features/auth/use-session";
 import { ImageUploadField } from "@/features/settings/image-upload-field";
+import { CalendarFeedCard, TelegramCard, useTelegramConnected } from "@/features/telegram";
 import { useThemeMode } from "@/features/theme/use-theme-mode";
 import { useProfessionals, useSaveProfessional } from "@/hooks/queries/use-professionals";
 import { useServices } from "@/hooks/queries/use-services";
 import { useTeam } from "@/hooks/queries/use-team";
 import { useErrorToast } from "@/hooks/use-error-toast";
-import { getInitials } from "@/lib/format";
+import { getInitials, joinNames } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { BankAccountsFields } from "./bank-account-fields";
@@ -55,6 +58,10 @@ function ProfessionalForm({ professional, onDone }: { professional?: Professiona
   const { data: services = [] } = useServices();
   const { data: professionals = [] } = useProfessionals();
   const { resolved } = useThemeMode();
+  const { session } = useSession();
+  const { can } = usePermissions();
+  // Con Telegram conectado (spec 062) sus avisos también le llegan ahí: los interruptores no dependen sólo del email.
+  const telegram = useTelegramConnected(professional && can("professionals.manage") ? professional.id : undefined);
   const save = useSaveProfessional();
   const showError = useErrorToast();
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -103,6 +110,9 @@ function ProfessionalForm({ professional, onDone }: { professional?: Professiona
       email: current.email || member?.email || "",
     }));
   };
+
+  // Por dónde le llegan sus avisos: «email», «Telegram» o «email y Telegram» ("" = por ninguno).
+  const noticeChannels = joinNames([values.email ? "email" : "", telegram ? "Telegram" : ""].filter(Boolean));
 
   const toggleService = (serviceId: string, checked: boolean) =>
     set("serviceIds", checked ? [...values.serviceIds, serviceId] : values.serviceIds.filter((id) => id !== serviceId));
@@ -262,17 +272,27 @@ function ProfessionalForm({ professional, onDone }: { professional?: Professiona
       <div className="grid gap-2">
         <SwitchRow
           title="Avisarle de cada cita nueva"
-          description="Las que reservan los pacientes o agenda recepción (no las que crea él). Si el paciente recibe el email de la cita, en su lugar le llega la copia."
+          description={
+            !noticeChannels
+              ? "Las que reservan los pacientes o agenda recepción (no las que crea él). Si el paciente recibe el email de la cita, en su lugar le llega la copia."
+              : `Las que reservan los pacientes o agenda recepción (no las que crea él), por ${noticeChannels}.${
+                  values.email ? " Si el paciente recibe el email de la cita, por email le llega la copia en su lugar." : ""
+                }`
+          }
           checked={values.notifyNewAppointments}
           onChange={(checked) => set("notifyNewAppointments", checked)}
-          disabled={!values.email}
+          disabled={!values.email && !telegram}
         />
         <SwitchRow
           title="Enviarle su agenda cada mañana"
-          description="Un email con sus citas del día, los días que tiene citas."
+          description={
+            noticeChannels
+              ? `Sus citas del día por ${noticeChannels}, los días que tiene citas.`
+              : "Un email con sus citas del día, los días que tiene citas."
+          }
           checked={values.dailyAgenda}
           onChange={(checked) => set("dailyAgenda", checked)}
-          disabled={!values.email}
+          disabled={!values.email && !telegram}
         />
         <SwitchRow
           title="Activo"
@@ -281,6 +301,14 @@ function ProfessionalForm({ professional, onDone }: { professional?: Professiona
           onChange={(checked) => set("isActive", checked)}
         />
       </div>
+      {/* Sus avisos por Telegram y su agenda en el calendario del celular (spec 062): con la ficha ya guardada. */}
+      {professional && can("professionals.manage") && (
+        <ProfessionalChannels
+          professional={professional}
+          own={Boolean(professional.userId) && professional.userId === session?.userId}
+          calendarInvites={Boolean(values.calendarInvites && calendarEmail)}
+        />
+      )}
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
@@ -291,6 +319,28 @@ function ProfessionalForm({ professional, onDone }: { professional?: Professiona
         </SubmitButton>
       </DialogFooter>
     </form>
+  );
+}
+
+/**
+ * Las dos tarjetas de la spec 062 dentro de la ficha. Se guardan solas (no esperan «Guardar cambios»): sus botones son
+ * `type="button"` para no enviar el formulario.
+ */
+function ProfessionalChannels({
+  professional,
+  own,
+  calendarInvites,
+}: {
+  professional: Professional;
+  own: boolean;
+  calendarInvites: boolean;
+}) {
+  const person = own ? "own" : "other";
+  return (
+    <div className="grid gap-3">
+      <TelegramCard professional={professional} person={person} size="sm" />
+      <CalendarFeedCard professional={professional} person={person} size="sm" calendarInvites={calendarInvites} />
+    </div>
   );
 }
 

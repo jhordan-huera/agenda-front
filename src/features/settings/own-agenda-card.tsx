@@ -8,6 +8,7 @@ import { usePermissions } from "@/features/auth/use-permissions";
 import { useMultiAgendaAccess } from "@/features/professionals/use-agendas";
 import { BankAccountsFields } from "@/features/professionals/bank-account-fields";
 import { CalendarInvitesField } from "@/features/professionals/calendar-invites-field";
+import { CalendarFeedCard, TelegramCard } from "@/features/telegram";
 import { useProfessionals, useSaveProfessional, useSetCalendarInvites } from "@/hooks/queries/use-professionals";
 import { getErrorMessage } from "@/lib/data";
 import type { BankAccountInput } from "@/lib/validations/payment";
@@ -21,7 +22,8 @@ import { useSettingsForm } from "./use-settings-form";
  * Cuenta individual (Free y Pro): su única agenda se edita aquí, porque no hay sección Profesionales.
  * El nombre y la foto son los del perfil; aquí van la especialidad, el enlace de videollamada, los datos
  * bancarios y las invitaciones de calendario (spec 027). Con varias agendas, quien tiene la suya (también
- * el rol Profesional) sólo ve aquí el interruptor de sus invitaciones de calendario.
+ * el rol Profesional) sólo ve aquí el interruptor de sus invitaciones de calendario. En los dos casos, debajo, sus
+ * avisos por Telegram y su agenda en el calendario del celular (spec 062).
  */
 export function OwnAgendaCard() {
   const { session } = useSession();
@@ -30,9 +32,33 @@ export function OwnAgendaCard() {
   const { data: professionals = [] } = useProfessionals();
   const own = professionals.find((p) => p.userId === session?.userId);
   const agenda = own ?? (professionals.length === 1 ? professionals[0] : undefined);
-  if (multiAgenda === false && can("professionals.manage") && agenda) return <OwnAgendaForm key={agenda.id} agenda={agenda} />;
-  if (multiAgenda !== undefined && own) return <OwnCalendarInvitesCard agenda={own} />;
+  if (multiAgenda === false && can("professionals.manage") && agenda) {
+    return (
+      <>
+        <OwnAgendaForm key={agenda.id} agenda={agenda} />
+        <OwnAgendaChannels agenda={agenda} />
+      </>
+    );
+  }
+  if (multiAgenda !== undefined && own) {
+    return (
+      <>
+        <OwnCalendarInvitesCard agenda={own} />
+        <OwnAgendaChannels agenda={own} />
+      </>
+    );
+  }
   return null;
+}
+
+/** Sus avisos por Telegram y su agenda en el calendario del celular (spec 062). */
+function OwnAgendaChannels({ agenda }: { agenda: Professional }) {
+  return (
+    <>
+      <TelegramCard key={`telegram-${agenda.id}`} professional={agenda} person="own" />
+      <CalendarFeedCard key={`calendar-${agenda.id}`} professional={agenda} person="own" calendarInvites={agenda.calendarInvites} />
+    </>
+  );
 }
 
 /** Las invitaciones de calendario de la agenda propia, solas: se guardan al cambiar el interruptor (spec 027). */

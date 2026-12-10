@@ -43,6 +43,7 @@ import type {
   Business,
   BusinessCategoryInfo,
   BusinessReferrals,
+  CalendarFeed,
   Client,
   ClientLoyalty,
   ControlReminder,
@@ -80,11 +81,14 @@ import type {
   PlatformStats,
   Professional,
   PublicBusinessProfile,
+  PublicCalendarFeed,
   ReferralReward,
   Schedule,
   Service,
   Subscription,
   TeamMember,
+  TelegramLinkCode,
+  TelegramStatus,
   User,
   PlatformAdmin,
   PanelNoticePage,
@@ -104,6 +108,8 @@ import type { AdminCreateBusinessResult, DataRepository, NoticeRepository } from
  */
 const business = (businessId: string) => `/businesses/${encodeURIComponent(businessId)}`;
 const id = (value: string) => encodeURIComponent(value);
+/** La ficha de un profesional: Telegram y su calendario (spec 062). */
+const agenda = (businessId: string, professionalId: string) => `${business(businessId)}/professionals/${id(professionalId)}`;
 
 export const apiRepository: DataRepository = {
   users: {
@@ -472,6 +478,15 @@ export const apiRepository: DataRepository = {
       api.put<Client>(`${business(businessId)}/clients/${id(clientId)}/whatsapp-reminders`, { enabled }),
     summary: (businessId) => api.get<WhatsAppSummary>(`${business(businessId)}/whatsapp`),
     listMessages: (businessId) => api.get<WhatsAppMessage[]>(`${business(businessId)}/whatsapp/messages`),
+  },
+
+  telegram: {
+    status: (businessId, professionalId) => api.get<TelegramStatus>(`${agenda(businessId, professionalId)}/telegram`),
+    createCode: (businessId, professionalId) => api.post<TelegramLinkCode>(`${agenda(businessId, professionalId)}/telegram/code`),
+    disconnect: (businessId, professionalId) => api.post<void>(`${agenda(businessId, professionalId)}/telegram/disconnect`),
+    resetCalendarFeed: (businessId, professionalId) =>
+      api.post<CalendarFeed>(`${agenda(businessId, professionalId)}/calendar-feed/reset`),
+    publicCalendar: (token) => api.get<PublicCalendarFeed>(`/public/calendar/${id(token)}`),
   },
 };
 

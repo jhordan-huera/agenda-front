@@ -15,6 +15,8 @@ export const queryKeys = {
     summary: (businessId: string) => ["whatsapp", businessId, "summary"] as const,
     messages: (businessId: string) => ["whatsapp", businessId, "messages"] as const,
   },
+  /** Los avisos por Telegram y el calendario del celular de una ficha (spec 062). */
+  telegram: (businessId: string, professionalId: string) => ["telegram", businessId, professionalId] as const,
   auditLogs: (businessId: string) => ["audit-logs", businessId] as const,
   clients: (businessId: string) => ["clients", businessId] as const,
   client: (businessId: string, clientId: string) => ["clients", businessId, clientId] as const,
@@ -67,6 +69,8 @@ export const queryKeys = {
   controlReminders: (businessId: string, clientId?: string) => ["control-reminders", businessId, clientId ?? "all"] as const,
   /** La página del enlace del recordatorio de control (spec 051). */
   publicControlReminder: (token: string) => ["public-control-reminder", token] as const,
+  /** La página para agregar la agenda al calendario del celular (/calendario/:token, spec 062). */
+  publicCalendar: (token: string) => ["public-calendar", token] as const,
   /**
    * La tarjeta de fidelización (spec 052): «Fidelización», la ficha y la cita. Todo cuelga de `all`: un canje, una
    * cita atendida o un beneficio nuevo lo ponen al día de una vez.

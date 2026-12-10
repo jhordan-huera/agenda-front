@@ -26,19 +26,19 @@ const cleanPath = (pathname: string) => pathname.split("?")[0].split("#")[0].spl
 
 /**
  * La página: "/book/psicovalle" → "/book/[negocio]", "/cita/<token>" → "/cita/[token]" (también el pago, la lista de
- * espera, el enlace de la contraseña del paciente y su QR).
+ * espera, el enlace de la contraseña del paciente, su QR y la agenda del profesional en el calendario).
  */
 export function errorPagePath(pathname: string): string {
   return cleanPath(pathname)
     .replace(/^\/book\/[^/]+/, "/book/[negocio]")
-    .replace(/^\/(cita|pago|lista-de-espera|encuesta|recordatorio|mi-tarjeta\/clave|q)\/[^/]+/, "/$1/[token]");
+    .replace(/^\/(cita|pago|lista-de-espera|encuesta|recordatorio|mi-tarjeta\/clave|q|calendario)\/[^/]+/, "/$1/[token]");
 }
 
 /** Una ruta de la API: "/public/businesses/psicovalle/slots?…" → "/public/businesses/[negocio]/slots". */
 export function errorApiPath(path: string): string {
   return cleanPath(path)
     .replace(/^\/public\/businesses\/[^/]+/, "/public/businesses/[negocio]")
-    .replace(/^\/public\/(appointments|payments|waitlist|surveys)\/[^/]+/, "/public/$1/[token]")
+    .replace(/^\/public\/(appointments|payments|waitlist|surveys|calendar)\/[^/]+/, "/public/$1/[token]")
     .replace(/^\/patient\/reset\/[^/]+/, "/patient/reset/[token]")
     .replace(/^\/public\/referrals\/[^/]+/, "/public/referrals/[código]");
 }
