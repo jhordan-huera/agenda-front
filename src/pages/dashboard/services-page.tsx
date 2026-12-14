@@ -1,4 +1,4 @@
-import { ConciergeBell, Plus } from "lucide-react";
+import { ConciergeBell, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { RequirePermission } from "@/components/layout/require-permission";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAgendas } from "@/features/professionals/use-agendas";
 import { ServiceCard } from "@/features/services/service-card";
@@ -16,6 +17,7 @@ import { offersService } from "@/lib/availability";
 import { ServiceFormDialog } from "@/features/services/service-form-dialog";
 import { useDeleteService, useSaveService, useServices } from "@/hooks/queries/use-services";
 import { getErrorMessage } from "@/lib/data";
+import { normalizeSearch } from "@/lib/format";
 import type { Service } from "@/types";
 
 export default function ServicesPage() {
@@ -34,9 +36,15 @@ function ServicesPageContent() {
   const deleteService = useDeleteService();
   const [formState, setFormState] = useState<{ open: boolean; service?: Service }>({ open: false });
   const [deleting, setDeleting] = useState<Service | null>(null);
+  const [search, setSearch] = useState("");
 
   const services = servicesQuery.data ?? [];
   const activeCount = services.filter((s) => s.isActive).length;
+  // El buscador, como el de «Clientes» (pedido del dueño, 2026-12-14): por nombre o descripción, sin tildes ni mayúsculas.
+  const term = normalizeSearch(search.trim());
+  const filtered = term
+    ? services.filter((service) => [service.name, service.description].some((value) => normalizeSearch(value).includes(term)))
+    : services;
   const openCreate = () => setFormState({ open: true });
 
   const toggleActive = async (service: Service) => {
@@ -98,20 +106,46 @@ function ServicesPageContent() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {services.map((service) => (
-            <ServiceCard
-              key={service.id}
-              service={service}
-              people={business?.multiClientAppointments ? service.peoplePerSession : 1}
-              // Mientras cargan los profesionales no se avisa de nada.
-              offered={agendas.isPending || agendas.all.some((p) => p.isActive && offersService(p, service.id))}
-              onEdit={(s) => setFormState({ open: true, service: s })}
-              onToggleActive={toggleActive}
-              onDelete={setDeleting}
+        <>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Buscar servicios"
+              placeholder="Buscar por nombre o descripción…"
+              className="h-9 bg-background pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
-          ))}
-        </div>
+          </div>
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon={Search}
+              title="Sin resultados"
+              description="No hay servicios que coincidan con la búsqueda."
+              action={
+                <Button variant="outline" onClick={() => setSearch("")}>
+                  <X /> Limpiar búsqueda
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  people={business?.multiClientAppointments ? service.peoplePerSession : 1}
+                  // Mientras cargan los profesionales no se avisa de nada.
+                  offered={agendas.isPending || agendas.all.some((p) => p.isActive && offersService(p, service.id))}
+                  onEdit={(s) => setFormState({ open: true, service: s })}
+                  onToggleActive={toggleActive}
+                  onDelete={setDeleting}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       <ServiceFormDialog
