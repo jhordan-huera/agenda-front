@@ -94,7 +94,8 @@ export function ToCloseList({ className }: { className?: string }) {
     setRowBusy(item.id, true);
     try {
       await closeOne.mutateAsync({ id: item.id, status, notify, cancel });
-      toast.success(`${joinNames(item.clientNames)}: ${APPOINTMENT_STATUS_CONFIG[status].label}`, {
+      // Completada es pagada (spec 065): la API pone el pago si no lo tenía.
+      toast.success(`${joinNames(item.clientNames)}: ${status === "completed" ? "Completada y pagada" : APPOINTMENT_STATUS_CONFIG[status].label}`, {
         description: notify ? undefined : "Sin avisar al paciente.",
       });
     } catch (error) {
@@ -120,7 +121,7 @@ export function ToCloseList({ className }: { className?: string }) {
       showError(error);
       throw error;
     }
-    toast.success(closed === 1 ? "Se marcó 1 cita como completada" : `Se marcaron ${closed} citas como completadas`, {
+    toast.success(closed === 1 ? "Se marcó 1 cita como completada y pagada" : `Se marcaron ${closed} citas como completadas y pagadas`, {
       description: [skipped > 0 && `${plural(skipped, "ya estaba cerrada", "ya estaban cerradas")}.`, !notify && "Sin avisar a los pacientes."]
         .filter(Boolean)
         .join(" ") || undefined,
@@ -188,7 +189,10 @@ export function ToCloseList({ className }: { className?: string }) {
         onOpenChange={setConfirmAll}
         title={items.length === 1 ? "¿Marcar la cita como completada?" : `¿Marcar las ${items.length} citas como completadas?`}
         description={[
-          items.length === 1 ? "La cita de la lista quedará como completada." : `Las ${items.length} citas de la lista quedarán como completadas.`,
+          items.length === 1
+            ? "La cita de la lista quedará como completada y pagada."
+            : `Las ${items.length} citas de la lista quedarán como completadas y pagadas.`,
+          "Si alguna no se cobró, quítale el pago desde su ficha.",
           notLoaded > 0 && `Quedan ${notLoaded} más por cargar: salen después.`,
           "Cada una queda en la actividad.",
           notify ? "Se avisará a los pacientes por email." : "No se avisará a los pacientes.",

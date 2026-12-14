@@ -90,10 +90,9 @@ const no = (reason: string): BoardMove => ({ allowed: false, reason });
 /**
  * Qué pasa al llevar la cita a la columna `to`. null: es la suya (no se mueve). Se puede:
  * - de «Por confirmar» a «Confirmadas»: confirma la cita;
- * - de «Por confirmar» o «Confirmadas» a «Atendidas»: la marca completada (si ya estaba pagada, queda en
- *   «Pagadas»);
- * - de «Por confirmar», «Confirmadas» o «Atendidas» a «Pagadas»: la marca completada, si no lo estaba, y
- *   pagada, si no lo estaba;
+ * - de «Por confirmar» o «Confirmadas» a «Atendidas» o a «Pagadas»: la marca completada, y completarla la deja
+ *   pagada (spec 065, lo hace la API): queda en «Pagadas»;
+ * - de «Atendidas» a «Pagadas»: la marca pagada;
  * - de «Pagadas» a «Atendidas»: quita el pago.
  * Lo demás vuelve a su sitio con su motivo.
  */
@@ -115,19 +114,20 @@ export function boardMove(appointment: BoardAppointment, to: BoardColumn): Board
   } else if (to === "confirmed") {
     action = { status: "confirmed", paid: null };
   } else {
-    // De «Por confirmar» o «Confirmadas» a «Atendidas» o «Pagadas».
-    action = { status: "completed", paid: to === "paid" && !paid ? true : null };
+    // De «Por confirmar» o «Confirmadas» a «Atendidas» o «Pagadas»: sólo el estado. La API pone el pago al
+    // completarla; si el tablero lo marcara, quedaría como pago confirmado para el paciente.
+    action = { status: "completed", paid: null };
   }
 
   // Las mismas reglas que la ficha de la cita y la API: si cambiaran, el tablero no se adelanta.
   if (action.status && !canChangeStatus(appointment.status, action.status)) return no(BOARD_MOVE_ERRORS.locked);
-  const lands = columnFor(action.status ?? appointment.status, action.paid ?? paid);
+  const lands = columnFor(action.status ?? appointment.status, action.paid ?? (action.status === "completed" || paid));
   return { allowed: true, action, lands };
 }
 
 /**
  * Las columnas que ofrece el menú «Mover a…» de una cita: sólo las permitidas y, si dos hacen lo mismo
- * (una confirmada que ya se pagó queda en «Pagadas» al atenderla), una sola: la columna donde queda.
+ * (una confirmada queda en «Pagadas» al atenderla, spec 065), una sola: la columna donde queda.
  */
 export function boardTargets(appointment: BoardAppointment): { column: BoardColumn; action: BoardAction }[] {
   const targets: { column: BoardColumn; action: BoardAction }[] = [];
