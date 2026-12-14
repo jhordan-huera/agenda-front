@@ -1,5 +1,5 @@
 import { Video } from "lucide-react";
-import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,13 +10,13 @@ import { clearHomeVisitErrors, EMPTY_HOME_VISIT, getPlace } from "@/features/app
 import { HomeVisitFields } from "@/features/appointments/home-visit-fields";
 import { MODE_ICONS } from "@/features/services/mode-icons";
 import { DOCUMENT_ID_MAX_LENGTH, documentIdChars } from "@/lib/identity";
-import { formatCurrency, isPriceVisible } from "@/lib/format";
+import { formatCurrency, isPriceVisible, normalizeSearch } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { publicBookingSchema, type BookingPerson, type PublicBookingInput } from "@/lib/validations/booking";
 import { validate, type FieldErrors } from "@/lib/validations/validate";
 import type { HomeVisitAddress, PublicBusiness, PublicService, ServiceMode } from "@/types";
 import { EMPTY_PERSON, otherPeopleOf, type ContactValues } from "./contact";
-import { forgetSavedContact } from "./saved-contact";
+import { forgetSavedContact, loadSavedContact } from "./saved-contact";
 
 interface DetailsStepProps {
   selection: Pick<PublicBookingInput, "serviceId" | "date" | "startTime">;
@@ -52,6 +52,9 @@ function withServicePlace(service: PublicService, current: ContactValues): Conta
   };
 }
 
+/** Un nombre para compararlo: sin tildes, mayúsculas ni espacios de más. */
+const personKey = (name: string) => normalizeSearch(name.trim().replace(/\s+/g, " "));
+
 /** Las otras personas que pide el servicio (en pareja o en familia), con las que ya escribió. */
 const peopleFor = (service: PublicService, current: ContactValues): BookingPerson[] =>
   Array.from({ length: otherPeopleOf(service) }, (_, index) => current.extraPatients[index] ?? EMPTY_PERSON);
@@ -67,6 +70,14 @@ export function DetailsStep({ selection, service, business, contact, onContactCh
   const setValues = (update: (current: ContactValues) => ContactValues) =>
     onContactChange((current) => update(withServicePlace(service, current)));
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Con los datos guardados en este dispositivo, cambiar el nombre y dejar la cédula suele ser reservar para otra persona
+  // (un hijo, un hermano) con la cédula de quien reservó antes: en el panel sale «Por verificar». Se avisa una vez.
+  const saved = useMemo(() => (values.fromSaved ? loadSavedContact() : null), [values.fromSaved]);
+  const savedDocumentOf =
+    saved && values.documentId === saved.documentId && values.name.trim() !== "" && personKey(values.name) !== personKey(saved.name)
+      ? saved.name
+      : null;
+  const [documentWarned, setDocumentWarned] = useState(false);
   const set = (key: "documentId" | "name" | "email" | "phone" | "notes") => (value: string) =>
     setValues((current) => ({ ...current, [key]: value }));
   const others = peopleFor(service, values);
@@ -114,7 +125,15 @@ export function DetailsStep({ selection, service, business, contact, onContactCh
       whatsappReminders: Boolean(whatsappFrom) && values.whatsappReminders,
     });
     setErrors(result.errors);
-    if (result.success) onContinue(result.data);
+    if (!result.success) return;
+    if (savedDocumentOf && !documentWarned) {
+      setDocumentWarned(true);
+      setErrors({
+        documentId: `Es la cédula que guardaste de ${savedDocumentOf}. Si la cita es para otra persona, escribe su cédula; si es la correcta, pulsa «Continuar» otra vez.`,
+      });
+      return;
+    }
+    onContinue(result.data);
   };
 
   return (
@@ -128,7 +147,11 @@ export function DetailsStep({ selection, service, business, contact, onContactCh
           </Button>
         </div>
       )}
-      <FormField label="Número de cédula" error={errors.documentId} hint="Cédula, pasaporte o documento de tu país, sin guiones.">
+      <FormField
+        label="Número de cédula"
+        error={errors.documentId}
+        hint="La de quien se atiende: si reservas para tu hijo o hija, la de él o ella. Cédula, pasaporte o documento de tu país, sin guiones."
+      >
         {(field) => (
           <Input
             {...field}
