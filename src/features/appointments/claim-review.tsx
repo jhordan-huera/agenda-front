@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { usePermissions } from "@/features/auth/use-permissions";
+import { ClientFormDialog } from "@/features/clients/client-form-dialog";
 import { useConfirmClaim } from "@/hooks/queries/use-clients";
 import { useLookups } from "@/hooks/queries/use-lookups";
 import { useErrorToast } from "@/hooks/use-error-toast";
@@ -21,14 +22,16 @@ import type { Client } from "@/types";
 /**
  * Aviso de un paciente «Por verificar» (spec 009): reservó online con la cédula de otra ficha, pero con
  * otro email (desde la spec 050 el teléfono solo no basta). La reserva quedó aparte y nada llega a esa ficha hasta que el negocio la
- * revisa: si es la misma persona, la une a su ficha; si no, cancela la cita. El rol Profesional no la
- * une (se daría acceso a la ficha sin que recepción lo confirme). Si quien mira no puede ver la ficha
- * de esa cédula, el aviso no la nombra.
+ * revisa. Si es otra persona (lo común: un familiar que reservó con la cédula de un hermano), se le escribe su propia
+ * cédula y deja de estar por verificar, con sus citas (la API lo hace al guardar la ficha). Si es la misma persona, se
+ * une a su ficha. Si la reserva no es real, se cancela la cita. El rol Profesional no la une (se daría acceso a la ficha
+ * sin que recepción lo confirme). Si quien mira no puede ver la ficha de esa cédula, el aviso no la nombra.
  */
 export function ClaimReview({ patient, onMerged }: { patient: Client; /** Tras unirlo (el paciente aparte ya no existe). */ onMerged?: (claimed: Client) => void }) {
   const { clientsById } = useLookups();
   const { role, can } = usePermissions();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   if (!patient.claimedClientId) return null;
   const claimed = clientsById.get(patient.claimedClientId);
   const canMerge = role !== "professional" && can("clients.manage");
@@ -45,11 +48,25 @@ export function ClaimReview({ patient, onMerged }: { patient: Client; /** Tras u
       </p>
       {canMerge ? (
         <>
-          <Button type="button" size="sm" variant="outline" className="bg-background" onClick={() => setOpen(true)}>
-            Es el mismo paciente: unir a su ficha
-          </Button>
-          <p className="text-xs">Si no es la misma persona, cancela la cita.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" className="bg-background" onClick={() => setEditing(true)}>
+              Es otra persona: ponle su cédula
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="bg-background" onClick={() => setOpen(true)}>
+              Es el mismo paciente: unir a su ficha
+            </Button>
+          </div>
+          <p className="text-xs">
+            Un familiar (por ejemplo, un hermano) es otra persona: no los unas. Si la reserva no es real, cancela la cita.
+          </p>
           <ConfirmClaimDialog patient={patient} claimed={claimed} open={open} onOpenChange={setOpen} onMerged={onMerged} />
+          <ClientFormDialog
+            open={editing}
+            onOpenChange={setEditing}
+            client={patient}
+            focusDocument
+            description={`Escribe la cédula de ${patient.name}. Al guardar deja de estar por verificar y sus citas siguen igual.`}
+          />
         </>
       ) : (
         <p className="text-xs">Lo revisa recepción o el propietario.</p>
@@ -100,7 +117,7 @@ function ConfirmClaimDialog({
           <DialogTitle>Unir a la ficha de {claimedName}</DialogTitle>
           <DialogDescription>
             Sus citas pasan a esa ficha y este paciente aparte desaparece. Hazlo sólo si confirmaste que es la misma persona
-            (por ejemplo, llamándola).
+            (por ejemplo, llamándola). Si son familiares, no los unas: se mezclarían sus citas y sus historias clínicas.
           </DialogDescription>
         </DialogHeader>
         {(offerEmail || offerPhone) && (

@@ -33,6 +33,10 @@ interface ClientFormDialogProps {
   defaultEmail?: string;
   defaultPhone?: string;
   onSaved?: (client: Client) => void;
+  /** El texto bajo el título, en lugar del de siempre (p. ej. «Es otra persona» de «Por verificar», spec 009). */
+  description?: string;
+  /** Abrir con el cursor en la cédula en lugar del nombre. */
+  focusDocument?: boolean;
   /**
    * Crear la ficha por otro camino: «Paciente nuevo» de Escanear (spec 052), que la crea con el teléfono de la cuenta
    * (lo pone la API) y la une. `lockedPhone` es lo que se ve en el teléfono, que no se escribe.
@@ -46,14 +50,27 @@ interface ClientFormDialogProps {
   };
 }
 
-export function ClientFormDialog({ open, onOpenChange, client, defaultName, defaultEmail, defaultPhone, onSaved, custom }: ClientFormDialogProps) {
+export function ClientFormDialog({
+  open,
+  onOpenChange,
+  client,
+  defaultName,
+  defaultEmail,
+  defaultPhone,
+  onSaved,
+  description,
+  focusDocument,
+  custom,
+}: ClientFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{custom?.title ?? (client ? "Editar cliente" : "Nuevo cliente")}</DialogTitle>
           <DialogDescription>
-            {custom?.description ?? (client ? "Actualiza los datos de contacto y las notas." : "Registra los datos de contacto de tu cliente.")}
+            {custom?.description ??
+              description ??
+              (client ? "Actualiza los datos de contacto y las notas." : "Registra los datos de contacto de tu cliente.")}
           </DialogDescription>
         </DialogHeader>
         <ClientForm
@@ -61,6 +78,7 @@ export function ClientFormDialog({ open, onOpenChange, client, defaultName, defa
           defaultName={defaultName}
           defaultEmail={defaultEmail}
           defaultPhone={defaultPhone}
+          focusDocument={focusDocument}
           custom={custom}
           onCancel={() => onOpenChange(false)}
           onSaved={(saved) => {
@@ -78,6 +96,7 @@ function ClientForm({
   defaultName = "",
   defaultEmail = "",
   defaultPhone = "",
+  focusDocument = false,
   custom,
   onCancel,
   onSaved,
@@ -86,6 +105,7 @@ function ClientForm({
   defaultName?: string;
   defaultEmail?: string;
   defaultPhone?: string;
+  focusDocument?: boolean;
   custom?: ClientFormDialogProps["custom"];
   onCancel: () => void;
   /** Al guardar: la ficha (null si la guardó `custom`). */
@@ -147,7 +167,7 @@ function ClientForm({
     <form onSubmit={handleSubmit} noValidate className="grid gap-4">
       <FormField label="Nombre completo" error={errors.name}>
         {(field) => (
-          <Input {...field} autoFocus value={values.name} onChange={(e) => set("name", e.target.value)} />
+          <Input {...field} autoFocus={!focusDocument} value={values.name} onChange={(e) => set("name", e.target.value)} />
         )}
       </FormField>
       <FormField
@@ -159,6 +179,7 @@ function ClientForm({
         {(field) => (
           <Input
             {...field}
+            autoFocus={focusDocument}
             autoComplete="off"
             autoCapitalize="characters"
             maxLength={DOCUMENT_ID_MAX_LENGTH}
