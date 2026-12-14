@@ -14,7 +14,8 @@ const LAST_UPDATED = "9 de diciembre de 2026";
  * Pública: la enlazan la web, el inicio de sesión, el registro y la página de reservas. Sólo promete
  * lo que existe (spec 015): lo que falta (avisar de los cambios desde la app) no. La descarga de los
  * datos desde el panel existe desde la spec 028; la cuenta del paciente para la tarjeta de fidelización, desde la
- * spec 052 (punto 7).
+ * spec 052 (punto 7); los avisos al profesional por Telegram y su agenda en el calendario del celular, desde la spec
+ * 062 (puntos 3, 8 y 9), y el soporte por Telegram, desde la spec 063 (punto 8).
  */
 export default function PrivacyPage() {
   const settings = usePlatformSettings();
@@ -96,6 +97,10 @@ export default function PrivacyPage() {
               <li>
                 <strong>Cuenta del paciente (opcional):</strong> nombre, teléfono, contraseña (guardada cifrada) y un código
                 QR; y, en la tarjeta de fidelización, los sellos, los premios y sus códigos (ver punto 7).
+              </li>
+              <li>
+                <strong>Avisos por Telegram del profesional (opcional):</strong> el chat de Telegram al que le llegan y el
+                nombre que muestra esa cuenta (ver punto 8).
               </li>
               <li>
                 <strong>Historia clínica:</strong> si el profesional la usa, datos de salud de sus pacientes (antecedentes,
@@ -271,6 +276,24 @@ export default function PrivacyPage() {
                 ve tu dirección IP al recibirlo, pero no la guarda.
               </li>
               <li>
+                <strong>Telegram</strong>, si el profesional lo activa desde el panel (es opcional), para avisarle al momento
+                de las citas de su agenda y enviarle su agenda del día. Recibe el nombre del paciente a medias («María P.»),
+                el servicio y el horario, nunca su contacto, sus notas ni nada de la historia clínica.{" "}
+                <strong>Además, le llega el comprobante de pago que sube el paciente</strong> (la foto o el PDF), que puede
+                llevar su nombre y los datos de la transferencia. Telegram no cifra de punta a punta los chats con bots. El
+                profesional lo desconecta cuando quiera desde el panel, escribiendo /stop o bloqueando el bot.
+              </li>
+              <li>
+                <strong>Soporte por Telegram:</strong> el profesional conectado puede escribirle al soporte de {APP_NAME} por
+                el mismo bot. Sus mensajes pasan por los servidores de Telegram y llegan al equipo de {APP_NAME} en Telegram;{" "}
+                {APP_NAME} no guarda su texto ni sus archivos. No se deben enviar datos clínicos de los pacientes.
+              </li>
+              <li>
+                <strong>El calendario del celular del profesional</strong> (el del iPhone o Google Calendar), si agrega su
+                agenda: lee sus citas con el paciente a medias, el servicio, el horario y el lugar. El enlace es secreto y
+                el profesional lo cambia desde el panel para cortarlo.
+              </li>
+              <li>
                 <strong>Avisos en el celular:</strong> si el propietario de un negocio o el super admin los activan, cada
                 aviso viaja cifrado por el servicio de avisos de su navegador (Google, Apple, Mozilla o Microsoft), que no
                 puede leer su contenido. Sólo lleva el nombre del paciente abreviado, nunca su contacto ni su historia
@@ -305,6 +328,7 @@ export default function PrivacyPage() {
               <li>
                 El registro de los WhatsApp enviados (a quién, cuándo y si salió, sin el texto): 180 días.
               </li>
+              <li>El registro de los avisos por Telegram (de qué tipo, cuándo y si salió, sin el texto): 30 días.</li>
               <li>
                 La cuenta del paciente, hasta que la elimine. Los enlaces para crear otra contraseña vencen a las 24 horas y
                 se borran 30 días después.
