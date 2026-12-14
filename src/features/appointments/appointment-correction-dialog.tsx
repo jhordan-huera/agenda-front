@@ -177,6 +177,15 @@ function CorrectionForm({ appointment, timezone, onDone }: { appointment: Appoin
         )}
       </FormField>
 
+      {/* Completada es pagada (spec 065): salir de Completada quita el pago que no se puso a mano. */}
+      {appointment.paidAt && appointment.paidOrigin && (
+        <p role="note" className="text-sm text-muted-foreground">
+          {appointment.paidOrigin === "backfill"
+            ? "También se le quitará el pago puesto con las completadas de antes."
+            : "También se le quitará el pago puesto al completarla."}
+        </p>
+      )}
+
       <div className="flex items-start gap-2">
         <Checkbox
           id="correction-notify"

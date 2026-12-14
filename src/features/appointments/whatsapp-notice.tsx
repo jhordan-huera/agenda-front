@@ -10,6 +10,7 @@ import { useCurrentBusiness } from "@/hooks/queries/use-account";
 import { useInvalidateActivity } from "@/hooks/queries/use-invalidate-activity";
 import { useLookups } from "@/hooks/queries/use-lookups";
 import { DEFAULT_NOTIFICATION_SETTINGS, isFollowUpDate } from "@/lib/constants/business";
+import { isPaymentConfirmed } from "@/lib/constants/payment";
 import { joinNames } from "@/lib/format";
 import { data } from "@/lib/data";
 import { getZonedNow } from "@/lib/time";
@@ -138,7 +139,7 @@ export function WhatsAppNoticeProvider({ children }: { children: ReactNode }) {
         paymentUrl:
           professional?.bankAccounts.length &&
           appointment.price > 0 &&
-          !appointment.paidAt &&
+          !isPaymentConfirmed(appointment) &&
           isPaymentLinkOpen(appointment, getZonedNow(business.timezone).date)
             ? paymentLinkOf(appointment)
             : undefined,
