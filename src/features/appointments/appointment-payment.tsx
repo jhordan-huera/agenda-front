@@ -8,6 +8,7 @@ import { openPaymentReceipt, useAppointmentReceipts, useSetAppointmentPaid } fro
 import { useBusinessNow } from "@/hooks/use-business-now";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { APPOINTMENT_PAGE_DAYS } from "@/lib/constants/business";
+import { isPaymentConfirmed, PAID_ORIGIN_LABELS } from "@/lib/constants/payment";
 import { formatDateTime, formatLongDate } from "@/lib/format";
 import { RECEIPT_RETENTION_MONTHS } from "@/lib/validations/payment";
 import { isMissingReceipt } from "@/lib/payment-reminders";
@@ -43,7 +44,11 @@ export function AppointmentPayment({
   const now = useBusinessNow(business?.timezone);
   if (appointment.price <= 0 && !appointment.receiptAt && !appointment.paidAt) return null;
 
+  // Para el negocio está pagada; para el paciente, sólo si el pago se puso a mano (spec 065): con un pago puesto al
+  // completarla sigue viendo las cuentas, y desde aquí se le pueden mandar.
   const paid = Boolean(appointment.paidAt);
+  const confirmed = isPaymentConfirmed(appointment);
+  const origin = paid ? appointment.paidOrigin : null;
   const bankAccounts = professional?.bankAccounts ?? [];
   const transfers = bankAccounts.length > 0;
   const link = paymentLinkOf(appointment);
@@ -51,7 +56,7 @@ export function AppointmentPayment({
   const linkOpen = isPaymentLinkOpen(appointment, now.date);
   // Los datos de todas las cuentas (vale cualquiera) y el enlace para enviar el comprobante.
   const whatsAppUrl =
-    client?.phone && business && transfers && !paid && linkOpen
+    client?.phone && business && transfers && !confirmed && linkOpen
       ? getWhatsAppUrl(
           client.phone,
           business.timezone,
@@ -86,6 +91,16 @@ export function AppointmentPayment({
     }
   };
 
+  /** Un pago puesto al completarla, con el comprobante del paciente: lo confirma y el paciente ve «Pago confirmado». */
+  const confirmPayment = async () => {
+    try {
+      await setPaid.mutateAsync({ id: appointment.id, paid: true });
+      toast.success("Pago confirmado", { description: "El paciente ya ve su pago como confirmado." });
+    } catch (error) {
+      showError(error);
+    }
+  };
+
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -115,6 +130,11 @@ export function AppointmentPayment({
           <span className="text-xs text-muted-foreground">Sin pagar</span>
         )}
       </div>
+      {origin && (
+        <p className="text-xs text-muted-foreground">
+          {PAID_ORIGIN_LABELS[origin]}.{transfers && " Si el paciente paga por transferencia, todavía ve las cuentas."}
+        </p>
+      )}
 
       {appointment.receiptAt && (
         <ul className="grid gap-1.5">
@@ -139,10 +159,15 @@ export function AppointmentPayment({
       )}
 
       <div className="flex flex-wrap gap-2">
+        {origin && appointment.receiptAt && (
+          <Button size="sm" disabled={setPaid.isPending} onClick={confirmPayment}>
+            <CircleCheck /> Confirmar el pago
+          </Button>
+        )}
         <Button variant={paid ? "outline" : "default"} size="sm" disabled={setPaid.isPending} onClick={togglePaid}>
           {paid ? <Undo2 /> : <CircleCheck />} {paid ? "Quitar el pago" : "Marcar como pagada"}
         </Button>
-        {transfers && !paid && linkOpen && (
+        {transfers && !confirmed && linkOpen && (
           <>
             <Button variant="outline" size="sm" onClick={copyLink}>
               <Copy /> Copiar enlace de pago
@@ -164,7 +189,7 @@ export function AppointmentPayment({
           </>
         )}
       </div>
-      {transfers && !paid && !linkOpen && (
+      {transfers && !confirmed && !linkOpen && (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <Landmark className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           El enlace de pago ya no se abre: caduca {APPOINTMENT_PAGE_DAYS} días después de la cita.

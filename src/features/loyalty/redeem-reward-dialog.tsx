@@ -12,6 +12,7 @@ import { useLookups } from "@/hooks/queries/use-lookups";
 import { useRedeemReward } from "@/hooks/queries/use-loyalty";
 import { useBusinessNow } from "@/hooks/use-business-now";
 import { describeBenefit, formatRewardCode } from "@/lib/constants/loyalty";
+import { isPaymentConfirmed } from "@/lib/constants/payment";
 import { getErrorMessage } from "@/lib/data";
 import { capitalize, formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -163,7 +164,7 @@ function RedeemForm({
             <Skeleton className="h-14 rounded-lg" />
           ) : (
             visible.map((item) =>
-              choice(item.id, label(item), item.paidAt ? `${formatCurrency(item.price, currency)} · ya pagada` : formatCurrency(item.price, currency)),
+              choice(item.id, label(item), isPaymentConfirmed(item) ? `${formatCurrency(item.price, currency)} · ya pagada` : formatCurrency(item.price, currency)),
             )
           )}
           {choice(NO_APPOINTMENT, "Sin cita", "Se marca como canjeada y no cambia ningún precio.")}
@@ -181,7 +182,8 @@ function RedeemForm({
       <p role="status" className="rounded-lg bg-muted/60 p-3 text-sm">
         {redeemPriceNote(
           reward,
-          selectedAppointment ? { price: selectedAppointment.price, paid: selectedAppointment.paidAt !== null } : null,
+          // Un pago puesto al completarla no deja fijo el precio (spec 065): sólo el confirmado.
+          selectedAppointment ? { price: selectedAppointment.price, paid: isPaymentConfirmed(selectedAppointment) } : null,
           currency,
         )}{" "}
         Se canjea una sola vez y queda en la actividad.
