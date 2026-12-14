@@ -229,7 +229,9 @@ function AppointmentDetails({
   const changeStatus = async (status: AppointmentStatus, cancel?: TeamCancelInput) => {
     try {
       await updateStatus.mutateAsync({ id: appointment.id, status, notify, cancel });
-      toast.success(`Estado actualizado: ${APPOINTMENT_STATUS_CONFIG[status].label}`, {
+      // Completada es pagada (spec 065): la API pone el pago si no lo tenía.
+      const paidNow = status === "completed" && !appointment.paidAt;
+      toast.success(paidNow ? "Cita completada y pagada" : `Estado actualizado: ${APPOINTMENT_STATUS_CONFIG[status].label}`, {
         description: notify ? undefined : "Sin avisar al paciente.",
       });
     } catch (error) {

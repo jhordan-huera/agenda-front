@@ -293,6 +293,8 @@ function AppointmentForm({
       ? APPOINTMENT_STATUSES.filter((status) => status === "confirmed")
       : APPOINTMENT_STATUSES.filter((status) => status !== "pending");
   const needsCancelReason = values.status === "cancelled" && appointment?.status !== "cancelled";
+  // Completada es pagada (spec 065): pasar a Completada una cita sin pagar la deja pagada al guardarla.
+  const completing = values.status === "completed" && appointment?.status !== "completed" && !appointment?.paidAt;
   const changeRepeat = (next: SeriesRepeatValue) => {
     setRepeat(next);
     if (next.enabled && values.status !== "confirmed") set("status", "confirmed");
@@ -642,7 +644,17 @@ function AppointmentForm({
           </div>
         )}
       </FormField>
-      <FormField label="Estado" error={errors.status} hint={repeating ? "Una serie se crea confirmada." : undefined}>
+      <FormField
+        label="Estado"
+        error={errors.status}
+        hint={
+          repeating
+            ? "Una serie se crea confirmada."
+            : completing
+              ? "Al guardarla, queda pagada. Si no la cobraste, quítale el pago desde su ficha."
+              : undefined
+        }
+      >
         {(field) => (
           <Select value={values.status} disabled={locked} onValueChange={(status) => set("status", status as AppointmentStatus)}>
             <SelectTrigger {...field} className="w-full">

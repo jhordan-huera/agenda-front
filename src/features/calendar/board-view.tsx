@@ -39,6 +39,7 @@ import { useSetAppointmentPaid, useUpdateAppointmentStatus } from "@/hooks/queri
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOverflowsX } from "@/hooks/use-overflows-x";
+import { isPaymentConfirmed } from "@/lib/constants/payment";
 import { getErrorMessage } from "@/lib/data";
 import { capitalize, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -446,7 +447,8 @@ function marksOf(appointment: Appointment, withoutReceipt = false): Mark[] {
   if (confirmation) {
     marks.push({ icon: CircleCheck, label: confirmation.total === 1 ? "Confirmó que va" : confirmation.label, tone: "confirmed" });
   }
-  if (appointment.receiptAt && !appointment.paidAt) marks.push({ icon: FileCheck2, label: "Comprobante recibido" });
+  // Con un pago puesto al completar (spec 065), el comprobante que llega se sigue viendo.
+  if (appointment.receiptAt && !isPaymentConfirmed(appointment)) marks.push({ icon: FileCheck2, label: "Comprobante recibido" });
   if (withoutReceipt) marks.push({ icon: ReceiptText, label: "Sin comprobante" });
   // Pagada antes de atenderla (las completadas pagadas ya están en «Pagadas»).
   if (appointment.paidAt && appointment.status !== "completed") marks.push({ icon: Landmark, label: "Pagada", tone: "brand" });
@@ -589,30 +591,22 @@ function BoardCard({
 }
 
 /** El título, el texto y el botón de la confirmación, y lo que dice el aviso al terminar. */
-function describeMove({ appointment, action, lands }: MoveRequest, names = "") {
+function describeMove({ appointment, action }: MoveRequest, names = "") {
   const when = `${formatDate(appointment.date, "EEEE d 'de' MMMM")} a las ${appointment.startTime}`;
   const subject = `La cita de ${names} del ${when}`;
   const fixed = "Queda completada: después sólo cambian el pago, los comprobantes y las notas.";
   if (action.status === "confirmed") {
     return { title: "¿Confirmar la cita?", description: `${subject} pasa a «Confirmadas».`, confirm: "Confirmar cita", success: "Cita confirmada" };
   }
-  if (action.status === "completed" && action.paid) {
-    return {
-      title: "¿Marcar la cita como atendida y pagada?",
-      description: `${subject} pasa a «Pagadas». ${fixed}`,
-      confirm: "Marcar atendida y pagada",
-      success: "Cita atendida y pagada",
-    };
-  }
   if (action.status === "completed") {
+    // Completada es pagada (spec 065): la API pone el pago al completarla, salvo que ya estuviera pagada.
     return {
       title: "¿Marcar la cita como atendida?",
-      description:
-        lands === "paid"
-          ? `${subject} pasa a «Pagadas», porque ya estaba pagada. ${fixed}`
-          : `${subject} pasa a «Atendidas». ${fixed}`,
+      description: appointment.paidAt
+        ? `${subject} pasa a «Pagadas», porque ya estaba pagada. ${fixed}`
+        : `${subject} pasa a «Pagadas»: al completarla queda pagada. Si no la cobraste, usa «Quitar el pago». ${fixed}`,
       confirm: "Marcar como atendida",
-      success: "Cita atendida",
+      success: appointment.paidAt ? "Cita atendida" : "Cita atendida y pagada",
     };
   }
   if (action.paid) {

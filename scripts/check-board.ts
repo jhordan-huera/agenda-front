@@ -7,6 +7,7 @@
  *   pago) y los prohibidos vuelven con su motivo: nada a «Por confirmar», una atendida no vuelve a
  *   «Confirmadas», a la columna plegada no se lleva nada y de ella no sale nada.
  * - boardTargets: el menú «Mover a…» sólo ofrece los permitidos, sin repetir lo que hace lo mismo.
+ * - Completada es pagada (spec 065): atender una cita abierta la lleva a «Pagadas»; el pago lo pone la API.
  *
  * Node ejecuta los .ts directamente; el gancho de abajo resuelve el alias `@/` y los imports sin
  * extensión de src/ como lo hace Vite. Sale con código 1 si algo falla.
@@ -80,10 +81,11 @@ for (const [appointment, column] of placed) {
 console.log("boardMove: los movimientos permitidos");
 const allowed: [ReturnType<typeof at>, BoardColumn, { status: string | null; paid: boolean | null }, BoardColumn][] = [
   [at("pending"), "confirmed", { status: "confirmed", paid: null }, "confirmed"],
-  [at("pending"), "completed", { status: "completed", paid: null }, "completed"],
-  [at("pending"), "paid", { status: "completed", paid: true }, "paid"],
-  [at("confirmed"), "completed", { status: "completed", paid: null }, "completed"],
-  [at("confirmed"), "paid", { status: "completed", paid: true }, "paid"],
+  // Completada es pagada (spec 065): atender una abierta sólo cambia el estado (la API pone el pago) y queda en «Pagadas».
+  [at("pending"), "completed", { status: "completed", paid: null }, "paid"],
+  [at("pending"), "paid", { status: "completed", paid: null }, "paid"],
+  [at("confirmed"), "completed", { status: "completed", paid: null }, "paid"],
+  [at("confirmed"), "paid", { status: "completed", paid: null }, "paid"],
   // Pagada antes de atenderla: al completarla queda en «Pagadas» y el pago no se vuelve a marcar.
   [at("confirmed", true), "completed", { status: "completed", paid: null }, "paid"],
   [at("confirmed", true), "paid", { status: "completed", paid: null }, "paid"],
@@ -129,8 +131,8 @@ ok(
 
 console.log("boardTargets: el menú «Mover a…»");
 const menu = (appointment: ReturnType<typeof at>) => boardTargets(appointment).map((target) => target.column);
-ok(same(menu(at("pending")), ["confirmed", "completed", "paid"]), "Por confirmar: Confirmadas, Atendidas y Pagadas", menu(at("pending")));
-ok(same(menu(at("confirmed")), ["completed", "paid"]), "Confirmadas: Atendidas y Pagadas", menu(at("confirmed")));
+ok(same(menu(at("pending")), ["confirmed", "paid"]), "Por confirmar: Confirmadas y Pagadas (atenderla la deja pagada, spec 065)", menu(at("pending")));
+ok(same(menu(at("confirmed")), ["paid"]), "Confirmadas: sólo Pagadas (Atendidas haría lo mismo)", menu(at("confirmed")));
 ok(same(menu(at("confirmed", true)), ["paid"]), "Confirmada y pagada: sólo Pagadas (Atendidas haría lo mismo)", menu(at("confirmed", true)));
 ok(same(menu(at("completed")), ["paid"]), "Atendidas: Pagadas", menu(at("completed")));
 ok(same(menu(at("completed", true)), ["completed"]), "Pagadas: Atendidas (quita el pago)", menu(at("completed", true)));
