@@ -105,11 +105,11 @@ export function BoardView({
   missingReceipt,
 }: BoardViewProps) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const scrollable = useOverflowsX(boxRef);
   // Arrastrar sólo con ratón o trackpad: en el celular el dedo desliza las columnas y se usa «Mover a…».
   const finePointer = useMediaQuery("(pointer: fine)");
   const canDrag = canMove && finePointer;
   const [closedOpen, setClosedOpen] = useState(false);
+  const scrollable = useOverflowsX(boxRef, closedOpen);
   const [dragging, setDragging] = useState<Appointment | null>(null);
   const [over, setOver] = useState<BoardColumn | null>(null);
   // La cita del diálogo de confirmación: se queda al cerrarlo, para que no se vacíe mientras se va.
@@ -243,13 +243,17 @@ export function BoardView({
         role="region"
         aria-label="Tablero de las citas"
         tabIndex={scrollable ? 0 : undefined}
-        className="relative snap-x snap-mandatory scroll-px-2 overflow-x-auto overscroll-x-contain rounded-xl border bg-background p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:scroll-px-3 sm:p-3"
+        className="@container relative snap-x snap-mandatory scroll-px-2 overflow-x-auto overscroll-x-contain rounded-xl border bg-background p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:scroll-px-3 sm:p-3"
       >
         <div
           className={cn(
             "grid gap-2.5 sm:gap-3",
-            // Abierta la quinta, las columnas se estrechan para que las cinco quepan en el computador.
-            closedOpen ? "grid-cols-[repeat(5,minmax(12.5rem,1fr))]" : "grid-cols-[repeat(4,minmax(14.5rem,1fr))_auto]",
+            // Si caben con unos 175 px cada una, las columnas se reparten el ancho y ninguna queda
+            // cortada por el borde (a 1366 px con el menú, la plegada se salía 11 px). Si no caben
+            // (el celular), conservan su ancho mínimo y la caja se desliza.
+            closedOpen
+              ? "grid-cols-[repeat(5,minmax(12.5rem,1fr))] @min-[57rem]:grid-cols-[repeat(5,minmax(0,1fr))]"
+              : "grid-cols-[repeat(4,minmax(14.5rem,1fr))_auto] @min-[52rem]:grid-cols-[repeat(4,minmax(0,1fr))_auto]",
           )}
         >
           {FLOW_COLUMNS.map(({ id, title }) => {
