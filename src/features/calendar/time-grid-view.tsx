@@ -89,7 +89,9 @@ export function TimeGridView(props: TimeGridViewProps) {
 
   return (
     <div ref={scrollRef} className="max-h-[calc(100dvh-16rem)] min-h-96 overflow-auto rounded-xl border bg-background">
-      <div style={{ minWidth: gridColumns.length > 1 ? Math.max(760, 56 + gridColumns.length * 150) : undefined }}>
+      {/* 120 px por columna: la semana entera cabe desde 1280 px con el menú abierto (con 150 el domingo
+          quedaba cortado por el borde a 1366 px). Más estrecho, la rejilla se desliza. */}
+      <div style={{ minWidth: gridColumns.length > 1 ? Math.max(760, 56 + gridColumns.length * 120) : undefined }}>
         <div className="sticky top-0 z-20 grid border-b bg-background" style={{ gridTemplateColumns: columns }}>
           <div />
           {gridColumns.map(({ key, day, heading }) => {

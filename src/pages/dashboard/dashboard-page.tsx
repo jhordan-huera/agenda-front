@@ -141,7 +141,8 @@ export default function DashboardPage() {
             </Button>
             {/* El QR de la tarjeta del paciente (spec 052): marca su cita de hoy como atendida. */}
             {can("appointments.manage") && business?.loyaltyAllowed && <ScanButton compact />}
-            <Button size="lg" onClick={() => dialogs.openCreate()}>
+            {/* En el celular los botones no caben en una fila: la acción principal va primero. */}
+            <Button size="lg" className="max-sm:order-first" onClick={() => dialogs.openCreate()}>
               <CalendarPlus /> Nueva cita
             </Button>
           </>
