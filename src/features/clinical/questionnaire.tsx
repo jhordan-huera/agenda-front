@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "@/components/icons";
 import { questionnaireOptionLabel } from "@/lib/clinical-templates";
 import { questionnaireScore } from "@/lib/validations/clinical";
 import { cn } from "@/lib/utils";

@@ -1,4 +1,4 @@
-import { BellRing, KeyRound, Settings2, ShieldCheck, SunMoon } from "lucide-react";
+import { BellRing, KeyRound, Settings2, ShieldCheck, SunMoon } from "@/components/icons";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/shared/error-state";
 import { FormField } from "@/components/shared/form-field";

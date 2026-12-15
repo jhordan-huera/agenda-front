@@ -1,4 +1,4 @@
-import { Lock, Trash2, UserPlus } from "lucide-react";
+import { Lock, Trash2, UserPlus } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

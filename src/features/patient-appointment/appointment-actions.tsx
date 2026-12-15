@@ -1,4 +1,4 @@
-import { CalendarPlus, Loader2, UserCheck, XCircle } from "lucide-react";
+import { CalendarPlus, Loader2, UserCheck, XCircle } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";

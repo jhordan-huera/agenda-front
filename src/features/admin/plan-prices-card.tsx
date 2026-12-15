@@ -1,4 +1,4 @@
-import { BadgeDollarSign } from "lucide-react";
+import { BadgeDollarSign } from "@/components/icons";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/shared/error-state";
 import { FormField } from "@/components/shared/form-field";

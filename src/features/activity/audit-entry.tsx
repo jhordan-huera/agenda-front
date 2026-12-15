@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { UserAvatar } from "@/components/shared/user-avatar";

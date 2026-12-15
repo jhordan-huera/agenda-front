@@ -1,4 +1,4 @@
-import { UserPlus, X } from "lucide-react";
+import { UserPlus, X } from "@/components/icons";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { ClientCombobox } from "@/features/clients/client-combobox";

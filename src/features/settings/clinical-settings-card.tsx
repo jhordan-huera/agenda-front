@@ -1,4 +1,4 @@
-import { FileStack, Stethoscope } from "lucide-react";
+import { FileStack, Stethoscope } from "@/components/icons";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, Clock, Home, MapPin, Navigation, Stethoscope, Video, type LucideIcon } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, Home, MapPin, Navigation, Stethoscope, Video, type AppIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TimezoneNote } from "@/features/booking/timezone-note";
@@ -72,7 +72,7 @@ export function AppointmentSummaryCard({ appointment }: { appointment: PublicApp
   );
 }
 
-function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+function Row({ icon: Icon, label, children }: { icon: AppIcon; label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3">
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />

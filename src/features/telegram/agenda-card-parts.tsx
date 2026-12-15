@@ -1,4 +1,4 @@
-import { RotateCw, type LucideIcon } from "lucide-react";
+import { RotateCw, type AppIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ export function AgendaCard({
   size,
   children,
 }: {
-  icon: LucideIcon;
+  icon: AppIcon;
   title: string;
   badge?: ReactNode;
   description: ReactNode;
@@ -74,7 +74,7 @@ export function AgendaCardError({
   size,
   onRetry,
 }: {
-  icon: LucideIcon;
+  icon: AppIcon;
   title: string;
   size?: "default" | "sm";
   onRetry: () => void;

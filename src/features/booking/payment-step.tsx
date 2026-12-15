@@ -1,4 +1,4 @@
-import { Check, Landmark } from "lucide-react";
+import { Check, Landmark } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";

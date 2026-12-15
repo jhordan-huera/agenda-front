@@ -10,8 +10,8 @@ import {
   ReceiptText,
   UserX,
   XCircle,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -432,7 +432,7 @@ interface BoardCardProps {
 
 /** Una marca de la tarjeta: con texto y no sólo el icono, también para el lector de pantalla. */
 interface Mark {
-  icon: LucideIcon;
+  icon: AppIcon;
   label: string;
   tone?: "confirmed" | "brand";
 }

@@ -1,4 +1,4 @@
-import { Check, Copy, Gift } from "lucide-react";
+import { Check, Copy, Gift } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";

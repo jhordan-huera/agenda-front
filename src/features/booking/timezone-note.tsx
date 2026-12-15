@@ -1,4 +1,4 @@
-import { Globe } from "lucide-react";
+import { Globe } from "@/components/icons";
 import { TIMEZONES } from "@/lib/constants/business";
 import { formatDate, formatDuration, plural } from "@/lib/format";
 import { getZonedNow, minutesToTime, timeToMinutes } from "@/lib/time";

@@ -1,4 +1,4 @@
-import { AlertTriangle, CircleCheck, Download, FileArchive, RotateCw } from "lucide-react";
+import { AlertTriangle, CircleCheck, Download, FileArchive, RotateCw } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { Button } from "@/components/ui/button";

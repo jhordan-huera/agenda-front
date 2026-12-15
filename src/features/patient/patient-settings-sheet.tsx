@@ -1,4 +1,4 @@
-import { CircleAlert, LogOut, QrCode, Trash2 } from "lucide-react";
+import { CircleAlert, LogOut, QrCode, Trash2 } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

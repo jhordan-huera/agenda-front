@@ -1,4 +1,4 @@
-import { CalendarOff, ChevronRight, Home, Video } from "lucide-react";
+import { CalendarOff, ChevronRight, Home, Video } from "@/components/icons";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { VerifyBadge } from "@/components/shared/verify-badge";
 import { ClientConfirmedBadge } from "@/features/appointments/client-confirmed-badge";

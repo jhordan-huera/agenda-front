@@ -1,4 +1,4 @@
-import { Activity } from "lucide-react";
+import { Activity } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RankedBars } from "@/features/reports/ranked-bars";

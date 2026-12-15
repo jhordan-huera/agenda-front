@@ -1,4 +1,4 @@
-import { MessageSquareText, Star } from "lucide-react";
+import { MessageSquareText, Star } from "@/components/icons";
 import { Link } from "react-router";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";

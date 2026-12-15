@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Inbox, Mail } from "lucide-react";
+import { Inbox, Mail } from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { ErrorState } from "@/components/shared/error-state";
 import { Badge } from "@/components/ui/badge";

@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Ban, Check, CircleAlert, Clock, Inbox, type LucideIcon } from "lucide-react";
+import { Ban, Check, CircleAlert, Clock, Inbox, type AppIcon } from "@/components/icons";
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +27,7 @@ const EMAIL_FILTERS: { value: AdminEmailFilter; label: string; empty: { title: s
   { value: "all", label: "Todos", empty: { title: "Todavía no se ha enviado ningún email", detail: "Los emails de la plataforma salen aquí." } },
 ];
 
-const STATUS_ICONS: Record<EmailStatusKey, LucideIcon> = { sent: Check, queued: Clock, failed: CircleAlert, discarded: Ban };
+const STATUS_ICONS: Record<EmailStatusKey, AppIcon> = { sent: Check, queued: Clock, failed: CircleAlert, discarded: Ban };
 
 /** Las columnas de la tabla en el computador: Hora, Estado, Email, Negocio y Tipo. */
 const COLUMNS = "md:grid-cols-[3.25rem_6.75rem_minmax(0,1fr)_11rem_10rem]";

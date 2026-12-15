@@ -1,4 +1,4 @@
-import { CalendarX2 } from "lucide-react";
+import { CalendarX2 } from "@/components/icons";
 import type { CSSProperties } from "react";
 import { timeToMinutes } from "@/lib/time";
 import { cn } from "@/lib/utils";

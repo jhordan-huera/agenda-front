@@ -1,4 +1,4 @@
-import { CircleAlert, ShieldCheck } from "lucide-react";
+import { CircleAlert, ShieldCheck } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { summarizeToday, type SummaryAction, type TodayHealth } from "./today-summary";

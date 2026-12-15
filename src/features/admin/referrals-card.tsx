@@ -1,4 +1,4 @@
-import { Gift } from "lucide-react";
+import { Gift } from "@/components/icons";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";

@@ -1,4 +1,4 @@
-import { ChevronsUpDown, ExternalLink, LogOut, Settings } from "lucide-react";
+import { ChevronsUpDown, ExternalLink, LogOut, Settings } from "@/components/icons";
 import { Link } from "react-router";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import {

@@ -1,4 +1,4 @@
-import { MapPinned } from "lucide-react";
+import { MapPinned } from "@/components/icons";
 import { lazy, Suspense, useState } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";

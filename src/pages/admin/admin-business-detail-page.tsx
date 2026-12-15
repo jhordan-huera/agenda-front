@@ -16,7 +16,7 @@ import {
   UserRoundPlus,
   Users,
   UsersRound,
-} from "lucide-react";
+} from "@/components/icons";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";

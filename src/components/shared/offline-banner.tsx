@@ -1,4 +1,4 @@
-import { WifiOff } from "lucide-react";
+import { WifiOff } from "@/components/icons";
 import { useConnectionProblem } from "@/lib/connection-status";
 
 /** Aviso fijo mientras no hay conexión: la app abre, pero los datos vienen siempre de la API. */

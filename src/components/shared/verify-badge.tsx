@@ -1,4 +1,4 @@
-import { ShieldQuestion } from "lucide-react";
+import { ShieldQuestion } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**

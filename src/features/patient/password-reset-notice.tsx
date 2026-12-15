@@ -1,4 +1,4 @@
-import { KeyRound } from "lucide-react";
+import { KeyRound } from "@/components/icons";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { PatientAccount } from "@/types";

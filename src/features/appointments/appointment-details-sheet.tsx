@@ -20,7 +20,7 @@ import {
   Video,
   Wallet,
   XCircle,
-} from "lucide-react";
+} from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Search, UserPlus } from "lucide-react";
+import { Check, ChevronDown, Search, UserPlus } from "@/components/icons";
 import { useId, useState, type KeyboardEvent } from "react";
 import type { FieldControlProps } from "@/components/shared/form-field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

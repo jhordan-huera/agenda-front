@@ -1,4 +1,4 @@
-import { Download, FileImage } from "lucide-react";
+import { Download, FileImage } from "@/components/icons";
 import { useContext, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { renderSVG } from "uqr";

@@ -1,4 +1,4 @@
-import { ChevronDown, HardDrive } from "lucide-react";
+import { ChevronDown, HardDrive } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DatabaseStats, DatabaseTables, DatabaseTableStat } from "@/types";

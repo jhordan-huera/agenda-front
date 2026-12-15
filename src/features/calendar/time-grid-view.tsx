@@ -1,4 +1,4 @@
-import { CalendarOff, Home, ReceiptText, ShieldQuestion, UserCheck, Video } from "lucide-react";
+import { CalendarOff, Home, ReceiptText, ShieldQuestion, UserCheck, Video } from "@/components/icons";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 import { findAppointmentBlock, getBlockedRanges, getWorkingRanges } from "@/lib/availability";

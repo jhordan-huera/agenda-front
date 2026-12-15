@@ -1,5 +1,5 @@
 import "@/features/landing/landing.css";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/icons";
 import { Link, useLocation } from "react-router";
 import { PageTitle } from "@/components/shared/page-title";
 import { BrandPanel } from "@/features/landing/brand-panel";

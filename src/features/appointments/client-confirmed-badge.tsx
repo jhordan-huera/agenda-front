@@ -1,4 +1,4 @@
-import { UserCheck } from "lucide-react";
+import { UserCheck } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import type { Appointment } from "@/types";
 import { clientConfirmationSummary } from "./appointment-utils";

@@ -1,4 +1,4 @@
-import { FileArchive, Trash2 } from "lucide-react";
+import { FileArchive, Trash2 } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";

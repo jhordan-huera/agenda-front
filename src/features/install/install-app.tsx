@@ -1,4 +1,4 @@
-import { Download, Share, SquarePlus, X } from "lucide-react";
+import { Download, Share, SquarePlus, X } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/shared/brand-mark";

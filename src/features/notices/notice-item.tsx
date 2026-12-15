@@ -16,15 +16,15 @@ import {
   Store,
   Sunrise,
   WalletCards,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 import { useNavigate } from "react-router";
 import { useMarkNoticeRead, type NoticeScope } from "@/hooks/queries/use-notices";
 import { isPanelPath } from "@/lib/auth/next-path";
 import { cn } from "@/lib/utils";
 import type { NoticeKind, PanelNotice } from "@/types";
 
-const ICONS: Record<NoticeKind, LucideIcon> = {
+const ICONS: Record<NoticeKind, AppIcon> = {
   booking: CalendarPlus,
   receipt: Receipt,
   patient_confirm: CalendarCheck,

@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, LogOut } from "lucide-react";
+import { CalendarClock, ClipboardCheck, LogOut } from "@/components/icons";
 import { useSignOut } from "@/components/layout/use-sign-out";
 import { Logo } from "@/components/shared/logo";
 import { PageTitle } from "@/components/shared/page-title";
