@@ -60,6 +60,9 @@
   "overrides": {
     "@vercel/cli-config": {
       "zod": "$zod"
+    },
+    "workbox-build": {
+      "glob": "^14.0.7"
     }
   },
   "devDependencies": {
