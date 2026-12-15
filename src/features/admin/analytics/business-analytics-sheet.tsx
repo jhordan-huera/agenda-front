@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Minus, TrendingUp } from "lucide-react";
+import { ArrowRight, Check, Minus, TrendingUp } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";

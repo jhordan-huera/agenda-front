@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { WEEK_DAYS } from "@/lib/constants/business";

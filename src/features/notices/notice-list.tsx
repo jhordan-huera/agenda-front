@@ -1,4 +1,4 @@
-import { BellOff, CheckCheck, Loader2 } from "lucide-react";
+import { BellOff, CheckCheck, Loader2 } from "@/components/icons";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

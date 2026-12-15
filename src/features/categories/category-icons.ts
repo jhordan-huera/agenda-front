@@ -19,11 +19,11 @@ import {
   Sparkles,
   Stethoscope,
   Wrench,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 
 /** Íconos que el super admin puede elegir para una categoría (se guarda la clave). */
-export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+export const CATEGORY_ICONS: Record<string, AppIcon> = {
   brain: Brain,
   "message-circle": MessageCircle,
   smile: Smile,
@@ -46,6 +46,6 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   shapes: Shapes,
 };
 
-export function getCategoryIcon(icon: string): LucideIcon {
+export function getCategoryIcon(icon: string): AppIcon {
   return CATEGORY_ICONS[icon] ?? Shapes;
 }

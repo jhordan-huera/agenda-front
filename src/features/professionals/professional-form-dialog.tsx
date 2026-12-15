@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";

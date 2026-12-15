@@ -13,8 +13,8 @@ import {
   ToggleLeft,
   Type,
   AlignLeft,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 import type { ClinicalField, ClinicalFieldType } from "@/types";
 
 /**
@@ -22,7 +22,7 @@ import type { ClinicalField, ClinicalFieldType } from "@/types";
  * inputs) y al guardar se convierte en la definición que valida la API.
  */
 
-export const FIELD_TYPES: { type: Exclude<ClinicalFieldType, "questionnaire">; label: string; icon: LucideIcon }[] = [
+export const FIELD_TYPES: { type: Exclude<ClinicalFieldType, "questionnaire">; label: string; icon: AppIcon }[] = [
   { type: "section", label: "Título de sección", icon: Heading },
   { type: "text", label: "Texto corto", icon: Type },
   { type: "textarea", label: "Texto largo", icon: AlignLeft },
@@ -40,7 +40,7 @@ export const FIELD_TYPES: { type: Exclude<ClinicalFieldType, "questionnaire">; l
 
 export const fieldTypeLabel = (type: ClinicalFieldType) =>
   type === "questionnaire" ? "Cuestionario con puntaje" : (FIELD_TYPES.find((option) => option.type === type)?.label ?? type);
-export const fieldTypeIcon = (type: ClinicalFieldType): LucideIcon =>
+export const fieldTypeIcon = (type: ClinicalFieldType): AppIcon =>
   type === "questionnaire" ? ClipboardList : (FIELD_TYPES.find((option) => option.type === type)?.icon ?? Type);
 
 export interface ColumnDraft {

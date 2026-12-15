@@ -1,4 +1,4 @@
-import { CalendarCheck, Check, FileImage, Home, MapPin, Navigation, Paperclip, Stamp } from "lucide-react";
+import { CalendarCheck, Check, FileImage, Home, MapPin, Navigation, Paperclip, Stamp } from "@/components/icons";
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 

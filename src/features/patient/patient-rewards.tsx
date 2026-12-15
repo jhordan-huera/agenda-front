@@ -1,4 +1,4 @@
-import { Gift, Star } from "lucide-react";
+import { Gift, Star } from "@/components/icons";
 import { plural } from "@/lib/format";
 import type { PatientCard, PatientReward } from "@/types";
 import { dayOf } from "./patient-card-text";
@@ -31,7 +31,7 @@ export function PatientRewards({ card }: { card: PatientCard }) {
               <li key={reward.id} className="rounded-2xl border bg-card p-3.5">
                 <div className="flex items-start gap-3">
                   <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                    <Gift className="size-5" strokeWidth={1.8} />
+                    <Gift className="size-5" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm leading-snug font-semibold break-words">{reward.name}</p>
@@ -54,7 +54,7 @@ export function PatientRewards({ card }: { card: PatientCard }) {
               return (
                 <li key={benefit.visitsRequired} className="flex items-center gap-3 rounded-2xl border bg-card px-3.5 py-3">
                   <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                    <PrizeIcon className="size-5" strokeWidth={1.8} />
+                    <PrizeIcon className="size-5" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm leading-snug font-semibold break-words">{benefit.name}</p>

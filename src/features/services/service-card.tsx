@@ -1,4 +1,4 @@
-import { Clock, Globe, MoreHorizontal, Pencil, Power, Trash2, User, Users } from "lucide-react";
+import { Clock, Globe, MoreHorizontal, Pencil, Power, Trash2, User, Users } from "@/components/icons";
 import type { ReactNode } from "react";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";

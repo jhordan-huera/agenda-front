@@ -1,4 +1,4 @@
-import { CalendarPlus, Home, Video } from "lucide-react";
+import { CalendarPlus, Home, Video } from "@/components/icons";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { ClientConfirmedBadge } from "@/features/appointments/client-confirmed-badge";

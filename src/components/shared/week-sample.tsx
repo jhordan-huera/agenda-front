@@ -1,4 +1,4 @@
-import { BellRing } from "lucide-react";
+import { BellRing } from "@/components/icons";
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 

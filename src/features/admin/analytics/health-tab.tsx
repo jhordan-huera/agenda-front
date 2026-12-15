@@ -1,4 +1,4 @@
-import { ArrowRight, HeartPulse, Info, Mail, Phone, ShieldAlert, Siren, TrendingUp } from "lucide-react";
+import { ArrowRight, HeartPulse, Info, Mail, Phone, ShieldAlert, Siren, TrendingUp } from "@/components/icons";
 import { Link } from "react-router";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";

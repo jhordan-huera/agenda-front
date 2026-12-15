@@ -1,4 +1,4 @@
-import { IdCard, MapPin } from "lucide-react";
+import { IdCard, MapPin } from "@/components/icons";
 import { NewBookingNotice, WeekSample } from "@/components/shared/week-sample";
 
 const TRUST = [

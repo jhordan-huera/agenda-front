@@ -1,4 +1,4 @@
-import { CalendarOff } from "lucide-react";
+import { CalendarOff } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**

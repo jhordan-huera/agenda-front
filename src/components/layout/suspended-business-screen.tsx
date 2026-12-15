@@ -1,4 +1,4 @@
-import { LogOut, Mail, PauseCircle } from "lucide-react";
+import { LogOut, Mail, PauseCircle } from "@/components/icons";
 import { Logo } from "@/components/shared/logo";
 import { PageTitle } from "@/components/shared/page-title";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";

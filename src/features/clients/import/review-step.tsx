@@ -1,4 +1,4 @@
-import { ArrowLeft, Download, Loader2, TriangleAlert, Upload } from "lucide-react";
+import { ArrowLeft, Download, Loader2, TriangleAlert, Upload } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";

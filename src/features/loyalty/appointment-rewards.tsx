@@ -1,4 +1,4 @@
-import { Gift, Ticket } from "lucide-react";
+import { Gift, Ticket } from "@/components/icons";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/features/auth/use-permissions";

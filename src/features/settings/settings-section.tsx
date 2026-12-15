@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { AppIcon } from "@/components/icons";
 import type { FormEvent, ReactNode } from "react";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 interface SettingsSectionProps {
   title: string;
   /** Ícono junto al título (las tarjetas del panel de plataforma lo llevan). */
-  icon?: LucideIcon;
+  icon?: AppIcon;
   description?: ReactNode;
   children: ReactNode;
   /** Hay cambios sin guardar: habilita "Guardar cambios" y "Descartar". */

@@ -1,4 +1,4 @@
-import { ExternalLink, LifeBuoy, PauseCircle, PlayCircle } from "lucide-react";
+import { ExternalLink, LifeBuoy, PauseCircle, PlayCircle } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { formatNumericDate, toZonedDate } from "@/lib/format";
 import type { Business, PlanId } from "@/types";

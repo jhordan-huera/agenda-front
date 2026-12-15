@@ -1,4 +1,4 @@
-import { LogOut, ShieldAlert } from "lucide-react";
+import { LogOut, ShieldAlert } from "@/components/icons";
 import { Logo } from "@/components/shared/logo";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";

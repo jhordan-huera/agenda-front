@@ -1,4 +1,4 @@
-import { Gift, Star } from "lucide-react";
+import { Gift, Star } from "@/components/icons";
 import { Progress } from "@/components/ui/progress";
 import { StampIcon } from "@/features/loyalty/stamp-icon";
 import { LOYALTY_LEVELS } from "@/lib/constants/loyalty";
@@ -62,9 +62,9 @@ function Slot({ slot, stampIcon }: { slot: CardSlot; stampIcon: StampIconName })
         )}
       >
         {slot.prize ? (
-          <PrizeIcon className="size-5.5" strokeWidth={1.8} aria-hidden />
+          <PrizeIcon className="size-5.5" aria-hidden />
         ) : slot.stamped ? (
-          <StampIcon icon={stampIcon} className="size-5.5" strokeWidth={1.8} />
+          <StampIcon icon={stampIcon} className="size-5.5" />
         ) : (
           <span className="text-sm font-medium">{slot.number}</span>
         )}

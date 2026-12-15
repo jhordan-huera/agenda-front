@@ -1,4 +1,4 @@
-import { ArrowLeft, Lock, Plus, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Lock, Plus, ShieldAlert } from "@/components/icons";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";

@@ -1,5 +1,5 @@
 import type { UseMutationResult } from "@tanstack/react-query";
-import { CircleCheck, Copy, FileUp, Landmark, Loader2 } from "lucide-react";
+import { CircleCheck, Copy, FileUp, Landmark, Loader2 } from "@/components/icons";
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { toast } from "sonner";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";

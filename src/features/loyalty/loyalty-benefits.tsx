@@ -1,4 +1,4 @@
-import { Gift, Pencil, Plus, Trash2 } from "lucide-react";
+import { Gift, Pencil, Plus, Trash2 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

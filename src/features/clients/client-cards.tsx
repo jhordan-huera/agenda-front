@@ -1,4 +1,4 @@
-import { Eye, Mail, MoreHorizontal, Pencil, Phone, Trash2 } from "lucide-react";
+import { Eye, Mail, MoreHorizontal, Pencil, Phone, Trash2 } from "@/components/icons";
 import { Link, useNavigate } from "react-router";
 import { IncompleteBadge } from "@/components/shared/incomplete-badge";
 import { UserAvatar } from "@/components/shared/user-avatar";

@@ -1,4 +1,4 @@
-import { ArrowLeft, Printer, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Printer, ShieldAlert } from "@/components/icons";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";

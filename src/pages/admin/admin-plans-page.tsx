@@ -1,4 +1,4 @@
-import { Check, Star } from "lucide-react";
+import { Check, Star } from "@/components/icons";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";

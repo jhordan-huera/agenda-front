@@ -1,4 +1,4 @@
-import { CheckCheck, Loader2 } from "lucide-react";
+import { CheckCheck, Loader2 } from "@/components/icons";
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";

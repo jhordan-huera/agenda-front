@@ -1,4 +1,4 @@
-import { Calculator, Plus, Trash2 } from "lucide-react";
+import { Calculator, Plus, Trash2 } from "@/components/icons";
 import type { CSSProperties } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";

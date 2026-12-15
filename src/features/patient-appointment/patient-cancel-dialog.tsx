@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons";
 import { useId, useState, type MouseEvent } from "react";
 import {
   AlertDialog,

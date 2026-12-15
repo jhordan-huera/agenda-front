@@ -1,4 +1,4 @@
-import { ScanQrCode } from "lucide-react";
+import { ScanQrCode } from "@/components/icons";
 import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";

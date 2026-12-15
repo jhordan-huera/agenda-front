@@ -1,4 +1,4 @@
-import { FileText, WalletCards } from "lucide-react";
+import { FileText, WalletCards } from "@/components/icons";
 import { toast } from "sonner";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { ErrorState } from "@/components/shared/error-state";

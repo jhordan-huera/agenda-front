@@ -1,4 +1,4 @@
-import { CalendarClock, ExternalLink, UserRound } from "lucide-react";
+import { CalendarClock, ExternalLink, UserRound } from "@/components/icons";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { UsageMeter } from "@/features/billing/usage-meter";

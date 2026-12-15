@@ -1,4 +1,4 @@
-import { ExternalLink, LogOut } from "lucide-react";
+import { ExternalLink, LogOut } from "@/components/icons";
 import type { ReactNode } from "react";
 import { BusinessLogoMark } from "@/components/shared/business-logo-mark";
 import { Logo } from "@/components/shared/logo";

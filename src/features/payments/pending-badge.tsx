@@ -1,4 +1,4 @@
-import { Wallet } from "lucide-react";
+import { Wallet } from "@/components/icons";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

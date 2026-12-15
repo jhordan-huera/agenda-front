@@ -1,4 +1,4 @@
-import { AlertTriangle, Lock, Plus } from "lucide-react";
+import { AlertTriangle, Lock, Plus } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

@@ -1,4 +1,4 @@
-import { CircleAlert, LockKeyhole, Phone } from "lucide-react";
+import { CircleAlert, LockKeyhole, Phone } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { PasswordInput } from "@/components/shared/password-input";

@@ -1,4 +1,4 @@
-import { Download, FileSpreadsheet, Loader2, ShieldCheck, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Loader2, ShieldCheck, Upload } from "@/components/icons";
 import { useId, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, CalendarX2, Check, Clock, Loader2, Undo2, X } from "lucide-react";
+import { AlertTriangle, Ban, CalendarX2, Check, Clock, Loader2, Undo2, X } from "@/components/icons";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

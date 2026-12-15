@@ -1,4 +1,4 @@
-import { Plus, Stethoscope, Tags, Store } from "lucide-react";
+import { Plus, Stethoscope, Tags, Store } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

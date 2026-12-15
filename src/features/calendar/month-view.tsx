@@ -1,4 +1,4 @@
-import { CalendarOff } from "lucide-react";
+import { CalendarOff } from "@/components/icons";
 import { findAppointmentBlock } from "@/lib/availability";
 import { WEEK_DAYS } from "@/lib/constants/business";
 import { APPOINTMENT_STATUS_CONFIG } from "@/lib/constants/appointment-status";

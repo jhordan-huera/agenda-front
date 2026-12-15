@@ -292,6 +292,18 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Iconoir dibuja con trazo 1.5 sobre 24: a 12 y 14 px la línea queda en 0,75 y 0,88 px y se ve pálida. Con 2
+     queda en 1 px, como a 16 px. Sólo los que llevan el trazo por defecto: un `strokeWidth` propio manda. Los
+     botones xs, sm e icon-xs achican a 12 o 14 px los íconos que no traen tamaño propio. */
+  :is(
+      svg.size-3,
+      svg.size-3\.5,
+      [data-slot="badge"] > svg,
+      [data-slot="checkbox-indicator"] > svg,
+      .group\/button:is([data-size="xs"], [data-size="sm"], [data-size="icon-xs"]) svg:not([class*="size-"])
+    )[stroke-width="1.5"] {
+    stroke-width: 2;
+  }
   body {
     @apply bg-background text-foreground;
   }

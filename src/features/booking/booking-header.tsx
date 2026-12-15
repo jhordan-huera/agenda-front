@@ -1,4 +1,4 @@
-import { MapPin, Phone } from "lucide-react";
+import { MapPin, Phone } from "@/components/icons";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { getPlaceMapsUrl } from "@/lib/maps";

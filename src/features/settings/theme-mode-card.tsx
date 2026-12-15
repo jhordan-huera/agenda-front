@@ -1,4 +1,4 @@
-import { Check, MonitorSmartphone, Moon, Sun, type LucideIcon } from "lucide-react";
+import { Check, MonitorSmartphone, Moon, Sun, type AppIcon } from "@/components/icons";
 import { useContext, useId } from "react";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { THEME_MODE_LABELS } from "@/lib/constants/app";
 import { cn } from "@/lib/utils";
 import type { ThemeMode } from "@/types";
 
-const OPTIONS: { mode: ThemeMode; icon: LucideIcon; hint?: string }[] = [
+const OPTIONS: { mode: ThemeMode; icon: AppIcon; hint?: string }[] = [
   { mode: "light", icon: Sun },
   { mode: "dark", icon: Moon },
   { mode: "auto", icon: MonitorSmartphone, hint: "Como tu aparato" },
@@ -24,7 +24,7 @@ const AGENDA360 = resolveBrandPalette(DEFAULT_BRAND_COLORS);
  * igual en todos los equipos de la persona; el cambio se ve al instante, sin «Guardar». Va en
  * Configuración → Perfil (cada rol) y en la Configuración de /admin.
  */
-export function ThemeModeCard({ icon }: { icon?: LucideIcon }) {
+export function ThemeModeCard({ icon }: { icon?: AppIcon }) {
   const { mode, setMode } = useThemeMode();
   // Los dibujos, con los colores del panel que se está viendo (los del negocio o los de Agenda360).
   const palettes = useContext(BrandPaletteContext) ?? AGENDA360;

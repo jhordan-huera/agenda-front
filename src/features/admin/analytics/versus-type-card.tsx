@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUp, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, TrendingUp } from "@/components/icons";
 import { Link } from "react-router";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";

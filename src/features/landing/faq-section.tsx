@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { APP_NAME } from "@/lib/constants/app";

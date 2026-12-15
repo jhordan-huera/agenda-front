@@ -1,4 +1,4 @@
-import { CircleCheck, Copy, Eye, FileStack, Info, Lock, Pencil, Plus, ShieldAlert } from "lucide-react";
+import { CircleCheck, Copy, Eye, FileStack, Info, Lock, Pencil, Plus, ShieldAlert } from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

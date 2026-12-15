@@ -1,4 +1,4 @@
-import { ArrowRight, WalletCards } from "lucide-react";
+import { ArrowRight, WalletCards } from "@/components/icons";
 import { Link } from "react-router";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { Button } from "@/components/ui/button";

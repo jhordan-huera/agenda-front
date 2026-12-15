@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { Menu, X } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { BrandMark } from "@/components/shared/brand-mark";

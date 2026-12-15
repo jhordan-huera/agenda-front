@@ -1,4 +1,4 @@
-import { ShieldQuestion } from "lucide-react";
+import { ShieldQuestion } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
