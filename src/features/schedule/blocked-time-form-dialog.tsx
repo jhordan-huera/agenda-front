@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";
@@ -13,15 +14,38 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getAppointmentClientNames } from "@/features/appointments/appointment-utils";
 import { ALL_AGENDAS, ProfessionalSelect } from "@/features/professionals/professional-select";
 import { useAgendas } from "@/features/professionals/use-agendas";
 import { useCurrentBusiness } from "@/hooks/queries/use-account";
+import { useAppointments } from "@/hooks/queries/use-appointments";
+import { useLookups } from "@/hooks/queries/use-lookups";
 import { useCreateBlockedTime } from "@/hooks/queries/use-schedule";
 import { useBusinessNow } from "@/hooks/use-business-now";
+import { findAppointmentsInsideBlock, type BlockedRange } from "@/lib/availability";
 import { getErrorMessage } from "@/lib/data";
+import { capitalize, formatDate, formatTimeRange } from "@/lib/format";
+import { dateField, timeField } from "@/lib/validations/fields";
 import { blockedTimeSchema, type BlockedTimeInput } from "@/lib/validations/schedule";
 import { validate, type FieldErrors } from "@/lib/validations/validate";
 import type { ISODate } from "@/types";
+
+/** Cuántas citas de las que quedan dentro se nombran; el resto, «y N más». */
+const MAX_LISTED = 5;
+
+/** Lo que cubre el bloqueo, en cuanto las fechas (y las horas) están completas: el motivo no hace falta. */
+function coveredRange(values: BlockedTimeInput): BlockedRange | null {
+  const dates =
+    dateField.safeParse(values.startDate).success &&
+    dateField.safeParse(values.endDate).success &&
+    values.startDate <= values.endDate;
+  const hours =
+    values.allDay ||
+    (timeField.safeParse(values.startTime).success &&
+      timeField.safeParse(values.endTime).success &&
+      values.startTime < values.endTime);
+  return dates && hours ? values : null;
+}
 
 interface BlockedTimeFormDialogProps {
   open: boolean;
@@ -76,6 +100,19 @@ function BlockedTimeForm({
     endTime: "16:00",
   });
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [checking, setChecking] = useState(false);
+  const { clientsById } = useLookups();
+
+  // Las citas pendientes o confirmadas que quedarían dentro (2026-12-15: se bloqueaban días con citas sin
+  // ningún aviso). El bloqueo no las cancela: se avisa y el botón pasa a «Bloquear igualmente».
+  const range = coveredRange(values);
+  const appointmentsQuery = useAppointments(
+    { from: range?.startDate ?? today, to: range?.endDate ?? today },
+    { keepPrevious: true },
+  );
+  const inside = range ? findAppointmentsInsideBlock(range, appointmentsQuery.data ?? []) : [];
+  // Con un bloqueo de todo el negocio y varias agendas, de quién es cada cita.
+  const showProfessional = agendas.multiple && range?.professionalId === null;
 
   const set = <K extends keyof BlockedTimeInput>(key: K, value: BlockedTimeInput[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -85,6 +122,20 @@ function BlockedTimeForm({
     const result = validate(blockedTimeSchema, values);
     setErrors(result.errors);
     if (!result.success) return;
+
+    // Con las citas al día (una reserva online pudo entrar mientras tanto): si aparece una que no estaba en la
+    // lista, primero se muestra.
+    setChecking(true);
+    const fresh = await appointmentsQuery.refetch().finally(() => setChecking(false));
+    if (fresh.error) {
+      toast.error(getErrorMessage(fresh.error));
+      return;
+    }
+    const shown = new Set(inside.map((appointment) => appointment.id));
+    if (findAppointmentsInsideBlock(result.data, fresh.data ?? []).some((appointment) => !shown.has(appointment.id))) {
+      toast.warning("Hay citas en esas fechas: revisa la lista antes de bloquear.");
+      return;
+    }
 
     try {
       await createBlockedTime.mutateAsync(result.data);
@@ -190,11 +241,32 @@ function BlockedTimeForm({
         <p className="text-xs text-muted-foreground">La franja horaria se bloqueará en cada día del rango.</p>
       )}
 
+      {inside.length > 0 && (
+        <div role="status" className="space-y-1.5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+          <p className="flex gap-2 font-medium">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {inside.length === 1
+              ? "Ya hay 1 cita en esas fechas. El bloqueo no la cancela: muévela o cancélala desde la agenda."
+              : `Ya hay ${inside.length} citas en esas fechas. El bloqueo no las cancela: muévelas o cancélalas desde la agenda.`}
+          </p>
+          <ul className="space-y-0.5 pl-6 tabular-nums">
+            {inside.slice(0, MAX_LISTED).map((appointment) => (
+              <li key={appointment.id}>
+                {capitalize(formatDate(appointment.date, "EEE d MMM"))}, {formatTimeRange(appointment.startTime, appointment.endTime)} ·{" "}
+                {getAppointmentClientNames(clientsById, appointment, { fallback: "Cliente" })}
+                {showProfessional && ` · ${agendas.byId(appointment.professionalId)?.displayName ?? ""}`}
+              </li>
+            ))}
+            {inside.length > MAX_LISTED && <li>y {inside.length - MAX_LISTED} más</li>}
+          </ul>
+        </div>
+      )}
+
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           Cancelar
         </Button>
-        <SubmitButton loading={createBlockedTime.isPending}>Bloquear</SubmitButton>
+        <SubmitButton loading={checking || createBlockedTime.isPending}>{inside.length > 0 ? "Bloquear igualmente" : "Bloquear"}</SubmitButton>
       </DialogFooter>
     </form>
   );
