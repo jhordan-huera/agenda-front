@@ -46,7 +46,7 @@ import { useLookups } from "@/hooks/queries/use-lookups";
 import { useBlockedTimes, useSchedules } from "@/hooks/queries/use-schedule";
 import { useBusinessNow } from "@/hooks/use-business-now";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { offersService } from "@/lib/availability";
+import { findAppointmentBlock, offersService } from "@/lib/availability";
 import { BLOCKING_STATUSES } from "@/lib/constants/appointment-status";
 import { paymentRemindersOf } from "@/lib/constants/business";
 import { formatDate } from "@/lib/format";
@@ -205,7 +205,16 @@ export default function CalendarPage() {
               timeToMinutes(other.startTime) < target.end &&
               target.start < timeToMinutes(other.endTime),
           );
-          return busy ? "Esa hora ya está ocupada" : null;
+          if (busy) return "Esa hora ya está ocupada";
+          // Encima de un bloqueo, sólo desde «Editar», donde se avisa y se guarda «igualmente» (2026-12-15).
+          const block = findAppointmentBlock(blockedTimes, {
+            status: appointment.status,
+            professionalId: target.professionalId,
+            date: target.date,
+            startTime: minutesToTime(target.start),
+            endTime: minutesToTime(target.end),
+          });
+          return block ? `Horario bloqueado (${block.reason})` : null;
         },
         onMove: (appointment, target) => {
           const startTime = minutesToTime(target.start);
@@ -407,6 +416,7 @@ export default function CalendarPage() {
               today={now.date}
               appointments={appointments}
               blockedTimes={blockedTimes.filter((block) => block.professionalId === null || block.professionalId === agenda)}
+              appointmentBlockedTimes={blockedTimes}
               clientsById={clientsById}
               onDayClick={(day) => navigate({ view: "day", date: day })}
               onAppointmentClick={dialogs.openDetails}

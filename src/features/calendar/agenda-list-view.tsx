@@ -2,8 +2,9 @@ import { CalendarOff, ChevronRight, Home, Video } from "lucide-react";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { VerifyBadge } from "@/components/shared/verify-badge";
 import { ClientConfirmedBadge } from "@/features/appointments/client-confirmed-badge";
+import { InsideBlockBadge } from "@/features/appointments/inside-block-badge";
 import { MissingReceiptBadge, ReceiptBadge } from "@/features/appointments/receipt-badge";
-import { getBlockedRanges } from "@/lib/availability";
+import { findAppointmentBlock, getBlockedRanges } from "@/lib/availability";
 import { APPOINTMENT_STATUS_CONFIG } from "@/lib/constants/appointment-status";
 import { capitalize, formatDate, formatTimeRange, plural } from "@/lib/format";
 import { minutesToTime, timeToMinutes } from "@/lib/time";
@@ -124,6 +125,7 @@ function DayItems({
         const serviceName = servicesById.get(appointment.serviceId)?.name ?? "";
         const professional = professionalsById?.get(appointment.professionalId);
         const cancelled = appointment.status === "cancelled";
+        const insideBlock = findAppointmentBlock(blockedTimes, appointment);
         return (
           <li key={appointment.id}>
             <button
@@ -155,6 +157,7 @@ function DayItems({
                   <ReceiptBadge appointment={appointment} />
                   {missingReceipt?.(appointment) && <MissingReceiptBadge />}
                   {clientsToVerify(clientsById, appointment).length > 0 && <VerifyBadge />}
+                  {insideBlock && <InsideBlockBadge reason={insideBlock.reason} />}
                 </span>
               </span>
             </button>
