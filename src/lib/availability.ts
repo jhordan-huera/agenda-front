@@ -1,4 +1,4 @@
-import { BLOCKING_STATUSES } from "@/lib/constants/appointment-status";
+import { BLOCKING_STATUSES, OPEN_STATUSES } from "@/lib/constants/appointment-status";
 import {
   addDaysISO,
   daysBetween,
@@ -256,4 +256,26 @@ export function findOverlappingBlock<T extends BlockedRange>(
     const [range] = getBlockedRanges([block], window.date);
     return range !== undefined && rangesOverlap(start, end, range.start, range.end);
   });
+}
+
+/**
+ * El bloqueo que cubre una cita pendiente o confirmada: uno de todo el negocio o de su agenda. Las demás
+ * (atendidas, canceladas, no asistió) ya no esperan a nadie y no se marcan.
+ */
+export function findAppointmentBlock<T extends BlockedRange>(
+  blockedTimes: T[],
+  appointment: Pick<Appointment, "status" | "professionalId" | "date" | "startTime" | "endTime">,
+): T | undefined {
+  if (!OPEN_STATUSES.has(appointment.status)) return undefined;
+  return findOverlappingBlock(
+    blockedTimes.filter((block) => block.professionalId === null || block.professionalId === appointment.professionalId),
+    appointment,
+  );
+}
+
+/** Las citas pendientes o confirmadas que quedarían dentro de un bloqueo nuevo, por fecha y hora. */
+export function findAppointmentsInsideBlock<T extends Appointment>(block: BlockedRange, appointments: T[]): T[] {
+  return appointments
+    .filter((appointment) => findAppointmentBlock([block], appointment) !== undefined)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
 }

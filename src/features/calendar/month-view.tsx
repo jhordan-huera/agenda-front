@@ -1,3 +1,5 @@
+import { CalendarOff } from "lucide-react";
+import { findAppointmentBlock } from "@/lib/availability";
 import { WEEK_DAYS } from "@/lib/constants/business";
 import { APPOINTMENT_STATUS_CONFIG } from "@/lib/constants/appointment-status";
 import { formatDate } from "@/lib/format";
@@ -12,7 +14,10 @@ interface MonthViewProps {
   month: string;
   today: ISODate;
   appointments: Appointment[];
+  /** Los que se ven en el día (con todas las agendas, sólo los de todo el negocio). */
   blockedTimes: BlockedTime[];
+  /** Para marcar las citas que quedaron dentro de uno: también los de cada agenda. Sin él, `blockedTimes`. */
+  appointmentBlockedTimes?: BlockedTime[];
   clientsById: Map<string, Client>;
   onDayClick: (date: ISODate) => void;
   onAppointmentClick: (appointment: Appointment) => void;
@@ -24,6 +29,7 @@ export function MonthView({
   today,
   appointments,
   blockedTimes,
+  appointmentBlockedTimes = blockedTimes,
   clientsById,
   onDayClick,
   onAppointmentClick,
@@ -74,24 +80,35 @@ export function MonthView({
               {blocked && <span className="hidden text-[10px] font-medium text-muted-foreground sm:block">Bloqueado</span>}
 
               <div className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-                {dayAppointments.slice(0, MAX_VISIBLE).map((appointment) => (
-                  <button
-                    key={appointment.id}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAppointmentClick(appointment);
-                    }}
-                    className={cn(
-                      "flex min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-                      appointment.status === "cancelled" && "text-muted-foreground line-through",
-                    )}
-                  >
-                    <span className={cn("size-1.5 shrink-0 rounded-full", APPOINTMENT_STATUS_CONFIG[appointment.status].dot)} />
-                    <span className="text-muted-foreground tabular-nums">{appointment.startTime}</span>
-                    <span className="truncate">{getAppointmentClientNames(clientsById, appointment, { fallback: "Cliente", max: 1 })}</span>
-                  </button>
-                ))}
+                {dayAppointments.slice(0, MAX_VISIBLE).map((appointment) => {
+                  // Quedó dentro de un bloqueo (suyo o de todo el negocio): hay que moverla o cancelarla.
+                  const insideBlock = findAppointmentBlock(appointmentBlockedTimes, appointment);
+                  return (
+                    <button
+                      key={appointment.id}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAppointmentClick(appointment);
+                      }}
+                      title={insideBlock ? `Dentro del bloqueo «${insideBlock.reason}»` : undefined}
+                      className={cn(
+                        "flex min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+                        appointment.status === "cancelled" && "text-muted-foreground line-through",
+                      )}
+                    >
+                      <span className={cn("size-1.5 shrink-0 rounded-full", APPOINTMENT_STATUS_CONFIG[appointment.status].dot)} />
+                      <span className="text-muted-foreground tabular-nums">{appointment.startTime}</span>
+                      {insideBlock && (
+                        <>
+                          <CalendarOff className="size-3 shrink-0" aria-hidden />
+                          <span className="sr-only">Dentro del bloqueo «{insideBlock.reason}»:</span>
+                        </>
+                      )}
+                      <span className="truncate">{getAppointmentClientNames(clientsById, appointment, { fallback: "Cliente", max: 1 })}</span>
+                    </button>
+                  );
+                })}
                 {hidden > 0 && <span className="px-1 text-[11px] font-medium text-primary">+{hidden} más</span>}
               </div>
 

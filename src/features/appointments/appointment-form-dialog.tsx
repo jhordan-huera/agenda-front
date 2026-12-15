@@ -733,7 +733,16 @@ function AppointmentForm({
           Cancelar
         </Button>
         <SubmitButton loading={saving || previewSeries.isPending} disabled={Boolean(conflict)}>
-          {appointment ? "Guardar cambios" : repeating ? "Revisar fechas" : "Crear cita"}
+          {/* Encima de un bloqueo se puede hacer una excepción, pero a sabiendas (2026-12-15). */}
+          {appointment
+            ? block
+              ? "Guardar igualmente"
+              : "Guardar cambios"
+            : repeating
+              ? "Revisar fechas"
+              : block
+                ? "Crear igualmente"
+                : "Crear cita"}
         </SubmitButton>
       </DialogFooter>
     </form>
