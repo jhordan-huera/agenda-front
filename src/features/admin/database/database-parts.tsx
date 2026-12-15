@@ -1,11 +1,11 @@
-import { CircleAlert, CircleCheck, CircleX, Lightbulb, Unplug, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, Lightbulb, Unplug, type AppIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { LEVEL_LABELS, type Level } from "./database-format";
 
 /** Piezas comunes de la pantalla «Base de datos» (spec 024). */
 
-const LEVEL_STYLES: Record<Level, { icon: LucideIcon; className: string }> = {
+const LEVEL_STYLES: Record<Level, { icon: AppIcon; className: string }> = {
   ok: { icon: CircleCheck, className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" },
   warn: { icon: CircleAlert, className: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" },
   bad: { icon: CircleX, className: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300" },

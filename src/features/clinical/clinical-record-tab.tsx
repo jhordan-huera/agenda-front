@@ -1,4 +1,4 @@
-import { FilePlus2, Printer, ShieldCheck, Stethoscope } from "lucide-react";
+import { FilePlus2, Printer, ShieldCheck, Stethoscope } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";

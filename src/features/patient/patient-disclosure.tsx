@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/icons";
 import type { ReactNode } from "react";
 
 /** Un desplegable de la tarjeta («Tus visitas», «Premios anteriores»): cerrado al empezar, con el teclado también. */

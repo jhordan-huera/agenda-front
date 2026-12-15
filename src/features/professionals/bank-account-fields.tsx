@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Landmark, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Landmark, Plus, Trash2 } from "@/components/icons";
 import { useId, useState } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";

@@ -1,4 +1,4 @@
-import { LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, List } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import type { AdminView } from "./use-view-preference";
 

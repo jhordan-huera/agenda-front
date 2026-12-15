@@ -1,4 +1,4 @@
-import { Copy, Download, QrCode } from "lucide-react";
+import { Copy, Download, QrCode } from "@/components/icons";
 import { useContext, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { renderSVG } from "uqr";

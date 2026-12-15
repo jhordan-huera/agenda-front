@@ -1,4 +1,4 @@
-import { Building, Search, UserRound, UsersRound, UserX2, X } from "lucide-react";
+import { Building, Search, UserRound, UsersRound, UserX2, X } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

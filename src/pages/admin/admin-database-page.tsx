@@ -1,4 +1,4 @@
-import { ArrowLeft, RotateCw, ShieldAlert } from "lucide-react";
+import { ArrowLeft, RotateCw, ShieldAlert } from "@/components/icons";
 import { Link } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";

@@ -1,4 +1,4 @@
-import { LifeBuoy, LogOut } from "lucide-react";
+import { LifeBuoy, LogOut } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";

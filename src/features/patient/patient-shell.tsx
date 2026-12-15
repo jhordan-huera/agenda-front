@@ -1,4 +1,4 @@
-import { Settings } from "lucide-react";
+import { Settings } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/shared/logo";
 import { MadeWithAgenda360 } from "@/components/shared/made-with";
@@ -70,7 +70,7 @@ function BusinessMark({ business, stampIcon }: { business: Pick<PatientCard["bus
         />
       ) : (
         <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <StampIcon icon={stampIcon} className="size-5" strokeWidth={1.8} />
+          <StampIcon icon={stampIcon} className="size-5" />
         </span>
       )}
       <span className="truncate text-sm font-semibold">{business.name}</span>

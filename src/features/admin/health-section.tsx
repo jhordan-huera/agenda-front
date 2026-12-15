@@ -10,8 +10,8 @@ import {
   Mail,
   ShieldAlert,
   Timer,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
@@ -39,7 +39,7 @@ const QUOTA_WARN_SHARE = 0.8;
 const DATABASE_WARN_SHARE = 0.7;
 const DATABASE_BAD_SHARE = 0.9;
 
-const STATUS: Record<Status, { icon: LucideIcon; label: string; className: string }> = {
+const STATUS: Record<Status, { icon: AppIcon; label: string; className: string }> = {
   ok: { icon: CircleCheck, label: "Bien", className: "text-emerald-600 dark:text-emerald-400" },
   warn: { icon: CircleAlert, label: "Revisar", className: "text-amber-600 dark:text-amber-400" },
   bad: { icon: CircleX, label: "Problema", className: "text-rose-600 dark:text-rose-400" },
@@ -48,7 +48,7 @@ const STATUS: Record<Status, { icon: LucideIcon; label: string; className: strin
 
 interface Tile {
   key: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   title: string;
   status: Status;
   main: ReactNode;

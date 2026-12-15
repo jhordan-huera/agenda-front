@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, MessageCircle, Unplug, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, MessageCircle, Unplug, type AppIcon } from "@/components/icons";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { ErrorState } from "@/components/shared/error-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,7 @@ import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { WhatsAppState, WhatsAppStatus } from "@/types";
 
-const STATES: Record<WhatsAppState, { label: string; icon: LucideIcon; className: string; hint?: string }> = {
+const STATES: Record<WhatsAppState, { label: string; icon: AppIcon; className: string; hint?: string }> = {
   connected: { label: "Conectado", icon: CircleCheck, className: "text-primary" },
   disconnected: {
     label: "Desconectado",

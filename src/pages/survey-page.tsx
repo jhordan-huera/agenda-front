@@ -1,4 +1,4 @@
-import { CircleCheck, LinkIcon, Star } from "lucide-react";
+import { CircleCheck, LinkIcon, Star } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";

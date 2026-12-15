@@ -1,4 +1,4 @@
-import { Video } from "lucide-react";
+import { Video } from "@/components/icons";
 import { useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";

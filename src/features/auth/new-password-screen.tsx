@@ -1,4 +1,4 @@
-import { CircleAlert, KeyRound, LogOut } from "lucide-react";
+import { CircleAlert, KeyRound, LogOut } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useSignOut } from "@/components/layout/use-sign-out";

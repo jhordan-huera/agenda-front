@@ -1,4 +1,4 @@
-import { BellRing, Loader2 } from "lucide-react";
+import { BellRing, Loader2 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

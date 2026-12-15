@@ -1,4 +1,4 @@
-import { CalendarClock, CircleCheck } from "lucide-react";
+import { CalendarClock, CircleCheck } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";

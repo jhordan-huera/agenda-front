@@ -1,4 +1,4 @@
-import { History } from "lucide-react";
+import { History } from "@/components/icons";
 import { AuditEntry } from "@/features/activity/audit-entry";
 import type { AdminAuditLog, AuditLog } from "@/types";
 

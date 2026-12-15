@@ -1,4 +1,4 @@
-import { CalendarX2, SearchX } from "lucide-react";
+import { CalendarX2, SearchX } from "@/components/icons";
 import { Link, useParams, useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";

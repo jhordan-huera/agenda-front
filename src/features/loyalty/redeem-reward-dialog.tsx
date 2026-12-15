@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { SubmitButton } from "@/components/shared/submit-button";

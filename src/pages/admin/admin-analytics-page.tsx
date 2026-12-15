@@ -1,4 +1,4 @@
-import { CalendarRange, ChartNoAxesCombined, HeartPulse, Shapes, Sparkles, Table2 } from "lucide-react";
+import { CalendarRange, ChartNoAxesCombined, HeartPulse, Shapes, Sparkles, Table2 } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";

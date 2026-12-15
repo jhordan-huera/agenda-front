@@ -1,4 +1,4 @@
-import { FileImage, FileText, Lock, Paperclip, Upload } from "lucide-react";
+import { FileImage, FileText, Lock, Paperclip, Upload } from "@/components/icons";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { SubmitButton } from "@/components/shared/submit-button";

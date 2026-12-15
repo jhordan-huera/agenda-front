@@ -1,4 +1,4 @@
-import { BarChart3, Printer } from "lucide-react";
+import { BarChart3, Printer } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";

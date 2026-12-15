@@ -1,4 +1,4 @@
-import { Receipt, ReceiptText } from "lucide-react";
+import { Receipt, ReceiptText } from "@/components/icons";
 import { isPaymentConfirmed } from "@/lib/constants/payment";
 import { cn } from "@/lib/utils";
 import type { Appointment } from "@/types";

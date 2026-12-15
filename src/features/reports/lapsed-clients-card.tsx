@@ -1,4 +1,4 @@
-import { UserRoundX } from "lucide-react";
+import { UserRoundX } from "@/components/icons";
 import { useState } from "react";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";

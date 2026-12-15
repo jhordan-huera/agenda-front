@@ -1,4 +1,4 @@
-import { LockKeyhole } from "lucide-react";
+import { LockKeyhole } from "@/components/icons";
 import { Link } from "react-router";
 import { PageTitle } from "@/components/shared/page-title";
 import { SupportContact } from "@/components/shared/support-contact";

@@ -1,4 +1,4 @@
-import { CalendarPlus, ExternalLink, RefreshCw } from "lucide-react";
+import { CalendarPlus, ExternalLink, RefreshCw } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

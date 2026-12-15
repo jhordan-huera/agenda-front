@@ -1,4 +1,4 @@
-import { CalendarPlus, LinkIcon } from "lucide-react";
+import { CalendarPlus, LinkIcon } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";

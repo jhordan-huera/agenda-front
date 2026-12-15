@@ -1,4 +1,4 @@
-import { Navigation } from "lucide-react";
+import { Navigation } from "@/components/icons";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

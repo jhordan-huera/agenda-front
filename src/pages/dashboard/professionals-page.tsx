@@ -1,4 +1,4 @@
-import { CalendarClock, Contact, Landmark, Mail, MoreHorizontal, Pencil, Plus, Power, Trash2, UserRound } from "lucide-react";
+import { CalendarClock, Contact, Landmark, Mail, MoreHorizontal, Pencil, Plus, Power, Trash2, UserRound } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

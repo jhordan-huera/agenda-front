@@ -1,4 +1,4 @@
-import { Building2, LayoutDashboard, Palette, Plus, UsersRound } from "lucide-react";
+import { Building2, LayoutDashboard, Palette, Plus, UsersRound } from "@/components/icons";
 import { toast } from "sonner";
 import { useSession } from "@/features/auth/use-session";
 import { BrandColorsPicker } from "@/features/branding/brand-colors-picker";

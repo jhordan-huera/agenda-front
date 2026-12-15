@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CLINICAL_SUPPORT_BLOCKED_MESSAGE } from "@/lib/constants/business";
 

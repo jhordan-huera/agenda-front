@@ -1,4 +1,4 @@
-import { FileStack, Settings2 } from "lucide-react";
+import { FileStack, Settings2 } from "@/components/icons";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

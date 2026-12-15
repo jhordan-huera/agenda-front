@@ -1,4 +1,4 @@
-import { Ban, Check, FileText, HandCoins, WalletCards, X } from "lucide-react";
+import { Ban, Check, FileText, HandCoins, WalletCards, X } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";

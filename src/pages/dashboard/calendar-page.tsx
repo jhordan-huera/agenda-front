@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarClock, CalendarOff, ChevronLeft, ChevronRight, ClipboardCheck, Hourglass, Loader2, Plus, ReceiptText } from "lucide-react";
+import { CalendarCheck, CalendarClock, CalendarOff, ChevronLeft, ChevronRight, ClipboardCheck, Hourglass, Loader2, Plus, ReceiptText } from "@/components/icons";
 import { useState, type ComponentProps } from "react";
 import { useSearchParams } from "react-router";
 import { ErrorState } from "@/components/shared/error-state";

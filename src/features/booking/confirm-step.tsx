@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, MapPin, Pencil, ShieldCheck, User, Users, Video } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Pencil, ShieldCheck, User, Users, Video } from "@/components/icons";
 import type { ReactNode, RefCallback } from "react";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";

@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { ErrorState } from "@/components/shared/error-state";

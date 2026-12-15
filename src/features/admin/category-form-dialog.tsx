@@ -1,4 +1,4 @@
-import { Tags } from "lucide-react";
+import { Tags } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";

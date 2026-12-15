@@ -1,4 +1,4 @@
-import { Home, Video } from "lucide-react";
+import { Home, Video } from "@/components/icons";
 import { getListPrice } from "@/features/appointments/appointment-utils";
 import { capitalize, formatCurrency, formatDuration, formatLongDate, formatPrice, formatTimeRange, isPriceVisible } from "@/lib/format";
 import { addMinutesToTime } from "@/lib/time";

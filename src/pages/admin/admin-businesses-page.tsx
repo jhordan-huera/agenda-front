@@ -1,4 +1,4 @@
-import { Building2, CirclePause, Gauge, Plus, Search, Sparkles, Store, X } from "lucide-react";
+import { Building2, CirclePause, Gauge, Plus, Search, Sparkles, Store, X } from "@/components/icons";
 import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";

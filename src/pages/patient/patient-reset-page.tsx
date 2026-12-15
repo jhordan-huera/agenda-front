@@ -1,4 +1,4 @@
-import { CircleAlert, LinkIcon } from "lucide-react";
+import { CircleAlert, LinkIcon } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";

@@ -1,4 +1,4 @@
-import { BellOff, BellRing, CalendarX2, Loader2, Send, Smartphone, type LucideIcon } from "lucide-react";
+import { BellOff, BellRing, CalendarX2, Loader2, Send, Smartphone, type AppIcon } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
@@ -47,7 +47,7 @@ const UNBLOCK_STEPS: Record<BrowserFamily, string> = {
  * Profesional (`agenda`, spec 017) sólo tiene los resúmenes de su agenda (el de las 8 y, desde la spec
  * 021, el de la mañana); sin agenda asignada, la tarjeta lo explica y no pregunta nada a la API.
  */
-export function PushSettingsCard({ audience, icon }: { audience: PushAudience; icon?: LucideIcon }) {
+export function PushSettingsCard({ audience, icon }: { audience: PushAudience; icon?: AppIcon }) {
   const { session } = useSession();
   const noAgenda = audience === "agenda" && !session?.professionalId;
   const push = usePushDevice(!noAgenda);
@@ -189,7 +189,7 @@ export function PushSettingsCard({ audience, icon }: { audience: PushAudience; i
 }
 
 /** El rol Profesional sin una agenda activa: los avisos son el resumen de su agenda, así que no hay nada que activar. */
-function NoAgendaCard({ icon }: { icon?: LucideIcon }) {
+function NoAgendaCard({ icon }: { icon?: AppIcon }) {
   const { here } = deviceLabel();
   return (
     <Card>
@@ -210,7 +210,7 @@ function NoAgendaCard({ icon }: { icon?: LucideIcon }) {
   );
 }
 
-function Notice({ children, icon: Icon }: { children: React.ReactNode; icon?: LucideIcon }) {
+function Notice({ children, icon: Icon }: { children: React.ReactNode; icon?: AppIcon }) {
   return (
     <p className="flex items-start gap-2 text-sm text-muted-foreground">
       {Icon && <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />}

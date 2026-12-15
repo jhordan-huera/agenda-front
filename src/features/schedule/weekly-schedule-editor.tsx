@@ -1,4 +1,4 @@
-import { Copy, Plus, X } from "lucide-react";
+import { Copy, Plus, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";

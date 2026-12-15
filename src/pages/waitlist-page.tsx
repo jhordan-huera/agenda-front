@@ -1,4 +1,4 @@
-import { CalendarSearch, LinkIcon, LogOut } from "lucide-react";
+import { CalendarSearch, LinkIcon, LogOut } from "@/components/icons";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

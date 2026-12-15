@@ -1,4 +1,4 @@
-import { FileSpreadsheet, LayoutGrid, List, Search, UserPlus, Users, X } from "lucide-react";
+import { FileSpreadsheet, LayoutGrid, List, Search, UserPlus, Users, X } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";

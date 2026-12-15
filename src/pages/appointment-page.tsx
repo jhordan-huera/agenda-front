@@ -1,4 +1,4 @@
-import { LinkIcon, Wallet } from "lucide-react";
+import { LinkIcon, Wallet } from "@/components/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";

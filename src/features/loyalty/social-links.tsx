@@ -1,40 +1,13 @@
-import type { SVGProps } from "react";
+import { Facebook, Instagram, Tiktok } from "@/components/icons";
 import { socialLinksOf } from "@/lib/constants/loyalty";
 import { cn } from "@/lib/utils";
 import type { SocialLinks as SocialLinksValue } from "@/types";
 
-/* Los íconos de las redes, en el trazo de los demás (lucide ya no trae los de las marcas). Siempre de un solo color. */
-const iconProps = {
-  width: 20,
-  height: 20,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-} satisfies SVGProps<SVGSVGElement>;
-
+/* Las redes de Iconoir, en el trazo de los demás íconos. Siempre de un solo color. */
 const NETWORK_ICONS = {
-  facebook: (
-    <svg {...iconProps}>
-      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-    </svg>
-  ),
-  instagram: (
-    <svg {...iconProps}>
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-    </svg>
-  ),
-  tiktok: (
-    <svg {...iconProps}>
-      <path d="M16 3a4.5 4.5 0 0 0 4.5 4.5" />
-      <path d="M16 3v11.5a4.5 4.5 0 1 1-4.5-4.5" />
-    </svg>
-  ),
+  facebook: <Facebook className="size-5" aria-hidden />,
+  instagram: <Instagram className="size-5" aria-hidden />,
+  tiktok: <Tiktok className="size-5" aria-hidden />,
 } as const;
 
 /**

@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock } from "@/components/icons";
 import { isNearLimit } from "@/features/billing/plan-usage";
 import { PlanLimitContact } from "@/features/support/plan-limit-contact";
 import { usePlanUsage } from "@/hooks/queries/use-account";
