@@ -1,4 +1,4 @@
-import { CircleAlert, Landmark, LogOut, WalletCards } from "lucide-react";
+import { CircleAlert, Landmark, LogOut, WalletCards } from "@/components/icons";
 import { useSignOut } from "@/components/layout/use-sign-out";
 import { Logo } from "@/components/shared/logo";
 import { PageTitle } from "@/components/shared/page-title";

@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Lock } from "@/components/icons";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/shared/error-state";

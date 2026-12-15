@@ -1,4 +1,4 @@
-import { Check, Landmark, Mail, Navigation, Video } from "lucide-react";
+import { Check, Landmark, Mail, Navigation, Video } from "@/components/icons";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";
 import { capitalize, formatLongDate, formatPrice, joinNames } from "@/lib/format";

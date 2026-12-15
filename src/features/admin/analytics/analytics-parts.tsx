@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import type { AnalyticsRateKey, BusinessAnalytics, CategoryAnalytics, HealthGroup } from "@/types";
 import { formatRate, HEALTH_LABELS, HEALTH_TONES, typicalRate, versusTone } from "./analytics-format";

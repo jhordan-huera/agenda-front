@@ -1,4 +1,4 @@
-import { Clock, Users } from "lucide-react";
+import { Clock, Users } from "@/components/icons";
 import { MODE_ICONS } from "@/features/services/mode-icons";
 import { describeServiceModes } from "@/lib/constants/business";
 import { formatCurrency, formatDuration, formatPrice, isPriceVisible } from "@/lib/format";

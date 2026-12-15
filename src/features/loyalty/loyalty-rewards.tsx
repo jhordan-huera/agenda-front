@@ -1,4 +1,4 @@
-import { Search, Ticket, X } from "lucide-react";
+import { Search, Ticket, X } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { ErrorState } from "@/components/shared/error-state";

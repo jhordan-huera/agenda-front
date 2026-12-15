@@ -1,4 +1,4 @@
-import { Clock, Pencil, Stethoscope, Trash2 } from "lucide-react";
+import { Clock, Pencil, Stethoscope, Trash2 } from "@/components/icons";
 import { createElement } from "react";
 import { Button } from "@/components/ui/button";
 import { getCategoryIcon } from "@/features/categories/category-icons";

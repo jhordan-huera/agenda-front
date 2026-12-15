@@ -1,4 +1,4 @@
-import { ImageUp, Loader2, Trash2 } from "lucide-react";
+import { ImageUp, Loader2, Trash2 } from "@/components/icons";
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";

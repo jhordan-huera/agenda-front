@@ -1,4 +1,4 @@
-import { Check, Copy, Minus } from "lucide-react";
+import { Check, Copy, Minus } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

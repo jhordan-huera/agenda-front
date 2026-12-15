@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { AppIcon } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";
@@ -16,7 +16,7 @@ const EMPTY: ChangePasswordInput = { currentPassword: "", newPassword: "", confi
  * Cambio de la propia contraseña, con la actual: cualquier cuenta del equipo (Configuración → Perfil) y el super admin
  * (/admin → Configuración), spec 054. Cierra las demás sesiones abiertas de la cuenta.
  */
-export function ChangePasswordForm({ icon }: { icon?: LucideIcon } = {}) {
+export function ChangePasswordForm({ icon }: { icon?: AppIcon } = {}) {
   const { values, setField, errors, setErrors, dirty, reset } = useSettingsForm(EMPTY);
   const [saving, setSaving] = useState(false);
 

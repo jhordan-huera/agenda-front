@@ -1,4 +1,4 @@
-import { AlertTriangle, CameraOff, Check, CircleCheck, ExternalLink, Loader2, RotateCw, ScanQrCode, UserRoundCheck, UserRoundPlus } from "lucide-react";
+import { AlertTriangle, CameraOff, Check, CircleCheck, ExternalLink, Loader2, RotateCw, ScanQrCode, UserRoundCheck, UserRoundPlus } from "@/components/icons";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

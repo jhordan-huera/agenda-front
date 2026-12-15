@@ -1,4 +1,4 @@
-import { ArrowRight, Banknote, CalendarCheck, CalendarClock, HeartPulse, type LucideIcon } from "lucide-react";
+import { ArrowRight, Banknote, CalendarCheck, CalendarClock, HeartPulse, type AppIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { formatCurrency, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ function summarize(rows: BusinessAnalytics[]): CompareTotals {
 
 interface SummaryCardProps {
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   tone?: Tone;
   value: ReactNode;
   detail: ReactNode;

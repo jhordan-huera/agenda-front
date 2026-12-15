@@ -1,4 +1,4 @@
-import { Building2, X } from "lucide-react";
+import { Building2, X } from "@/components/icons";
 import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/shared/form-field";

@@ -15,14 +15,14 @@ import {
   UserCog,
   Users,
   WalletCards,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 import type { Permission } from "@/lib/permissions";
 
 export interface NavItem {
   to: string;
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** Sólo activo en coincidencia exacta (para /dashboard). */
   end?: boolean;
   /** Permiso necesario para ver la sección. */

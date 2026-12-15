@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CircleAlert, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, LockKeyhole, Mail, ShieldCheck } from "@/components/icons";
 import { Link } from "react-router";
 import { useNavigate, useSearchParams } from "react-router";
 import { useEffect, useState, type FormEvent } from "react";

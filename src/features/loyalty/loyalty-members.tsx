@@ -1,4 +1,4 @@
-import { Search, Smartphone, Users } from "lucide-react";
+import { Search, Smartphone, Users } from "@/components/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";

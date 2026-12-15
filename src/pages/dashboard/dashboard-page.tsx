@@ -1,4 +1,4 @@
-import { CalendarOff, CalendarPlus, UserPlus } from "lucide-react";
+import { CalendarOff, CalendarPlus, UserPlus } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

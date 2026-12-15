@@ -1,4 +1,4 @@
-import { Database, FolderOpen } from "lucide-react";
+import { Database, FolderOpen } from "@/components/icons";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { plural } from "@/lib/format";
 import type { DatabaseStats } from "@/types";

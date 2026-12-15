@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { AppIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ const TONES: Record<StatTone, string> = {
 export interface StatItem {
   label: string;
   value: ReactNode;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** Una línea debajo de la cifra (p. ej. «de 20 en su plan»). */
   hint?: ReactNode;
   /** Color del ícono: el de la marca o uno de estado (siempre acompañado del texto). */

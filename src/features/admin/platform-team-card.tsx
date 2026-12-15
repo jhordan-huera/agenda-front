@@ -1,4 +1,4 @@
-import { Crown, KeyRound, Power, ShieldAlert, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
+import { Crown, KeyRound, Power, ShieldAlert, ShieldCheck, UserPlus, UsersRound } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

@@ -1,4 +1,4 @@
-import { QrCode } from "lucide-react";
+import { QrCode } from "@/components/icons";
 import { Link, Navigate, useParams } from "react-router";
 import { FullPageLoader } from "@/components/shared/full-page-loader";
 import { PageTitle } from "@/components/shared/page-title";

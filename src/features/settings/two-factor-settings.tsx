@@ -1,4 +1,4 @@
-import { Check, Copy, Download, KeyRound, ShieldCheck, ShieldOff, type LucideIcon } from "lucide-react";
+import { Check, Copy, Download, KeyRound, ShieldCheck, ShieldOff, type AppIcon } from "@/components/icons";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { renderSVG } from "uqr";
@@ -34,7 +34,7 @@ const FEW_RECOVERY_CODES = 3;
  * de 6 dígitos de una app de autenticación del celular. Con datos reales es obligatoria.
  * `onEnabled`: al terminar de activarla (después de guardar los códigos de recuperación).
  */
-export function TwoFactorSettings({ onEnabled, icon }: { onEnabled?: () => void; icon?: LucideIcon } = {}) {
+export function TwoFactorSettings({ onEnabled, icon }: { onEnabled?: () => void; icon?: AppIcon } = {}) {
   const status = useTwoFactorStatus();
   const [dialog, setDialog] = useState<"enable" | "disable" | "codes" | null>(null);
   const close = () => setDialog(null);

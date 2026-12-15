@@ -1,4 +1,4 @@
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { plural } from "@/lib/format";
 

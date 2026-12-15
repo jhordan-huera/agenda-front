@@ -1,4 +1,4 @@
-import { Landmark } from "lucide-react";
+import { Landmark } from "@/components/icons";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/shared/error-state";
 import { BankAccountsFields } from "@/features/professionals/bank-account-fields";

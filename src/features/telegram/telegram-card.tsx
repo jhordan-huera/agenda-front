@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, Send, Unlink } from "lucide-react";
+import { ExternalLink, Loader2, Send, Unlink } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

@@ -1,4 +1,4 @@
-import { CalendarPlus, Hourglass, Mail, Phone, Trash2, UserPlus } from "lucide-react";
+import { CalendarPlus, Hourglass, Mail, Phone, Trash2, UserPlus } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

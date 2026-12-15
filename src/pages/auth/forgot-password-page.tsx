@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleAlert, Mail, MailCheck } from "lucide-react";
+import { ArrowLeft, CircleAlert, Mail, MailCheck } from "@/components/icons";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { FormField } from "@/components/shared/form-field";

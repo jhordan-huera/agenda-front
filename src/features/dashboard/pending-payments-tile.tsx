@@ -1,4 +1,4 @@
-import { ChevronRight, Wallet } from "lucide-react";
+import { ChevronRight, Wallet } from "@/components/icons";
 import { Link } from "react-router";
 import { usePendingPaymentsSummary } from "@/hooks/queries/use-appointments";
 import { formatCurrency } from "@/lib/format";

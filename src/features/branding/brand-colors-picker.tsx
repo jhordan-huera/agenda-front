@@ -1,4 +1,4 @@
-import { Check, Info } from "lucide-react";
+import { Check, Info } from "@/components/icons";
 import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

@@ -1,4 +1,4 @@
-import { ChevronRight, DoorOpen, Home, Video } from "lucide-react";
+import { ChevronRight, DoorOpen, Home, Video } from "@/components/icons";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { ClientConfirmedBadge } from "@/features/appointments/client-confirmed-badge";

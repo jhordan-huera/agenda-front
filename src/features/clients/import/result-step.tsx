@@ -1,4 +1,4 @@
-import { CircleCheck, FileSpreadsheet, UserPen, Users } from "lucide-react";
+import { CircleCheck, FileSpreadsheet, UserPen, Users } from "@/components/icons";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import type { ClientImportResult } from "@/types";

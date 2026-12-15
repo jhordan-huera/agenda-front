@@ -1,4 +1,4 @@
-import { UserPen } from "lucide-react";
+import { UserPen } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**

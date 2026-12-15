@@ -1,4 +1,4 @@
-import { CircleCheck, Receipt } from "lucide-react";
+import { CircleCheck, Receipt } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

@@ -1,4 +1,4 @@
-import { Building2, ExternalLink, Plus, Trash2, UserRoundPlus } from "lucide-react";
+import { Building2, ExternalLink, Plus, Trash2, UserRoundPlus } from "@/components/icons";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";

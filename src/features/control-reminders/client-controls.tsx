@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock } from "@/components/icons";
 import { useControlReminders } from "@/hooks/queries/use-control-reminders";
 import { getZonedNow } from "@/lib/time";
 import type { Business } from "@/types";

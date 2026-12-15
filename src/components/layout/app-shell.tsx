@@ -1,4 +1,4 @@
-import { Menu } from "lucide-react";
+import { Menu } from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { Outlet } from "react-router";
 import { Logo } from "@/components/shared/logo";

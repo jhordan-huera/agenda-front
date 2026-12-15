@@ -1,4 +1,4 @@
-import { ConciergeBell, Plus, Search, X } from "lucide-react";
+import { ConciergeBell, Plus, Search, X } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";

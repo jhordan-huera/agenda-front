@@ -1,4 +1,4 @@
-import { CircleCheck, Copy, FileText, Landmark, Undo2 } from "lucide-react";
+import { CircleCheck, Copy, FileText, Landmark, Undo2 } from "@/components/icons";
 import { toast } from "sonner";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";

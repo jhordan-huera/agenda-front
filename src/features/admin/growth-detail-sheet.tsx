@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ErrorState } from "@/components/shared/error-state";

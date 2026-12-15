@@ -1,4 +1,4 @@
-import { CircleCheck, LinkIcon } from "lucide-react";
+import { CircleCheck, LinkIcon } from "@/components/icons";
 import { useParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
