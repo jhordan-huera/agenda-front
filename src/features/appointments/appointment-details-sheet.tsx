@@ -49,7 +49,9 @@ import {
   useUpdateAppointmentStatus,
 } from "@/hooks/queries/use-appointments";
 import { useLookups } from "@/hooks/queries/use-lookups";
+import { useBlockedTimes } from "@/hooks/queries/use-schedule";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { findAppointmentBlock } from "@/lib/availability";
 import { seriesFrequencyText } from "@/lib/appointment-series";
 import {
   APPOINTMENT_STATUSES,
@@ -87,6 +89,7 @@ import {
 } from "./appointment-utils";
 import { CancelAppointmentDialog } from "./cancel-appointment-dialog";
 import { CancelDetails } from "./cancel-details";
+import { InsideBlockBadge } from "./inside-block-badge";
 import { ClaimReview } from "./claim-review";
 
 interface AppointmentDetailsSheetProps {
@@ -180,6 +183,9 @@ function AppointmentDetails({
   const clientName = getAppointmentClientNames(clientsById, appointment);
   // Reserva «Por verificar» (spec 009): algún paciente escribió la cédula de otra ficha con otros datos.
   const toVerify = clientsToVerify(clientsById, appointment).length > 0;
+  // Quedó dentro de un bloqueo (suyo o de todo el negocio): hay que moverla o cancelarla.
+  const { data: blockedTimes = [] } = useBlockedTimes();
+  const insideBlock = findAppointmentBlock(blockedTimes, appointment);
   // «Confirmo que voy» desde el email (spec 010): con una persona, cuándo; con varias, el resumen arriba
   // y bajo cada una si ya confirmó.
   const confirmation = clientConfirmationSummary(appointment);
@@ -266,6 +272,7 @@ function AppointmentDetails({
             </span>
           )}
           {toVerify && <VerifyBadge />}
+          {insideBlock && <InsideBlockBadge reason={insideBlock.reason} />}
         </div>
       </SheetHeader>
 
