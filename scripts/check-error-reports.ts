@@ -3,7 +3,7 @@
  *
  * - errorPagePath y errorApiPath: la página y las rutas de la API sin identificadores, tokens, emails, números
  *   largos, parámetros ni el nombre del negocio de su página de reservas.
- * - anonymizePath: la limpieza de la analítica sigue igual.
+ * - anonymizePath: la limpieza de la analítica sigue igual; screenName: el nombre de la pantalla para Speed Insights.
  * - scrubMessage: el mensaje sin emails, teléfonos, cédulas ni tokens.
  * - shouldReport: no se avisan los errores de la API, la versión vieja, la falta de conexión, una petición
  *   cortada ni los de las extensiones del navegador.
@@ -33,7 +33,7 @@ registerHooks({
   },
 });
 
-const { anonymizePath } = await import("../src/lib/anonymize-url.ts");
+const { anonymizePath, screenName } = await import("../src/lib/anonymize-url.ts");
 const { errorApiPath, errorPagePath, scrubMessage, userTypeFor } = await import("../src/lib/error-report-rules.ts");
 const { isReportingEnabled, shouldReport } = await import("../src/lib/error-reports.ts");
 const { DataError } = await import("../src/lib/data/errors.ts");
@@ -85,6 +85,15 @@ same(anonymizePath(`/pago/${HEX}`), "/pago/[token]", "el token del pago");
 same(anonymizePath(`/mi-tarjeta/clave/${RESET}`), "/mi-tarjeta/clave/[token]", "el enlace de la contraseña del paciente");
 same(anonymizePath(`/q/${HEX}`), "/q/[token]", "el QR del paciente");
 same(anonymizePath(`/calendario/${RESET}`), "/calendario/[token]", "la agenda del profesional en el calendario");
+
+console.log("\nEl nombre de la pantalla para Speed Insights");
+const layout = { route: {} };
+same(screenName([layout, { route: { path: "/" } }]), "/", "la portada");
+same(screenName([layout, { route: { path: "/dashboard" } }, { route: {} }]), "/dashboard", "el inicio del panel (índice)");
+same(screenName([layout, { route: { path: "/dashboard" } }, { route: { path: "clients/:id" } }]), "/dashboard/clients/[id]", "una pantalla con su id");
+same(screenName([layout, { route: { path: "/book/:username" } }]), "/book/[username]", "la reserva, sin el negocio");
+same(screenName([layout, { route: { path: "*" } }]), "/*", "la página que no existe");
+same(screenName([layout]), undefined, "sin pantalla: undefined (null apagaría Speed Insights)");
 
 console.log("\nEl mensaje");
 const message = scrubMessage("No se pudo enviar a ana.perez@correo.com, tel. 0991234567 o +593 99 123 4567, cédula 1712345678");

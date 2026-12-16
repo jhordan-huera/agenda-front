@@ -56,7 +56,7 @@ void skipPanelWithoutSession().then(() => {
     <StrictMode>
       <AppProviders>
         <RouterProvider router={router} />
-        <PageAnalytics />
+        <PageAnalytics router={router} />
         {import.meta.env.DEV && <ProductionDbBanner />}
       </AppProviders>
     </StrictMode>,

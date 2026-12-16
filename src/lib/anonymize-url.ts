@@ -5,6 +5,7 @@
  *   formatos) se cambian por "[id]", los tokens de los enlaces privados por "[token]" y se quitan los
  *   parámetros. "/dashboard/clients/0b6e…?tab=historia" → "/dashboard/clients/[id]"; "/pago/9f3c…" →
  *   "/pago/[token]".
+ * - Speed Insights recibe además el nombre de la pantalla (screenName): la ruta del router, que no lleva datos.
  * - Los avisos de errores a Sentry (spec 044) limpian más: ver error-report-rules.ts.
  */
 
@@ -31,4 +32,18 @@ export function anonymizeUrl(value: string): string {
   url.search = "";
   url.hash = "";
   return url.toString();
+}
+
+/**
+ * El nombre de la pantalla para Speed Insights: la ruta del router con sus partes variables entre corchetes
+ * ("/dashboard/clients/[id]", "/book/[username]"). Así su pestaña «Routes» muestra la nota de cada pantalla en vez de
+ * «Unknown» (2026-12-15). Sin pantalla, undefined: null apagaría Speed Insights.
+ */
+export function screenName(matches: readonly { route: { path?: string } }[]): string | undefined {
+  let name = "";
+  for (const { route } of matches) {
+    if (!route.path) continue;
+    name = route.path.startsWith("/") ? route.path : `${name.replace(/\/$/, "")}/${route.path}`;
+  }
+  return name ? name.replace(/:(\w+)/g, "[$1]") : undefined;
 }
