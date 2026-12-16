@@ -5,9 +5,12 @@ import { getPlaceMapsUrl } from "@/lib/maps";
 import { getBusinessWhatsAppUrl } from "@/lib/whatsapp";
 import type { PublicBusiness, PublicProfessional } from "@/types";
 
-/** Los botones redondos de la franja (dirección y teléfono). */
+/**
+ * Los botones redondos de la franja (dirección y teléfono). El fondo oscurece el color del negocio, no lo aclara: el
+ * texto de la franja siempre es claro y así no baja de 4,5:1 (PageSpeed, 2026-12-15).
+ */
 const CHIP =
-  "inline-flex min-h-10 max-w-full items-center gap-2 rounded-full bg-hero-foreground/12 px-4 py-1.5 text-sm transition-colors outline-none hover:bg-hero-foreground/22 focus-visible:ring-3 focus-visible:ring-hero-foreground/60";
+  "inline-flex min-h-10 max-w-full items-center gap-2 rounded-full bg-black/15 px-4 py-1.5 text-sm transition-colors outline-none hover:bg-black/25 focus-visible:ring-3 focus-visible:ring-hero-foreground/60";
 
 /**
  * La cabecera de la página de reservas, «Cabecera de marca» (spec 055): una franja ancha del color del negocio
@@ -44,7 +47,7 @@ export function BookingHeader({ business, professionals }: { business: PublicBus
                 <UserAvatar name={professional.displayName} src={professional.avatarUrl} className="after:border-transparent" />
                 <span className="min-w-0">
                   {professional.displayName}
-                  {professional.title && <span className="font-normal text-hero-foreground/85">, {professional.title}</span>}
+                  {professional.title && <span className="font-normal">, {professional.title}</span>}
                 </span>
               </p>
             ) : (
@@ -69,7 +72,7 @@ export function BookingHeader({ business, professionals }: { business: PublicBus
               )
             )}
             {business.description && (
-              <p className="mt-3 max-w-2xl leading-relaxed text-hero-foreground/88">{business.description}</p>
+              <p className="mt-3 max-w-2xl leading-relaxed">{business.description}</p>
             )}
             {(business.address || business.phone) && (
               <p className="mt-5 flex flex-wrap gap-2">

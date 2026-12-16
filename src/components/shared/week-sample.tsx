@@ -135,7 +135,8 @@ export function WeekSample({ className }: { className?: string }) {
                 }
               >
                 <span className="block truncate font-semibold">{block.name}</span>
-                <span className="block truncate tabular-nums opacity-80">
+                {/* «Nueva» va sin opacidad: sobre el principal no llegaba a 4,5:1 (PageSpeed, 2026-12-15). */}
+                <span className={cn("block truncate tabular-nums", block.kind !== "new" && "opacity-80")}>
                   {block.kind === "new" ? "Nueva" : block.kind === "blocked" ? "" : time(block.start)}
                 </span>
               </span>

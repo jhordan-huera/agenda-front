@@ -47,6 +47,13 @@ function takeEarlyResponse(method: string, path: string, options: RequestOptions
   return Date.now() - early.at <= EARLY_MAX_AGE_MS ? early.response : null;
 }
 
+/** La respuesta adelantada de esta ruta sin tomarla: la app la sigue usando después (main.tsx mira la sesión). */
+export function peekEarlyResponse(path: string): Promise<Response> | null {
+  const early = typeof window === "undefined" ? undefined : window.__agendaEarly?.[path];
+  if (!early || API_URL !== "/api") return null;
+  return Date.now() - early.at <= EARLY_MAX_AGE_MS ? early.response : null;
+}
+
 /** Hace la petición y devuelve el JSON. Los errores llegan como DataError con mensaje para el usuario. */
 export async function apiRequest<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   let response: Response;
