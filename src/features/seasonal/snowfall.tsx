@@ -1,6 +1,6 @@
 import "./snowfall.css";
 import { useState, type CSSProperties } from "react";
-import { FLAKES_COMPUTER, FLAKES_PHONE, makeFlakes } from "./flakes";
+import { makeFlakes, SNOW_CALM, SNOW_FULL } from "./flakes";
 
 /**
  * El copo: el dibujo «ac_unit» de Material Symbols Rounded 400 (Google, licencia Apache 2.0). Es propio de la nieve y
@@ -14,12 +14,17 @@ const SNOWFLAKE = (
 
 /**
  * La nieve que cae sobre la página (la carga SeasonSnow sólo en temporada). Es un adorno: no recibe clics y los
- * lectores de pantalla no la leen.
+ * lectores de pantalla no la leen. Con `calm` (la reserva y el acceso) caen menos copos, más lentos y por detrás del
+ * contenido.
  */
-export default function Snowfall() {
-  const [flakes] = useState(() => makeFlakes(window.matchMedia("(min-width: 768px)").matches ? FLAKES_COMPUTER : FLAKES_PHONE));
+export default function Snowfall({ calm = false }: { calm?: boolean }) {
+  const [flakes] = useState(() => {
+    const profile = calm ? SNOW_CALM : SNOW_FULL;
+    const count = window.matchMedia("(min-width: 768px)").matches ? profile.computer : profile.phone;
+    return makeFlakes(count, profile.duration);
+  });
   return (
-    <div className="snowfall" aria-hidden>
+    <div className="snowfall" aria-hidden data-calm={calm || undefined}>
       {flakes.map((flake, index) => (
         <span
           key={index}

@@ -25,7 +25,8 @@ export function BookingHeader({ business, professionals }: { business: PublicBus
 
   return (
     <header className="bg-hero text-hero-foreground">
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-8 pb-28 sm:flex-row sm:items-end sm:justify-between sm:pt-12 sm:pb-36">
+      {/* relative z-10: los datos del negocio van delante de la nieve, que cae sobre el color de la franja. */}
+      <div className="relative z-10 mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-8 pb-28 sm:flex-row sm:items-end sm:justify-between sm:pt-12 sm:pb-36">
         {/* En el móvil el logo va encima del nombre: así el texto usa todo el ancho. */}
         <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:gap-6">
           {business.logoUrl && (
