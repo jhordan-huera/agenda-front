@@ -1,6 +1,7 @@
 /*
- * La nieve (snowfall.tsx). Sólo se mueve con transform, que no repinta la página ni la empuja. Va encima del
- * contenido (y de la barra de la portada, z-40), debajo de los diálogos (z-50), y no recibe clics.
+ * La nieve (snowfall.tsx). Sólo se mueve con transform, que no repinta la página ni la empuja. En la portada y las
+ * especialidades va encima del contenido (y de la barra de la portada, z-40), debajo de los diálogos (z-50), y no
+ * recibe clics.
  */
 .snowfall {
   position: fixed;
@@ -8,6 +9,15 @@
   z-index: 40;
   overflow: hidden;
   pointer-events: none;
+}
+
+/*
+ * En la reserva y el acceso (SeasonSnow calm) va por detrás del contenido: encima del fondo, de la franja de color de
+ * la reserva y del panel verde del acceso, y debajo de lo que lleva `relative z-10` (la tarjeta de la reserva, con su
+ * barra del celular, y la columna del formulario). Así nunca pasa sobre lo que se lee o se escribe.
+ */
+.snowfall[data-calm] {
+  z-index: 1;
 }
 
 .snowfall > span {
