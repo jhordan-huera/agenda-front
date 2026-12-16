@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "typecheck": "tsc -b",
+    "icons": "node scripts/icons.ts",
     "check:admin-activity": "node scripts/check-admin-activity.ts",
     "check:admin-calendar": "node scripts/check-admin-calendar.ts",
     "check:board": "node scripts/check-board.ts",
@@ -27,7 +28,8 @@
     "check:booking-page": "node scripts/check-booking-page.ts",
     "check:analytics-months": "node scripts/check-analytics-months.ts",
     "check:cancel-reasons": "node scripts/check-cancel-reasons.ts",
-    "check:icons": "node scripts/check-icons.ts"
+    "check:icons": "node scripts/check-icons.ts",
+    "check:snow": "node scripts/check-snow.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
@@ -42,7 +44,6 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "fflate": "0.8.3",
-    "iconoir-react": "^7.12.2",
     "maplibre-gl": "^6.20.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
@@ -66,6 +67,7 @@
     }
   },
   "devDependencies": {
+    "@iconify-json/material-symbols": "^1.2.103",
     "@sentry/vite-plugin": "^11.23.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.4",

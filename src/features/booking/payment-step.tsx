@@ -74,7 +74,7 @@ export function PaymentStep({ confirmation, payment, business, clientName, onFin
       {sent ? (
         <div role="status" className="flex items-center gap-3 rounded-2xl bg-accent p-4 text-ink">
           <span aria-hidden className="booking-pop grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-            <Check className="size-5" strokeWidth={3} />
+            <Check className="size-5" bold />
           </span>
           <p className="min-w-0 text-sm">
             <span className="block text-base font-bold">Comprobante enviado</span>
