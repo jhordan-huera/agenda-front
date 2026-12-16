@@ -24,9 +24,10 @@ export default function BookingPage() {
 
   if (profileQuery.isPending) {
     // Con la forma de la página (spec 055): la franja, en gris, y la tarjeta y «Tu reserva» montadas encima. Al
-    // llegar los datos cambian los colores, no el sitio de las cosas.
+    // llegar los datos cambian los colores, no el sitio de las cosas. `data-page-loader`: al abrir el enlace, la
+    // puerta de la pantalla de carga (src/app/boot-screen.ts) se abre sobre la reserva ya cargada, no sobre esto.
     return (
-      <div className="min-h-screen bg-muted dark:bg-canvas" role="status" aria-label="Cargando">
+      <div className="min-h-screen bg-muted dark:bg-canvas" role="status" aria-label="Cargando" data-page-loader>
         <div className="bg-foreground/[0.07]">
           <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-8 pb-28 sm:flex-row sm:gap-6 sm:pt-12 sm:pb-36">
             <Skeleton className="size-16 rounded-2xl sm:size-24" />

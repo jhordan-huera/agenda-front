@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
+import { openBootScreenWhenReady } from "@/app/boot-screen";
 import { PageAnalytics } from "@/app/page-analytics";
 import { AppProviders } from "@/app/providers";
 import { createAppRouter } from "@/app/router";
@@ -52,7 +53,8 @@ void skipPanelWithoutSession().then(() => {
   // Al tocar un aviso en el celular con la app abierta, abre su pantalla sin recargar (spec 013).
   openNotificationClicks((url) => void router.navigate(url));
 
-  createRoot(document.getElementById("root")!).render(
+  const rootElement = document.getElementById("root")!;
+  createRoot(rootElement).render(
     <StrictMode>
       <AppProviders>
         <RouterProvider router={router} />
@@ -61,4 +63,6 @@ void skipPanelWithoutSession().then(() => {
       </AppProviders>
     </StrictMode>,
   );
+  // La pantalla de carga de index.html se abre como una puerta cuando ya está la página.
+  openBootScreenWhenReady(rootElement);
 });
