@@ -12,6 +12,7 @@ import { BookingFlow } from "@/features/booking/booking-flow";
 import { BookingHeader } from "@/features/booking/booking-header";
 import "@/features/booking/booking.css";
 import { SocialLinks } from "@/features/loyalty/social-links";
+import { SeasonSnow } from "@/features/seasonal";
 import { usePublicProfile } from "@/hooks/queries/use-public-booking";
 
 /** Página pública de reservas: /book/:username (sin sesión ni panel). */
@@ -108,6 +109,8 @@ export default function BookingPage() {
             Privacidad
           </a>
         </MadeWithAgenda360>
+        {/* La nieve de fin de año, en todos los pasos y en «¡Cita reservada!». */}
+        <SeasonSnow />
       </div>
     </BrandThemeProvider>
   );
