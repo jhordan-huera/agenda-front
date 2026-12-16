@@ -4,6 +4,7 @@
  * - src/app/boot-screen.ts, con una página de mentira: no abre mientras la app no pintó nada o sólo muestra
  *   FullPageLoader (o el esqueleto de la reserva); abre cuando ya está la página; si la pantalla no se alcanzó a ver,
  *   la quita sin abrirla; la quita al terminar de abrirse o, si no llega ese aviso, poco después; a los 10 s abre igual.
+ *   Se abre con los colores con que salió (los del panel), aunque la app los quite antes (bug del 2026-12-16).
  * - index.html: la pantalla va fuera de #root, con dos hojas iguales (la derecha oculta a los lectores de pantalla),
  *   encima de todo, sin recibir clics al abrirse, animada sólo con transform y opacity, y sin puerta con menos
  *   movimiento.
@@ -25,7 +26,12 @@ const check = (ok: boolean, message: string) => {
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 
 // Una página de mentira: sólo lo que usa boot-screen.ts.
+interface FakeDoor {
+  computed: Map<string, string>;
+  inline: Map<string, string>;
+}
 interface FakeScreen {
+  doors: FakeDoor[];
   opacity: number;
   removed: boolean;
   classes: Set<string>;
@@ -45,9 +51,16 @@ const fakeRoot = {
   },
   querySelector: (selector: string) => (selector === "[data-page-loader]" && page.loader ? {} : null),
 };
+/** Los colores del panel (azul de prueba), como los deja theme-boot.js con html.brand-boot. */
+const PANEL_COLORS = { "--boot-ink": "#1d4ed8", "--boot-paper": "#ffffff", "--boot-highlight": "#dbeafe", "--boot-soft": "#93c5fd" };
+const makeDoor = (): FakeDoor => {
+  const door: FakeDoor = { computed: new Map(Object.entries(PANEL_COLORS)), inline: new Map() };
+  return Object.assign(door, { style: { setProperty: (name: string, value: string) => door.inline.set(name, value) } });
+};
 const makeScreen = (opacity: number): FakeScreen => {
   const listeners: ((event: { animationName: string }) => void)[] = [];
   const fake: FakeScreen = {
+    doors: [makeDoor(), makeDoor()],
     opacity,
     removed: false,
     classes: new Set(["boot-screen"]),
@@ -56,6 +69,7 @@ const makeScreen = (opacity: number): FakeScreen => {
   };
   return Object.assign(fake, {
     classList: { add: (name: string) => fake.classes.add(name) },
+    querySelectorAll: (selector: string) => (selector === ".boot-door" ? fake.doors : []),
     removeAttribute: (name: string) => fake.attributes.delete(name),
     setAttribute: (name: string, value: string) => fake.attributes.set(name, value),
     addEventListener: (_type: string, listener: (event: { animationName: string }) => void) => listeners.push(listener),
@@ -76,7 +90,10 @@ Object.assign(globalThis, {
     },
   },
   document: { getElementById: (id: string) => (id === "boot-screen" ? screen : null) },
-  getComputedStyle: (element: FakeScreen) => ({ opacity: String(element.opacity) }),
+  getComputedStyle: (element: Partial<FakeScreen & FakeDoor>) => ({
+    opacity: String(element.opacity ?? 1),
+    getPropertyValue: (name: string) => (element.inline?.get(name) ?? element.computed?.get(name) ?? ""),
+  }),
   MutationObserver: class {
     entry: { callback: () => void; connected: boolean };
     constructor(callback: () => void) {
@@ -91,7 +108,7 @@ Object.assign(globalThis, {
     }
   },
 });
-const { openBootScreenWhenReady } = await import("../src/app/boot-screen.ts");
+const { openBootScreenWhenReady, SCREEN_COLORS } = await import("../src/app/boot-screen.ts");
 
 const start = (opacity = 1, painted = false, loader = false) => {
   now = 0;
@@ -132,6 +149,17 @@ const isOpen = (fake: FakeScreen) => fake.classes.has("is-open");
   check(fake.removed, "se quita cuando la hoja derecha termina de abrirse");
   wait(20_000);
   check(timers.length === 0, "no deja temporizadores colgando");
+}
+{
+  // La app quita los colores del panel (dropBootColors) antes de que la puerta se abra: el CSS vuelve al naranja.
+  const fake = start();
+  for (const door of fake.doors) door.computed = new Map(SCREEN_COLORS.map((name) => [name, "#c2410c"]));
+  render(true, false);
+  check(isOpen(fake), "con colores del panel, la puerta se abre igual");
+  check(
+    fake.doors.every((door) => SCREEN_COLORS.every((name) => door.inline.get(name) === PANEL_COLORS[name])),
+    "la puerta se abre con los colores con que salió (los del panel), aunque la app los quite antes",
+  );
 }
 {
   const fake = start(0.2, true);
@@ -196,6 +224,12 @@ check(
   "index.html: con menos movimiento no hay puerta, sólo se desvanece",
 );
 
+// Los colores de la pantalla: los mismos nombres en index.html, en theme-boot.js y en boot-screen.ts.
+const loaderVars = [...block(".boot-loader").matchAll(/(--boot-[a-z]+):/g)].map((match) => match[1]);
+check(loaderVars.join() === SCREEN_COLORS.join(), `index.html: .boot-loader define ${loaderVars.join(", ")} y boot-screen.ts fija ${SCREEN_COLORS.join(", ")}`);
+const themeBootVars = [...read("public/theme-boot.js").matchAll(/"(?:; )?(--boot-[a-z]+): "/g)].map((match) => match[1]);
+check(themeBootVars.join() === SCREEN_COLORS.join(), `public/theme-boot.js pone ${themeBootVars.join(", ")} y boot-screen.ts fija ${SCREEN_COLORS.join(", ")}`);
+
 // Quién la usa.
 check(/\.render\([\s\S]*\);\s*\/\/[^\n]*\n\s*openBootScreenWhenReady\(rootElement\);/.test(read("src/main.tsx")), "main.tsx abre la puerta después de pintar la app");
 check(/role="status" data-page-loader>/.test(read("src/components/shared/full-page-loader.tsx")), "FullPageLoader lleva data-page-loader");
@@ -205,4 +239,6 @@ if (failures > 0) {
   console.error(`✗ Pantalla de carga: ${failures} problema(s)`);
   process.exit(1);
 }
-console.log("✓ Pantalla de carga: se abre como puerta sobre la página ya pintada, se quita sola y sin puerta si no se vio o con menos movimiento.");
+console.log(
+  "✓ Pantalla de carga: se abre como puerta sobre la página ya pintada y con los colores con que salió; se quita sola y sin puerta si no se vio o con menos movimiento.",
+);
