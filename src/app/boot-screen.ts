@@ -8,14 +8,18 @@
  * - Con menos movimiento, sólo se desvanece (los estilos están en index.html).
  * - Si la página tarda más de 10 s, se abre igual: debajo queda FullPageLoader, que se ve idéntico.
  * - Mientras se abre ya no recibe clics: la página se puede usar desde el primer instante.
+ * - Se abre con los colores con que salió (los del panel, si los tiene), aunque la app cambie los suyos mientras.
  */
 const MAX_WAIT_MS = 10_000;
 /** Por si no llega el fin de la animación (pestaña en segundo plano): un poco más de lo que dura (0,9 s). */
 const REMOVE_AFTER_MS = 1_500;
+/** Los colores de la pantalla: los de Agenda360 en index.html, o los del panel que pone public/theme-boot.js. */
+export const SCREEN_COLORS = ["--boot-ink", "--boot-paper", "--boot-highlight", "--boot-soft"] as const;
 
 export function openBootScreenWhenReady(root: HTMLElement) {
   const screen = document.getElementById("boot-screen");
   if (!screen) return;
+  keepScreenColors(screen);
   let opened = false;
   const open = () => {
     if (opened) return;
@@ -31,6 +35,21 @@ export function openBootScreenWhenReady(root: HTMLElement) {
   const timer = window.setTimeout(open, MAX_WAIT_MS);
   observer.observe(root, { childList: true, subtree: true });
   check();
+}
+
+/**
+ * Deja fijos en las hojas los colores con que salió la pantalla. Los del panel los pone theme-boot.js con
+ * html.brand-boot, y la app los quita (dropBootColors) en cuanto aplica los suyos, antes de que la puerta termine de
+ * abrirse: sin esto, la puerta se volvía naranja (los de Agenda360) al abrirse. Va antes de que React pinte nada.
+ */
+function keepScreenColors(screen: HTMLElement) {
+  for (const door of screen.querySelectorAll<HTMLElement>(".boot-door")) {
+    const style = getComputedStyle(door);
+    for (const name of SCREEN_COLORS) {
+      const value = style.getPropertyValue(name).trim();
+      if (value) door.style.setProperty(name, value);
+    }
+  }
 }
 
 function openDoors(screen: HTMLElement) {
