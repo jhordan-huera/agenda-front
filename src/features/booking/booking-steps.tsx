@@ -77,7 +77,7 @@ export function BookingSteps({
                   !active && !done && "border-border bg-background text-muted-foreground",
                 )}
               >
-                {done ? <Check className="booking-pop-late size-4" strokeWidth={3} /> : index + 1}
+                {done ? <Check className="booking-pop-late size-4" bold /> : index + 1}
               </span>
               <span
                 aria-hidden
