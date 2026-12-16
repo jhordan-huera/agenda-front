@@ -2,8 +2,9 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState,
 import { useLocation } from "react-router";
 import { useSession } from "@/features/auth/use-session";
 import { useSetThemeMode } from "@/hooks/queries/use-account";
+import { isPatientPath } from "@/lib/patient-paths";
 import type { ThemeMode } from "@/types";
-import { applyTheme, devicePrefersDark, isPatientPath, readStoredMode, resolveMode, storeMode, subscribeDeviceMode } from "./theme-mode";
+import { applyTheme, devicePrefersDark, readStoredMode, resolveMode, storeMode, subscribeDeviceMode } from "./theme-mode";
 import { ThemeModeContext, ThemeRouteContext, type ThemeModeContextValue } from "./use-theme-mode";
 
 /**

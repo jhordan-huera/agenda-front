@@ -2,7 +2,7 @@
  * Las páginas por especialidad (spec 041) para Google y para compartir. WhatsApp y las redes no ejecutan la
  * página: leen el HTML tal como llega. Por eso, al compilar, el plugin `agenda:specialty-pages` de vite.config.ts
  * crea un HTML por especialidad (el index.html del build con su título, su descripción y las etiquetas para
- * compartir) y vercel.json sirve cada dirección con el suyo. También el mapa del sitio y robots.txt.
+ * compartir) y vercel.json sirve cada dirección con el suyo. También el mapa del sitio, robots.txt y llms.txt.
  * Lo comprueba `npm run check:specialties` (scripts/check-specialties.ts).
  */
 import { SPECIALTIES, type Specialty } from "../src/features/landing/specialties.ts";
@@ -61,4 +61,26 @@ export function sitemapXml(siteUrl: string): string {
 /** Todo se puede leer menos el panel; /pago y /cita ya piden no guardarse (X-Robots-Tag en vercel.json). */
 export function robotsTxt(siteUrl: string): string {
   return `User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+}
+
+/**
+ * llms.txt: qué es Agenda360 y sus páginas públicas, para los asistentes y navegadores con IA (lo mira PageSpeed,
+ * 2026-12-15). Con las reglas de la portada: sin la LOPDP, precios ni funciones paradas (check:specialties).
+ */
+export function llmsTxt(siteUrl: string): string {
+  const specialties = SPECIALTIES.map((specialty) => `- [Para ${specialty.name.toLowerCase()}](${siteUrl}/${specialty.slug}): ${specialty.meta.description}`);
+  return [
+    "# Agenda360",
+    "",
+    "> Agenda y reservas online para profesionales y sus consultorios. Los pacientes reservan una hora libre desde el enlace del consultorio, reciben el recordatorio y confirman que van.",
+    "",
+    "Cada consultorio tiene su página de reservas en /book/<nombre-del-consultorio>. El panel de los profesionales pide iniciar sesión.",
+    "",
+    "## Páginas",
+    "",
+    `- [Inicio](${siteUrl}/): qué es Agenda360 y cómo empezar.`,
+    ...specialties,
+    `- [Privacidad](${siteUrl}/privacidad): cómo se cuidan los datos de los profesionales y de sus pacientes.`,
+    "",
+  ].join("\n");
 }

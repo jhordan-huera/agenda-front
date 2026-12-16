@@ -102,7 +102,10 @@ export function WeekPreview({ services = DEFAULT_SERVICES, className }: { servic
                   {appointment ? (
                     <div className={cn("h-full min-h-12 rounded-[0.625rem] px-2 py-1.5 leading-tight", KIND_STYLES[appointment.kind])}>
                       <p className="truncate text-xs font-bold">{appointment.name}</p>
-                      <p className="truncate text-[0.6875rem] opacity-85">{appointment.detail}</p>
+                      {/* Sin opacidad en la reserva online: sobre el rojo no llegaba a 4,5:1 (PageSpeed, 2026-12-15). */}
+                      <p className={cn("truncate text-[0.6875rem]", appointment.kind !== "online" && "opacity-85")}>
+                        {appointment.detail}
+                      </p>
                     </div>
                   ) : (
                     <div className="h-full min-h-12 rounded-[0.625rem] bg-muted/60">

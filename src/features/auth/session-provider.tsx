@@ -1,11 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import { forgetBootColors } from "@/features/branding/brand-boot";
 import { authService, isTwoFactorChallenge, type Session } from "@/lib/auth";
 import { setApiUnreachable } from "@/lib/connection-status";
+import { rememberSessionHint } from "@/lib/auth/session-hint";
 import { DataError } from "@/lib/data/errors";
 import { setErrorContext } from "@/lib/error-reports";
-import { SessionContext, type SessionContextValue, type SessionStatus } from "./use-session";
+import { isPatientPath } from "@/lib/patient-paths";
+import { SessionContext, SessionRouteContext, type SessionContextValue, type SessionStatus } from "./use-session";
 
 /** Cada cuánto se vuelve a pedir la sesión si la API no responde al arrancar. */
 const SESSION_RETRY_MS = 5000;
@@ -37,10 +40,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [support, setSupport] = useState<SupportBusiness | null>(readSupport);
+  // Las páginas de los pacientes no usan la cuenta: ahí no se pide la sesión (una llamada menos a la API por
+  // visita) y sigue en "loading". Se pide al pasar a otra página (SessionRouteSync), y desde ahí, siempre.
+  const [needed, setNeeded] = useState(() => !isPatientPath(window.location.pathname));
+  const needSession = useCallback(() => setNeeded(true), []);
 
   const applySession = useCallback((next: Session | null) => {
     setSession(next);
     setStatus(next ? "authenticated" : "unauthenticated");
+    rememberSessionHint(Boolean(next));
     return next;
   }, []);
 
@@ -55,6 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [applySession, queryClient]);
 
   useEffect(() => {
+    if (!needed) return;
     let cancelled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const load = () => {
@@ -85,7 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       clearTimeout(retry);
       window.removeEventListener("online", load);
     };
-  }, [applySession]);
+  }, [applySession, needed]);
 
   useEffect(() => {
     // La API respondió 401 (sesión caducada o cerrada desde otro dispositivo): se vuelve a leer la
@@ -166,5 +175,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [status, effectiveSession, refresh, updateSession, applySession, queryClient, updateSupport],
   );
 
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={value}>
+      <SessionRouteContext value={needSession}>{children}</SessionRouteContext>
+    </SessionContext.Provider>
+  );
+}
+
+/** Dentro del router (RootLayout): al llegar a una página que no es de pacientes, se pide la sesión. */
+export function SessionRouteSync() {
+  const { pathname } = useLocation();
+  const needSession = useContext(SessionRouteContext);
+  const patientPage = isPatientPath(pathname);
+  useLayoutEffect(() => {
+    if (!patientPage) needSession?.();
+  }, [patientPage, needSession]);
+  return null;
 }

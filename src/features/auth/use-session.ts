@@ -24,6 +24,9 @@ export interface SessionContextValue {
 
 export const SessionContext = createContext<SessionContextValue | null>(null);
 
+/** Dentro del router (SessionRouteSync): avisa que se llegó a una página que sí usa la sesión. */
+export const SessionRouteContext = createContext<(() => void) | null>(null);
+
 export function useSession(): SessionContextValue {
   const context = useContext(SessionContext);
   if (!context) throw new Error("useSession debe usarse dentro de <SessionProvider>");
