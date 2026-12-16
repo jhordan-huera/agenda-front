@@ -35,7 +35,7 @@ function StarPicker({ value, onChange }: { value: number | null; onChange: (valu
             onClick={() => onChange(stars)}
             className="rounded-lg p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <Star className={cn("size-10 sm:size-11", filled ? "text-primary" : "text-muted-foreground/50")} filled={filled} aria-hidden />
+            <Star className={cn("size-10 sm:size-11", filled ? "fill-primary text-primary" : "text-muted-foreground/50")} aria-hidden />
           </button>
         );
       })}
@@ -48,7 +48,7 @@ function StarsShown({ rating }: { rating: number }) {
   return (
     <p className="flex justify-center gap-1" aria-label={`${rating} ${rating === 1 ? "estrella" : "estrellas"}`}>
       {[1, 2, 3, 4, 5].map((stars) => (
-        <Star key={stars} className={cn("size-7", stars <= rating ? "text-primary" : "text-muted-foreground/40")} filled={stars <= rating} aria-hidden />
+        <Star key={stars} className={cn("size-7", stars <= rating ? "fill-primary text-primary" : "text-muted-foreground/40")} aria-hidden />
       ))}
     </p>
   );
