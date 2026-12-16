@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { FullPageLoader } from "@/components/shared/full-page-loader";
 import { AuthLayout } from "@/components/layout/auth-layout";
 import { RootLayout } from "@/components/layout/root-layout";
@@ -24,7 +24,7 @@ const lazyPage = (load: () => Promise<{ default: ComponentType }>) => async () =
   }
 };
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     Component: RootLayout,
     ErrorBoundary: RouteErrorPage,
@@ -117,4 +117,10 @@ export const router = createBrowserRouter([
       { path: "*", Component: NotFoundPage },
     ],
   },
-]);
+];
+
+/**
+ * El enrutador de la app. Se crea al arrancar (main.tsx), después de mirar la sesión en el panel: al crearlo ya
+ * empieza a descargar las pantallas de la dirección actual.
+ */
+export const createAppRouter = () => createBrowserRouter(routes);

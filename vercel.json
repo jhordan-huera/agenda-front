@@ -5,7 +5,7 @@
     { "source": "/psicologos", "destination": "/especialidades/psicologos.html" },
     { "source": "/fisioterapeutas", "destination": "/especialidades/fisioterapeutas.html" },
     { "source": "/odontologos", "destination": "/especialidades/odontologos.html" },
-    { "source": "/((?!assets/|_vercel/).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|_vercel/|\\.well-known/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

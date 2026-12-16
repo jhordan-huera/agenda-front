@@ -1,6 +1,6 @@
 // Modo de pantalla (spec 019): pone `dark` en <html> antes de pintar, sin destello blanco. La regla
-// de src/features/theme/theme-mode.ts: los pacientes siguen a su aparato; el resto, lo último
-// elegido aquí o el aparato. Luego manda la cuenta. Archivo propio: la CSP sólo permite 'self'.
+// de src/features/theme/theme-mode.ts: los pacientes (src/lib/patient-paths.ts) siguen a su
+// aparato; el resto, lo último elegido aquí o el aparato. Luego manda la cuenta. Archivo propio: la CSP sólo permite 'self'.
 (function () {
   var mode = "auto";
   try {
