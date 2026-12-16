@@ -166,7 +166,10 @@ for (const [date, expected] of dates) {
 }
 check(!bootSnow(at(2026, 12, 16), true), "theme-boot.js: sin nieve en la pantalla de carga si el aparato pide menos movimiento");
 const indexHtml = read("index.html");
-check(indexHtml.includes('<div class="boot-loader boot-snow"'), "index.html: la pantalla de carga lleva la clase boot-snow");
+check(
+  indexHtml.match(/<div class="boot-loader boot-snow boot-door boot-door-(?:left|right)"/g)?.length === 2,
+  "index.html: las dos hojas de la pantalla de carga llevan la clase boot-snow",
+);
 check(/html\.nieve \.boot-snow::before,\s*html\.nieve \.boot-snow::after \{[^}]*pointer-events: none;/.test(indexHtml), "index.html: los copos de la carga no reciben clics");
 const bootFrames = [...indexHtml.matchAll(/@keyframes boot-snow[a-z-]* \{([\s\S]*?)\n {6}\}/g)].map((match) => match[1]).join("");
 check(bootFrames !== "" && [...bootFrames.matchAll(/^\s+([a-z-]+):/gm)].every((match) => match[1] === "transform"), "index.html: los copos de la carga sólo se mueven con transform");
