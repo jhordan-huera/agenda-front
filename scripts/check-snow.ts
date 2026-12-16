@@ -5,6 +5,8 @@
  * - Los copos: cuántos y sus medidas; todos con el dibujo del copo, sin bolitas.
  * - Dónde sale: la portada, las páginas de especialidad, la de reservas y las de acceso (login, registro y recuperar
  *   la contraseña, desde el 2026-12-16); en ninguna otra pantalla.
+ * - La pantalla de carga (index.html y FullPageLoader): public/theme-boot.js pone html.nieve en las mismas fechas,
+ *   salvo con menos movimiento; los copos son sólo CSS y bajan sólo con transform.
  * - Que no pese: la animación sólo se importa con lazy() desde season-snow.tsx, no recibe clics, los lectores de
  *   pantalla no la leen y no sale si el aparato pide menos movimiento.
  *
@@ -12,6 +14,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { FLAKE_SIZE, FLAKES_COMPUTER, FLAKES_PHONE, makeFlakes } from "../src/features/seasonal/flakes.ts";
 import { isSnowSeason } from "../src/features/seasonal/season.ts";
 
@@ -105,8 +108,40 @@ check(/prefers-reduced-motion: reduce\)\s*\{\s*\.snowfall \{\s*display: none;/.t
 const animated = [...css.matchAll(/@keyframes snowfall \{([\s\S]*?)\n\}/g)].map((match) => match[1]).join("");
 check(animated !== "" && [...animated.matchAll(/^\s+([a-z-]+):/gm)].every((match) => match[1] === "transform"), "la animación sólo mueve transform");
 
+// La pantalla de carga: theme-boot.js corre con la fecha y el «menos movimiento» de prueba.
+const bootScript = read("public/theme-boot.js");
+const bootSnow = (date: Date, reduceMotion = false) => {
+  const classes = new Set<string>();
+  const FixedDate = class extends Date {
+    constructor(...args: []) {
+      super(...(args.length ? args : [date.getTime()]) as [number]);
+    }
+  };
+  const matchMedia = (query: string) => ({ matches: reduceMotion && query.includes("reduce") });
+  vm.runInNewContext(bootScript, {
+    Date: FixedDate,
+    window: { matchMedia },
+    matchMedia,
+    localStorage: { getItem: () => null },
+    location: { pathname: "/" },
+    document: { documentElement: { classList: { add: (name: string) => classes.add(name) } }, querySelector: () => null },
+  });
+  return classes.has("nieve");
+};
+for (const [date, expected] of dates) {
+  check(bootSnow(date) === expected, `theme-boot.js, ${date.toDateString()}: la pantalla de carga ${expected ? "debía" : "no debía"} tener nieve`);
+}
+check(!bootSnow(at(2026, 12, 16), true), "theme-boot.js: sin nieve en la pantalla de carga si el aparato pide menos movimiento");
+const indexHtml = read("index.html");
+check(indexHtml.includes('<div class="boot-loader boot-snow"'), "index.html: la pantalla de carga lleva la clase boot-snow");
+check(/html\.nieve \.boot-snow::before,\s*html\.nieve \.boot-snow::after \{[^}]*pointer-events: none;/.test(indexHtml), "index.html: los copos de la carga no reciben clics");
+const bootFrames = [...indexHtml.matchAll(/@keyframes boot-snow[a-z-]* \{([\s\S]*?)\n {6}\}/g)].map((match) => match[1]).join("");
+check(bootFrames !== "" && [...bootFrames.matchAll(/^\s+([a-z-]+):/gm)].every((match) => match[1] === "transform"), "index.html: los copos de la carga sólo se mueven con transform");
+check(/prefers-reduced-motion: reduce\) \{\s*html\.nieve \.boot-snow::before/.test(indexHtml), "index.html: sin copos en la carga con menos movimiento");
+check(/className="boot-snow /.test(read("src/components/shared/full-page-loader.tsx")), "FullPageLoader lleva la clase boot-snow");
+
 if (failures > 0) {
   console.error(`✗ Nieve: ${failures} problema(s)`);
   process.exit(1);
 }
-console.log(`✓ Nieve: del 1 de diciembre al 6 de enero (37 días al año), ${FLAKES_PHONE}/${FLAKES_COMPUTER} copos, sólo en ${WITH_SNOW.length} páginas y cargada aparte.`);
+console.log(`✓ Nieve: del 1 de diciembre al 6 de enero (37 días al año), ${FLAKES_PHONE}/${FLAKES_COMPUTER} copos, en ${WITH_SNOW.length} páginas (cargada aparte) y en la pantalla de carga.`);

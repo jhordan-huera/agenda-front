@@ -1,4 +1,0 @@
-// Generado por `npm run icons` (scripts/icons.ts): Material Symbols Rounded 400 de @iconify-json/material-symbols 1.2.103 (Google, licencia Apache 2.0). No se edita a mano.
-import { materialIcon } from "../material-icon";
-
-export const Accessibility = /* @__PURE__ */ materialIcon("accessibility", <path d="M10.588 5.413Q10 4.825 10 4t.588-1.412T12 2t1.413.588T14 4t-.587 1.413T12 6t-1.412-.587M9 21V9H4q-.425 0-.712-.288T3 8t.288-.712T4 7h16q.425 0 .713.288T21 8t-.288.713T20 9h-5v12q0 .425-.288.713T14 22t-.712-.288T13 21v-5h-2v5q0 .425-.288.713T10 22t-.712-.288T9 21" />);
