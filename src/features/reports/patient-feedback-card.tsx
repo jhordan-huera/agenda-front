@@ -26,7 +26,7 @@ function ResponseRow({ response, showClient }: { response: SurveyResponse; showC
           </span>
         </span>
         <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums" aria-label={plural(response.rating, "estrella", "estrellas")}>
-          <Star className="size-3.5 text-primary" filled aria-hidden /> {response.rating}
+          <Star className="size-3.5 fill-primary text-primary" aria-hidden /> {response.rating}
         </span>
       </div>
       {response.comment && <p className="text-sm text-muted-foreground">«{response.comment}»</p>}
@@ -89,7 +89,7 @@ export function PatientFeedbackCard({
                     <li key={bar.stars} className="grid grid-cols-[1.5rem_1fr_1.75rem] items-center gap-2 text-xs">
                       <span className="inline-flex items-center gap-0.5 tabular-nums" aria-label={plural(bar.stars, "estrella", "estrellas")}>
                         {bar.stars}
-                        <Star className="size-3 text-muted-foreground" filled aria-hidden />
+                        <Star className="size-3 fill-current text-muted-foreground" aria-hidden />
                       </span>
                       <span className="h-2 overflow-hidden rounded-full bg-muted">
                         <span className="block h-full rounded-full bg-primary" style={{ width: `${bar.percent}%` }} />

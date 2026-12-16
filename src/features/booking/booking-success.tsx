@@ -158,7 +158,7 @@ function ReceiptNote({ receipt, emailSent, onShowPayment }: { receipt: BookingRe
     return (
       <div className="mt-5 flex items-start gap-3 rounded-xl bg-accent px-4 py-3 text-sm text-ink">
         <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-          <Check className="size-3.5" bold />
+          <Check className="size-3.5" strokeWidth={3} />
         </span>
         <p className="min-w-0">
           <span className="block font-semibold">Comprobante enviado</span>
