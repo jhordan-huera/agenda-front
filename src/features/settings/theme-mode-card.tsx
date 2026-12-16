@@ -81,7 +81,7 @@ export function ThemeModeCard({ icon }: { icon?: AppIcon }) {
                     className="absolute -top-1.5 -right-1.5 grid size-4.5 place-items-center rounded-full bg-ink text-primary-foreground"
                     aria-hidden
                   >
-                    <Check className="size-3" bold />
+                    <Check className="size-3" strokeWidth={3} />
                   </span>
                 )}
               </label>

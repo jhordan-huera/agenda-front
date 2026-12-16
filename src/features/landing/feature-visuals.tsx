@@ -312,7 +312,7 @@ export function HomeVisitVisual() {
         <span className="absolute inset-x-0 top-2/3 h-px bg-border" />
         <span className="absolute inset-y-0 left-1/4 w-px bg-border" />
         <span className="absolute inset-y-0 left-2/3 w-px bg-border" />
-        <MapPin className="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-full text-ink" filled />
+        <MapPin className="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-full fill-ink text-ink" />
       </div>
       <span className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-[11px] font-semibold text-primary-foreground">
         <Navigation className="size-3" /> Cómo llegar

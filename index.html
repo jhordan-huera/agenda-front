@@ -71,6 +71,7 @@
         background: var(--boot-paper);
         color: var(--boot-ink);
         font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+        overflow: hidden;
         /* Si la app llega enseguida, no se alcanza a ver. */
         animation: boot-in 0.3s ease-out 0.15s both;
       }
@@ -138,9 +139,48 @@
           opacity: 0.6;
         }
       }
+      /*
+        La nieve de fin de año también en la pantalla de carga (y en FullPageLoader, que lleva la misma clase):
+        public/theme-boot.js pone html.nieve del 1 de diciembre al 6 de enero, si el aparato no pide menos
+        movimiento. Sólo CSS, porque aquí aún no hay app: dos capas con el mismo mosaico de copos (el «ac_unit» de
+        Material Symbols, como en src/features/seasonal) que bajan en bucle, una más chica y más rápida. Cada capa
+        baja justo un mosaico por vuelta, así no se nota el salto.
+      */
+      html.nieve .boot-snow::before,
+      html.nieve .boot-snow::after {
+        content: "";
+        position: absolute;
+        inset: -360px 0 0;
+        pointer-events: none;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 360'%3E%3Cdefs%3E%3Cpath id='f' fill='%23fff' stroke='rgba(52,30,23,.45)' stroke-width='1' d='m11 17.85l-2.575 2.525q-.275.275-.687.275t-.688-.3q-.3-.275-.3-.687t.3-.713L11 15v-2H9l-3.975 3.975q-.275.275-.687.275t-.713-.3q-.275-.275-.275-.687t.275-.688L6.15 13H2.975q-.425 0-.7-.288T2 12t.288-.712T3 11h3.15L3.625 8.45q-.275-.275-.275-.687t.3-.713q.275-.275.688-.275t.712.275L9 11h2V9L7.025 5.05q-.275-.275-.275-.687t.3-.713q.275-.275.688-.275t.687.275L11 6.15V3q0-.425.288-.712T12 2t.713.288T13 3v3.15l2.55-2.5q.275-.275.688-.275t.712.275q.275.3.275.713t-.275.687L13 9v2h2l3.95-3.95q.275-.275.688-.275t.712.3q.275.275.275.687t-.275.688L17.85 11H21q.425 0 .713.288T22 12t-.288.713T21 13h-3.15l2.5 2.575q.275.275.275.688t-.275.687q-.3.3-.712.3t-.688-.3L15 13h-2v2l3.95 3.975q.275.275.275.688t-.3.712q-.275.275-.687.275t-.688-.275L13 17.85v3.175q0 .425-.288.7T12 22t-.712-.288T11 21z'/%3E%3C/defs%3E%3Cuse href='%23f' transform='translate(30 40) scale(1)'/%3E%3Cuse href='%23f' transform='translate(222 18) scale(0.65)'/%3E%3Cuse href='%23f' transform='translate(118 196) scale(0.8)'/%3E%3Cuse href='%23f' transform='translate(286 250) scale(0.7)'/%3E%3C/svg%3E") 0 0 / 360px 360px;
+        animation: boot-snow 6s linear infinite;
+      }
+      html.nieve .boot-snow::after {
+        inset-block-start: -260px;
+        background-size: 260px 260px;
+        background-position: 130px 90px;
+        opacity: 0.8;
+        animation: boot-snow-far 5.5s linear infinite;
+      }
+      @keyframes boot-snow {
+        to {
+          transform: translateY(360px);
+        }
+      }
+      @keyframes boot-snow-far {
+        to {
+          transform: translateY(260px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html.nieve .boot-snow::before,
+        html.nieve .boot-snow::after {
+          display: none;
+        }
+      }
     </style>
     <div id="root">
-      <div class="boot-loader" role="status" aria-label="Cargando">
+      <div class="boot-loader boot-snow" role="status" aria-label="Cargando">
         <span class="boot-logo">
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="8" style="fill: var(--boot-ink)" />

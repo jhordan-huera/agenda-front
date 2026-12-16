@@ -46,6 +46,13 @@
     document.documentElement.classList.add("brand-boot");
   }
 
+  // La nieve de fin de año en la pantalla de carga (index.html y FullPageLoader): del 1 de diciembre al 6 de enero,
+  // con la fecha del aparato, como src/features/seasonal/season.ts. No, si el aparato pide menos movimiento.
+  var today = new Date();
+  var snowSeason = today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6);
+  var reduceMotion = !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (snowSeason && !reduceMotion) document.documentElement.classList.add("nieve");
+
   // La barra del celular: --background de Agenda360, o el del panel con sus colores.
   var meta = document.querySelector('meta[name="theme-color"]');
   var agenda = dark ? "#201612" : "#ffffff";

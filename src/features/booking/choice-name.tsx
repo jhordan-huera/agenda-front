@@ -10,7 +10,7 @@ export function ChoiceName({ name, selected }: { name: string; selected: boolean
     <span className="flex items-center gap-2.5 text-lg font-bold">
       {selected && (
         <span className="booking-pop grid size-5.5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-          <Check className="size-3.5" bold aria-hidden />
+          <Check className="size-3.5" strokeWidth={3.2} aria-hidden />
         </span>
       )}
       <span className={cn("min-w-0", selected && "marker marker-sweep")}>{name}</span>
