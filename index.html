@@ -52,8 +52,9 @@
   <body>
     <!--
       Pantalla de carga mientras llega la app (la misma que FullPageLoader): el logotipo y tres puntos.
-      React la reemplaza al arrancar. Lleva sus propios estilos: aún no hay CSS de la app. Sus colores
-      son los tokens de src/index.css en cada modo (npm run check:contrast comprueba los dos).
+      Va encima de la app y se abre como una puerta cuando la app ya pintó su página (src/app/boot-screen.ts).
+      Lleva sus propios estilos: aún no hay CSS de la app. Sus colores son los tokens de src/index.css en
+      cada modo (npm run check:contrast comprueba los dos).
     -->
     <style>
       .boot-loader {
@@ -72,8 +73,6 @@
         color: var(--boot-ink);
         font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
         overflow: hidden;
-        /* Si la app llega enseguida, no se alcanza a ver. */
-        animation: boot-in 0.3s ease-out 0.15s both;
       }
       .boot-logo {
         display: inline-flex;
@@ -110,6 +109,61 @@
         --boot-highlight: #573b28;
         --boot-soft: #7f4b3b;
       }
+      /*
+        La puerta (pedido del dueño, 2026-12-16): la pantalla son dos hojas iguales y cada una muestra su mitad (la
+        izquierda pisa 1px a la otra, para que no se vea la unión). Cuando la app ya pintó su página,
+        src/app/boot-screen.ts pone .is-open: las hojas giran hacia adentro sobre sus bisagras, como una puerta
+        doble, y luego se quita. Sólo se anima transform y opacity. Si la app llegó antes de que se viera la
+        pantalla, se quita sin abrirse; con menos movimiento, sólo se desvanece.
+      */
+      .boot-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        perspective: 1800px;
+        /* Si la app llega enseguida, no se alcanza a ver. */
+        animation: boot-in 0.3s ease-out 0.15s both;
+      }
+      .boot-screen.is-open {
+        pointer-events: none;
+      }
+      .boot-door-left {
+        clip-path: inset(0 calc(50% - 1px) 0 0);
+        transform-origin: left center;
+      }
+      .boot-door-right {
+        clip-path: inset(0 0 0 50%);
+        transform-origin: right center;
+      }
+      .boot-screen.is-open .boot-door-left {
+        animation: boot-door-left 0.9s cubic-bezier(0.6, 0, 0.25, 1) forwards;
+      }
+      .boot-screen.is-open .boot-door-right {
+        animation: boot-door-right 0.9s cubic-bezier(0.6, 0, 0.25, 1) forwards;
+      }
+      @keyframes boot-door-left {
+        70% {
+          opacity: 1;
+        }
+        to {
+          transform: rotateY(88deg);
+          opacity: 0;
+        }
+      }
+      @keyframes boot-door-right {
+        70% {
+          opacity: 1;
+        }
+        to {
+          transform: rotateY(-88deg);
+          opacity: 0;
+        }
+      }
+      @keyframes boot-out {
+        to {
+          opacity: 0;
+        }
+      }
       .boot-dots i:nth-child(2) {
         animation-delay: 0.16s;
       }
@@ -137,6 +191,12 @@
         .boot-dots i {
           animation: none;
           opacity: 0.6;
+        }
+        .boot-screen.is-open {
+          animation: boot-out 0.2s ease-out forwards;
+        }
+        .boot-screen.is-open .boot-door {
+          animation: none;
         }
       }
       /*
@@ -179,8 +239,31 @@
         }
       }
     </style>
-    <div id="root">
-      <div class="boot-loader boot-snow" role="status" aria-label="Cargando">
+    <div id="root"></div>
+    <!-- Las dos hojas de la puerta, iguales: la derecha no la leen los lectores de pantalla. -->
+    <div id="boot-screen" class="boot-screen" role="status" aria-label="Cargando">
+      <div class="boot-loader boot-snow boot-door boot-door-left">
+        <span class="boot-logo">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" style="fill: var(--boot-ink)" />
+            <rect x="6.5" y="8" width="19" height="17.5" rx="3" style="fill: var(--boot-paper)" />
+            <path d="M6.5 11a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v2.2h-19Z" style="fill: var(--boot-highlight)" />
+            <rect x="10.4" y="5.4" width="2.6" height="5.2" rx="1.3" style="fill: var(--boot-paper); stroke: var(--boot-ink)" stroke-width="0.8" />
+            <rect x="19" y="5.4" width="2.6" height="5.2" rx="1.3" style="fill: var(--boot-paper); stroke: var(--boot-ink)" stroke-width="0.8" />
+            <g style="fill: var(--boot-soft)">
+              <rect x="9" y="15.6" width="3.4" height="3.2" rx="0.9" />
+              <rect x="14.3" y="15.6" width="3.4" height="3.2" rx="0.9" />
+              <rect x="19.6" y="15.6" width="3.4" height="3.2" rx="0.9" />
+              <rect x="9" y="20.4" width="3.4" height="3.2" rx="0.9" />
+              <rect x="19.6" y="20.4" width="3.4" height="3.2" rx="0.9" />
+            </g>
+            <rect x="14.3" y="20.4" width="3.4" height="3.2" rx="0.9" style="fill: var(--boot-ink)" />
+          </svg>
+          <span><b>Agenda</b><span>360</span></span>
+        </span>
+        <span class="boot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div class="boot-loader boot-snow boot-door boot-door-right" aria-hidden="true">
         <span class="boot-logo">
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="8" style="fill: var(--boot-ink)" />
