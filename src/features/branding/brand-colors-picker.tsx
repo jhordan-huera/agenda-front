@@ -73,7 +73,7 @@ export function BrandColorsPicker({ colors, onChange, texts = BUSINESS_TEXTS }: 
                     className="absolute -top-1.5 -right-1.5 grid size-4.5 place-items-center rounded-full bg-ink text-primary-foreground"
                     aria-hidden
                   >
-                    <Check className="size-3" strokeWidth={3} />
+                    <Check className="size-3" bold />
                   </span>
                 )}
               </label>

@@ -47,8 +47,13 @@ export function SidebarNav({ groups, label, onNavigate }: { groups: NavGroup[]; 
                       collapsed ? "w-10 justify-center" : "gap-3 px-3",
                     )}
                   >
-                    <Icon className="size-4 shrink-0" aria-hidden />
-                    {!collapsed && itemLabel}
+                    {({ isActive }) => (
+                      <>
+                        {/* La pantalla actual, con el ícono relleno (Material). */}
+                        <Icon className="size-4 shrink-0" filled={isActive} aria-hidden />
+                        {!collapsed && itemLabel}
+                      </>
+                    )}
                   </NavLink>
                 </RailTooltip>
               ))}

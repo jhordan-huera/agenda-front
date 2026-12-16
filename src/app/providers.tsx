@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { IconProvider } from "@/components/icons";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SessionProvider } from "@/features/auth/session-provider";
@@ -31,8 +30,6 @@ for (const key of ["user", "business", "services", "schedules", "blocked-times",
   queryClient.setQueryDefaults([key], { staleTime: 5 * MINUTE });
 }
 
-const ICON_SIZE = { width: 24, height: 24 };
-
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
@@ -40,11 +37,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
         {/* El modo de pantalla (spec 019) sale de la sesión: va debajo de ella y encima de todo lo que se ve. */}
         <ThemeModeProvider>
           <TooltipProvider delayDuration={300}>
-            {/* Los íconos sin tamaño, en 24 px como antes de Iconoir (que trae 1.5em); `size-*` sigue mandando. */}
-            <IconProvider iconProps={ICON_SIZE}>
-              {children}
-              <ThemedToaster />
-            </IconProvider>
+            {children}
+            <ThemedToaster />
           </TooltipProvider>
         </ThemeModeProvider>
       </SessionProvider>

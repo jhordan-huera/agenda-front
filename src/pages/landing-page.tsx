@@ -15,6 +15,7 @@ import { SpecialtiesRow } from "@/features/landing/specialties-row";
 import { StartSection } from "@/features/landing/start-section";
 import { useSignupContact } from "@/features/landing/use-signup-contact";
 import { WeekPreview } from "@/features/landing/week-preview";
+import { SeasonSnow } from "@/features/seasonal";
 
 const SECTION_IDS = TRACKED_SECTIONS.map((section) => section.id);
 
@@ -55,6 +56,7 @@ export default function LandingPage() {
         <StartSection signup={signup} />
       </main>
       <LandingFooter signup={signup} />
+      <SeasonSnow />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { SPECIALTIES, specialtyBySlug, type AccentTitle, type SpecialtyVisual } 
 import { StartSection } from "@/features/landing/start-section";
 import { useSignupContact } from "@/features/landing/use-signup-contact";
 import { WeekPreview } from "@/features/landing/week-preview";
+import { SeasonSnow } from "@/features/seasonal";
 import { usePlatformSettings } from "@/hooks/queries/use-admin";
 import { cn } from "@/lib/utils";
 import { getSupportWhatsAppUrl } from "@/lib/whatsapp";
@@ -175,6 +176,7 @@ export default function SpecialtyPage() {
         <StartSection signup={signup} />
       </main>
       <LandingFooter signup={signup} />
+      <SeasonSnow />
     </div>
   );
 }
