@@ -8,8 +8,10 @@ const Snowfall = lazy(() => import("./snowfall"));
  * las de acceso (login, registro y recuperar la contraseña).
  * Del 1 de diciembre al 6 de enero se enciende sola. Fuera de esas fechas, o si el aparato pide menos movimiento, no
  * se descarga nada. En temporada se carga cuando el navegador queda libre, para no retrasar la página.
+ * `calm` es para las pantallas donde se lee y se escribe (la reserva y el acceso): menos copos, más lentos y por
+ * detrás del contenido, que tiene que llevar `relative z-10`.
  */
-export function SeasonSnow() {
+export function SeasonSnow({ calm = false }: { calm?: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (!isSnowSeason(new Date()) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -23,7 +25,7 @@ export function SeasonSnow() {
   if (!show) return null;
   return (
     <Suspense fallback={null}>
-      <Snowfall />
+      <Snowfall calm={calm} />
     </Suspense>
   );
 }

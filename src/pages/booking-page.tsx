@@ -87,8 +87,8 @@ export default function BookingPage() {
       <div className="booking-page flex min-h-screen flex-col bg-muted dark:bg-canvas">
         <PageTitle title={`Reservar con ${profile.business.name}`} />
         <BookingHeader business={profile.business} professionals={profile.professionals} />
-        {/* La tarjeta y «Tu reserva» suben sobre el borde de la franja (spec 055). */}
-        <main className="relative mx-auto -mt-20 w-full max-w-5xl flex-1 px-4 pb-6 sm:-mt-24 sm:pb-8">
+        {/* La tarjeta y «Tu reserva» suben sobre el borde de la franja (spec 055); z-10 las deja delante de la nieve. */}
+        <main className="relative z-10 mx-auto -mt-20 w-full max-w-5xl flex-1 px-4 pb-6 sm:-mt-24 sm:pb-8">
           {profile.services.length === 0 ? (
             <EmptyState
               icon={CalendarX2}
@@ -109,8 +109,8 @@ export default function BookingPage() {
             Privacidad
           </a>
         </MadeWithAgenda360>
-        {/* La nieve de fin de año, en todos los pasos y en «¡Cita reservada!». */}
-        <SeasonSnow />
+        {/* La nieve de fin de año, en todos los pasos y en «¡Cita reservada!»: tranquila, detrás de la tarjeta. */}
+        <SeasonSnow calm />
       </div>
     </BrandThemeProvider>
   );

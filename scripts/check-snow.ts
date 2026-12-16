@@ -4,7 +4,8 @@
  * - Las fechas: del 1 de diciembre al 6 de enero, los dos incluidos, cualquier año.
  * - Los copos: cuántos y sus medidas; todos con el dibujo del copo, sin bolitas.
  * - Dónde sale: la portada, las páginas de especialidad, la de reservas y las de acceso (login, registro y recuperar
- *   la contraseña, desde el 2026-12-16); en ninguna otra pantalla.
+ *   la contraseña, desde el 2026-12-16); en ninguna otra pantalla. En la reserva y el acceso, tranquila (SeasonSnow
+ *   calm): menos copos, más lentos y detrás del contenido, que lleva `relative z-10`.
  * - La pantalla de carga (index.html y FullPageLoader): public/theme-boot.js pone html.nieve en las mismas fechas,
  *   salvo con menos movimiento; los copos son sólo CSS y bajan sólo con transform.
  * - Que no pese: la animación sólo se importa con lazy() desde season-snow.tsx, no recibe clics, los lectores de
@@ -15,7 +16,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { FLAKE_SIZE, FLAKES_COMPUTER, FLAKES_PHONE, makeFlakes } from "../src/features/seasonal/flakes.ts";
+import { FLAKE_SIZE, makeFlakes, SNOW_CALM, SNOW_FULL } from "../src/features/seasonal/flakes.ts";
 import { isSnowSeason } from "../src/features/seasonal/season.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -54,19 +55,27 @@ for (const year of [2027, 2028]) {
 }
 
 // Los copos.
-check(FLAKES_PHONE === 40 && FLAKES_COMPUTER === 70, "los copos son 40 en el celular y 70 en el computador");
-for (const count of [FLAKES_PHONE, FLAKES_COMPUTER]) {
-  const flakes = makeFlakes(count);
-  check(flakes.length === count, `makeFlakes(${count}) da ${flakes.length} copos`);
-  for (const flake of flakes) {
-    check(flake.size >= FLAKE_SIZE[0] && flake.size <= FLAKE_SIZE[1], `un copo mide ${flake.size} px`);
-    check(flake.left >= 0 && flake.left <= 100, `un copo cae fuera de la pantalla (${flake.left} %)`);
-    check(flake.duration >= 9 && flake.duration <= 18, `un copo tarda ${flake.duration} s`);
-    check(flake.delay <= 0 && flake.delay >= -flake.duration, `un copo empieza con ${flake.delay} s`);
-    check(Math.abs(flake.sway) <= 24, `un copo se mece ${flake.sway} px`);
+check(SNOW_FULL.phone === 40 && SNOW_FULL.computer === 70, "la nieve de fiesta tiene 40 copos en el celular y 70 en el computador");
+check(SNOW_CALM.phone === 20 && SNOW_CALM.computer === 30, "la nieve tranquila tiene 20 copos en el celular y 30 en el computador");
+check(
+  SNOW_CALM.duration[0] > SNOW_FULL.duration[0] && SNOW_CALM.duration[1] > SNOW_FULL.duration[1],
+  "la nieve tranquila cae más lento que la de fiesta",
+);
+for (const profile of [SNOW_FULL, SNOW_CALM]) {
+  const [slowest, fastest] = [profile.duration[1], profile.duration[0]];
+  for (const count of [profile.phone, profile.computer]) {
+    const flakes = makeFlakes(count, profile.duration);
+    check(flakes.length === count, `makeFlakes(${count}) da ${flakes.length} copos`);
+    for (const flake of flakes) {
+      check(flake.size >= FLAKE_SIZE[0] && flake.size <= FLAKE_SIZE[1], `un copo mide ${flake.size} px`);
+      check(flake.left >= 0 && flake.left <= 100, `un copo cae fuera de la pantalla (${flake.left} %)`);
+      check(flake.duration >= fastest && flake.duration <= slowest, `un copo tarda ${flake.duration} s (entre ${fastest} y ${slowest})`);
+      check(flake.delay <= 0 && flake.delay >= -flake.duration, `un copo empieza con ${flake.delay} s`);
+      check(Math.abs(flake.sway) <= 24, `un copo se mece ${flake.sway} px`);
+    }
   }
 }
-const ends = makeFlakes(2, () => 0).concat(makeFlakes(2, () => 0.999999));
+const ends = makeFlakes(2, SNOW_FULL.duration, () => 0).concat(makeFlakes(2, SNOW_FULL.duration, () => 0.999999));
 check(
   ends.every((flake) => flake.size >= FLAKE_SIZE[0] && flake.size <= FLAKE_SIZE[1] && flake.opacity >= 0.65 && flake.opacity <= 0.95),
   "los extremos del azar dan copos válidos",
@@ -79,12 +88,33 @@ const walk = (dir: string): string[] =>
     if (statSync(path.join(ROOT, rel)).isDirectory()) return walk(rel);
     return /\.(ts|tsx)$/.test(name) ? [rel] : [];
   });
-const WITH_SNOW = ["src/pages/landing-page.tsx", "src/pages/specialty-page.tsx", "src/pages/booking-page.tsx", "src/components/layout/auth-layout.tsx"];
+/**
+ * Dónde nieva. En la reserva y el acceso, tranquila y detrás de lo que dice `ahead` (archivo y elemento con
+ * `relative z-10`): la tarjeta de la reserva, los datos de su franja y la columna del formulario del acceso.
+ */
+const SNOW_PAGES: Record<string, { ahead?: [file: string, element: RegExp][] }> = {
+  "src/pages/landing-page.tsx": {},
+  "src/pages/specialty-page.tsx": {},
+  "src/pages/booking-page.tsx": {
+    ahead: [
+      ["src/pages/booking-page.tsx", /<main className="relative z-10 /],
+      ["src/features/booking/booking-header.tsx", /<header className="bg-hero[^"]*">\s*\{[^}]*\}\s*<div className="relative z-10 /],
+    ],
+  },
+  "src/components/layout/auth-layout.tsx": {
+    ahead: [["src/components/layout/auth-layout.tsx", /<div data-auth-form className="relative z-10 /]],
+  },
+};
+const WITH_SNOW = Object.keys(SNOW_PAGES);
 const files = walk("src");
-for (const file of WITH_SNOW) {
+for (const [file, { ahead }] of Object.entries(SNOW_PAGES)) {
   const source = read(file);
-  check(source.split("<SeasonSnow />").length === 2, `${file}: falta la nieve (<SeasonSnow /> una vez)`);
+  const tag = ahead ? "<SeasonSnow calm />" : "<SeasonSnow />";
+  check(source.split(tag).length === 2 && source.split("<SeasonSnow").length === 2, `${file}: la nieve va una vez, como ${tag}`);
   check(source.includes('from "@/features/seasonal"'), `${file}: la nieve se importa de "@/features/seasonal"`);
+  for (const [aheadFile, element] of ahead ?? []) {
+    check(element.test(read(aheadFile)), `${aheadFile}: el contenido tiene que ir delante de la nieve (relative z-10)`);
+  }
 }
 for (const file of files) {
   if (WITH_SNOW.includes(file) || file.startsWith(SEASONAL)) continue;
@@ -101,8 +131,11 @@ check(/lazy\(\(\) => import\("\.\/snowfall"\)\)/.test(snowSource), "season-snow.
 check(snowSource.includes("isSnowSeason(new Date())"), "season-snow.tsx mira la fecha del aparato");
 check(snowSource.includes("prefers-reduced-motion: reduce"), "season-snow.tsx no la muestra si el aparato pide menos movimiento");
 check(read(`${SEASONAL}/index.ts`).includes("season-snow") && !read(`${SEASONAL}/index.ts`).includes("./snowfall"), "index.ts no exporta la animación");
-check(read(`${SEASONAL}/snowfall.tsx`).includes('className="snowfall" aria-hidden'), "la nieve no la leen los lectores de pantalla");
+const snowfallSource = read(`${SEASONAL}/snowfall.tsx`);
+check(snowfallSource.includes('className="snowfall" aria-hidden'), "la nieve no la leen los lectores de pantalla");
+check(snowfallSource.includes("data-calm={calm || undefined}"), "snowfall.tsx marca la nieve tranquila con data-calm");
 const css = read(`${SEASONAL}/snowfall.css`);
+check(/\.snowfall\[data-calm\] \{\s*z-index: 1;\s*\}/.test(css), "la nieve tranquila va detrás del contenido (z-index 1, debajo de z-10)");
 check(/\.snowfall \{[^}]*pointer-events: none;/.test(css), "la nieve no recibe clics");
 check(/prefers-reduced-motion: reduce\)\s*\{\s*\.snowfall \{\s*display: none;/.test(css), "el CSS la esconde con menos movimiento");
 const animated = [...css.matchAll(/@keyframes snowfall \{([\s\S]*?)\n\}/g)].map((match) => match[1]).join("");
@@ -144,4 +177,8 @@ if (failures > 0) {
   console.error(`✗ Nieve: ${failures} problema(s)`);
   process.exit(1);
 }
-console.log(`✓ Nieve: del 1 de diciembre al 6 de enero (37 días al año), ${FLAKES_PHONE}/${FLAKES_COMPUTER} copos, en ${WITH_SNOW.length} páginas (cargada aparte) y en la pantalla de carga.`);
+console.log(
+  `✓ Nieve: del 1 de diciembre al 6 de enero (37 días al año), ${SNOW_FULL.phone}/${SNOW_FULL.computer} copos ` +
+    `(${SNOW_CALM.phone}/${SNOW_CALM.computer}, más lentos y detrás del contenido en la reserva y el acceso), ` +
+    `en ${WITH_SNOW.length} páginas (cargada aparte) y en la pantalla de carga.`,
+);
