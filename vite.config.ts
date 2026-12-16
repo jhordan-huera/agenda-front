@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { robotsTxt, siteUrlFrom, sitemapXml, SPECIALTY_HTML_DIR, specialtyHtml } from "./scripts/specialty-pages.ts";
+import { llmsTxt, robotsTxt, siteUrlFrom, sitemapXml, SPECIALTY_HTML_DIR, specialtyHtml } from "./scripts/specialty-pages.ts";
 import { SPECIALTIES } from "./src/features/landing/specialties.ts";
 
 /**
@@ -33,7 +33,7 @@ function stylesheetAfterBootScreen(): Plugin {
 /**
  * Las páginas por especialidad (spec 041) para Google y para compartir: un HTML por especialidad con su título,
  * su descripción y sus etiquetas para la vista previa (vercel.json sirve cada dirección con el suyo), el mapa del
- * sitio y robots.txt. Ver scripts/specialty-pages.ts.
+ * sitio, robots.txt y llms.txt. Ver scripts/specialty-pages.ts.
  */
 function specialtyPages(siteUrl: string): Plugin {
   return {
@@ -49,6 +49,7 @@ function specialtyPages(siteUrl: string): Plugin {
       }
       this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(siteUrl) });
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(siteUrl) });
+      this.emitFile({ type: "asset", fileName: "llms.txt", source: llmsTxt(siteUrl) });
     },
   };
 }

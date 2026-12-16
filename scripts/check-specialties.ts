@@ -6,14 +6,15 @@
  * - Cada especialidad completa: título y descripción para Google y para compartir (de un largo que se lea entero),
  *   6 casillas, 3 pasos, sus preguntas y el mensaje de WhatsApp.
  * - Lo que se publica: el HTML de cada una con su título, su descripción y sus etiquetas para compartir; la regla de
- *   vercel.json antes de la general; su ruta en el router; y el mapa del sitio sin páginas privadas.
+ *   vercel.json antes de la general; su ruta en el router; el mapa del sitio sin páginas privadas; llms.txt con las
+ *   mismas páginas y las reglas de la portada; y /.well-known fuera de la regla general (sin archivo, da 404).
  *
  * Sale con código 1 si algo falla.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SPECIALTIES } from "../src/features/landing/specialties.ts";
-import { SITEMAP_PATHS, SPECIALTY_HTML_DIR, sitemapXml, specialtyHtml } from "./specialty-pages.ts";
+import { llmsTxt, SITEMAP_PATHS, SPECIALTY_HTML_DIR, sitemapXml, specialtyHtml } from "./specialty-pages.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 let failures = 0;
@@ -81,6 +82,19 @@ ok(
   "el mapa del sitio tiene las páginas por especialidad y /privacidad",
 );
 ok(!SITEMAP_PATHS.some((page) => /^\/(pago|cita|dashboard|admin|book)/.test(page)), "y ninguna página privada", SITEMAP_PATHS);
+const llms = llmsTxt("https://ejemplo.test");
+ok(
+  llms.startsWith("# Agenda360\n") && SITEMAP_PATHS.every((page) => llms.includes(`(https://ejemplo.test${page})`)),
+  "llms.txt tiene las páginas del mapa del sitio",
+);
+const llmsFound = FORBIDDEN.filter(([pattern]) => pattern.test(llms)).map(([, what]) => what);
+ok(llmsFound.length === 0, "llms.txt: sin LOPDP, precios, porcentajes, testimonios ni funciones paradas", llmsFound);
+const general = vercel.rewrites[catchAll]?.source ?? "";
+ok(
+  new RegExp(`^${general.replace(/^\/\(/, "/(?:")}$`).test("/admin") && !new RegExp(`^${general.replace(/^\/\(/, "/(?:")}$`).test("/.well-known/ard.json"),
+  "vercel.json: /.well-known sin archivo no cae en la app (404)",
+  general,
+);
 
 if (failures) {
   console.error(`\n${failures} comprobación(es) fallaron`);
