@@ -1,38 +1,23 @@
 import { Check, Copy, Minus } from "@/components/icons";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { RankedBars } from "@/features/reports/ranked-bars";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AnalyticsSnapshot, BusinessAnalytics } from "@/types";
 import { FEATURE_HINTS, FEATURE_KEYS, FEATURE_LABELS, formatCount, formatRate } from "./analytics-format";
-import { salesPeriod } from "./analytics-period";
-import { ChannelChart, OutcomesChart } from "./charts/outcome-charts";
+import { growDelay } from "./analytics-motion";
+import { salesLines } from "./analytics-view";
+import { useAnalyticsChartColors } from "./charts/analytics-chart-colors";
+import { PeriodAppointmentsCard } from "./charts/outcome-charts";
 
-const STICKY_HEAD = "sticky left-0 z-10 bg-muted pl-4 shadow-[inset_-1px_0_0_var(--border)]";
-const STICKY_CELL = "sticky left-0 z-10 bg-background pl-4 shadow-[inset_-1px_0_0_var(--border)]";
-
-/** «1 cita» o «1.240 citas»: con un mes suelto los números pequeños son frecuentes. */
-const counted = (count: number, one: string, many: string) => `${formatCount(count)} ${count === 1 ? one : many}`;
-
-/** Las frases para ventas con los totales de la plataforma, cada una con su botón «Copiar». */
-function salesLines(snapshot: AnalyticsSnapshot): string[] {
-  const { platform } = snapshot;
-  const period = salesPeriod(snapshot);
-  return [
-    `Agenda360 gestionó ${counted(platform.appointments, "cita", "citas")} ${period}.`,
-    `Los pacientes reservaron ${counted(platform.online, "cita", "citas")} online, sin llamar ni escribir, ${period}.`,
-    `Agenda360 envió ${counted(platform.reminders, "recordatorio", "recordatorios")} de citas ${period}.`,
-    platform.confirmations === 1
-      ? `1 paciente confirmó su cita con «Confirmo que voy» ${period}.`
-      : `${formatCount(platform.confirmations)} pacientes confirmaron su cita con «Confirmo que voy» ${period}.`,
-    `Los negocios registraron ${counted(platform.newClients, "paciente nuevo", "pacientes nuevos")} ${period}.`,
-  ];
-}
+/** La columna del negocio, fija al desplazarse de lado (en el celular). */
+const STICKY_HEAD = "sticky left-0 z-20 bg-muted px-3 shadow-[inset_-1px_0_0_var(--border)]";
+const STICKY_CELL = "sticky left-0 z-10 bg-card px-3 shadow-[inset_-1px_0_0_var(--border)]";
+const HEAD = "px-3 py-2.5 align-bottom text-xs leading-tight font-medium text-muted-foreground";
+const ROW = "[&>*]:border-b [&>*]:border-border/60 last:[&>*]:border-b-0";
 
 function CopyLine({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -47,9 +32,9 @@ function CopyLine({ text }: { text: string }) {
     }
   };
   return (
-    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm">{text}</p>
-      <Button variant="outline" size="sm" className="shrink-0 self-start sm:self-auto" onClick={copy}>
+    <li className="flex items-center gap-3 rounded-lg bg-muted/50 px-3 py-2.5">
+      <p className="min-w-0 flex-1 text-sm">{text}</p>
+      <Button variant="outline" size="sm" className="shrink-0" onClick={copy}>
         {copied ? <Check /> : <Copy />} {copied ? "Copiado" : "Copiar"}
       </Button>
     </li>
@@ -58,15 +43,15 @@ function CopyLine({ text }: { text: string }) {
 
 function NameCell({ business }: { business: BusinessAnalytics }) {
   return (
-    <TableCell className={STICKY_CELL}>
-      <Link to={`/admin/businesses/${business.id}`} className="block max-w-36 truncate font-medium hover:underline sm:max-w-56">
+    <th scope="row" className={cn(STICKY_CELL, "py-2.5 text-left font-normal")}>
+      <Link to={`/admin/businesses/${business.id}`} className="block max-w-40 truncate font-medium hover:underline sm:max-w-56">
         {business.name}
       </Link>
-    </TableCell>
+    </th>
   );
 }
 
-/** «25 % → 12 % desde el 3 sep» (sólo con datos suficientes a cada lado). */
+/** «25 % → 12 %» (sólo con datos suficientes a cada lado). */
 function beforeAfter(business: BusinessAnalytics): string {
   const { noShowBefore, noShowAfter, since } = business.value;
   if (noShowBefore === null || noShowAfter === null || !since) return "—";
@@ -104,157 +89,181 @@ function Notes({ lines }: { lines: string[] }) {
   );
 }
 
+/** «Adopción de cada función»: en dos columnas, de la más usada a la menos, con cuántos negocios y su %. */
+function AdoptionCard({ snapshot, notes }: { snapshot: AnalyticsSnapshot; notes: string[] }) {
+  const { colors } = useAnalyticsChartColors();
+  const { adoption, businesses } = snapshot.platform;
+  const keys = [...FEATURE_KEYS].sort((a, b) => adoption[b].rate - adoption[a].rate);
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Adopción de cada función</CardTitle>
+        <CardDescription>Negocios activos que la usaron en el periodo, de {businesses.active}.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+          {keys.map((key, index) => {
+            const { rate, businesses: users } = adoption[key];
+            return (
+              <li key={key}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className={cn("min-w-0 truncate", users === 0 && "text-muted-foreground")} title={FEATURE_HINTS[key]}>
+                    {featureLabel(key, snapshot)}
+                  </span>
+                  <span className={cn("shrink-0 text-xs tabular-nums", users === 0 ? "text-muted-foreground" : "font-semibold")}>
+                    {users === 0 ? "Nadie" : `${users} · ${formatRate(rate)}`}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-foreground/[0.07]" aria-hidden>
+                  {users > 0 && (
+                    <span
+                      className="analytics-grow-x block h-full min-w-[3px] rounded-full"
+                      style={{ width: `${rate * 100}%`, backgroundColor: colors.series, ["--delay" as string]: growDelay(index) } as CSSProperties}
+                    />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <Notes lines={notes} />
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
- * Pestaña «Uso y valor» (Historia 4): los totales de la plataforma listos para ventas, la adopción de cada
- * función, qué funciones usa cada negocio activo y el valor del periodo (con las inasistencias antes y
- * después de los recordatorios o «Confirmo que voy», sólo si hay datos suficientes).
+ * Pestaña «Uso y valor» (spec 016; ordenada en la spec 066): arriba, la adopción de cada función junto a cómo terminaron
+ * las citas y quién las agendó, con la misma altura; las frases para ventas (sin las que dan 0); y las tablas de qué
+ * funciones usa cada negocio activo y del valor del periodo (las inasistencias antes y después de los recordatorios o
+ * «Confirmo que voy», sólo con datos suficientes), con el nombre fijo al desplazarse de lado.
  */
 export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
   const active = snapshot.businesses
     .filter((business) => business.status === "active")
     .sort((a, b) => b.value.appointments - a.value.appointments || a.name.localeCompare(b.name, "es"));
-  const { adoption, businesses } = snapshot.platform;
   const notes = incompleteNotes(snapshot);
+  const lines = salesLines(snapshot);
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
-        <Card>
-          <CardHeader>
-            <CardTitle>Para ventas</CardTitle>
-            <CardDescription>Los totales de la plataforma en el periodo, de todos los negocios, listos para copiar.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="-mx-4 divide-y">
-              {salesLines(snapshot).map((line) => (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[3fr_2fr]">
+        <AdoptionCard snapshot={snapshot} notes={notes.features} />
+        <PeriodAppointmentsCard platform={snapshot.platform} />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Para ventas</CardTitle>
+          <CardDescription>Los totales de la plataforma en el periodo, listos para copiar.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {lines.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Todavía no hay cifras para ventas en este periodo.</p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+              {lines.map((line) => (
                 <CopyLine key={line} text={line} />
               ))}
             </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Adopción de cada función</CardTitle>
-            <CardDescription>
-              Negocios activos que la usaron en el periodo, de {businesses.active}. A quién enseñarle lo que no usa: en la tabla de abajo.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <RankedBars
-              max={1}
-              items={[...FEATURE_KEYS]
-                .sort((a, b) => adoption[b].rate - adoption[a].rate)
-                .map((key) => ({
-                  key,
-                  label: featureLabel(key, snapshot),
-                  value: adoption[key].rate,
-                  detail: `${adoption[key].businesses} · ${formatRate(adoption[key].rate)}`,
-                }))}
-            />
-            <Notes lines={notes.features} />
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
-        <OutcomesChart platform={snapshot.platform} />
-        <ChannelChart platform={snapshot.platform} />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Funciones de cada negocio</CardTitle>
-          <CardDescription>Qué usó cada negocio activo en el periodo (pasa el ratón por una función para ver qué cuenta).</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-hidden rounded-xl border bg-background">
-            <Table className="min-w-max">
-              <caption className="sr-only">Funciones que usó cada negocio activo</caption>
-              <TableHeader>
-                <TableRow className="bg-muted hover:bg-muted">
-                  <TableHead className={STICKY_HEAD}>Negocio</TableHead>
-                  {FEATURE_KEYS.map((key) => (
-                    <TableHead key={key} className="px-3 text-center" title={FEATURE_HINTS[key]}>
-                      {featureLabel(key, snapshot)}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {active.map((business) => (
-                  <TableRow key={business.id} className="hover:bg-transparent">
-                    <NameCell business={business} />
-                    {FEATURE_KEYS.map((key) => (
-                      <TableCell key={key} className="px-3 text-center">
-                        {business.features[key] ? (
-                          <Check className="mx-auto size-4 text-emerald-700 dark:text-emerald-300" aria-label="Sí" />
-                        ) : (
-                          <Minus className="mx-auto size-4 text-muted-foreground/60" aria-label="No" />
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <Notes lines={notes.features} />
+          )}
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Valor del periodo</CardTitle>
-          <CardDescription>
-            Lo que Agenda360 le dio a cada negocio activo. Las inasistencias antes y después comparan los 60 días anteriores y
-            posteriores a su primer recordatorio o «Confirmo que voy», sólo con 20 citas cerradas o más a cada lado.
-          </CardDescription>
+      <Card className="gap-0 pb-0">
+        <CardHeader className="border-b">
+          <CardTitle>Funciones de cada negocio</CardTitle>
+          <CardDescription>Qué usó cada negocio activo en el periodo. Pasa el puntero por una función para ver qué cuenta.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="overflow-hidden rounded-xl border bg-background">
-            <Table className="min-w-max">
-              <caption className="sr-only">Valor del periodo de cada negocio activo</caption>
-              <TableHeader>
-                <TableRow className="bg-muted hover:bg-muted">
-                  <TableHead className={STICKY_HEAD}>Negocio</TableHead>
-                  {["Citas gestionadas", "Reservas online", "Recordatorios", "Confirmaciones", "Cancelaciones con tiempo", "Inasistencias antes → después"].map(
-                    (label) => (
-                      <TableHead key={label} className="px-3 text-right">
-                        {label}
-                      </TableHead>
-                    ),
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {active.map((business) => {
-                  const { value } = business;
-                  const improved = value.noShowBefore !== null && value.noShowAfter !== null && value.noShowAfter < value.noShowBefore;
-                  return (
-                    <TableRow key={business.id} className="hover:bg-transparent">
-                      <NameCell business={business} />
-                      {[value.appointments, value.online, value.reminders, value.confirmations, value.timelyCancellations].map((amount, index) => (
-                        <TableCell key={index} className="px-3 text-right tabular-nums">
-                          {formatCount(amount)}
-                        </TableCell>
-                      ))}
-                      <TableCell className={cn("px-3 text-right tabular-nums", improved && "font-semibold text-emerald-700 dark:text-emerald-300")}>
-                        {beforeAfter(business)}
-                        {value.since && value.noShowBefore !== null && (
-                          <span className="block text-[0.6875rem] font-normal text-muted-foreground">desde el {formatDate(value.since, "d MMM")}</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[60rem] border-separate border-spacing-0 text-sm">
+            <caption className="sr-only">Funciones que usó cada negocio activo</caption>
+            <thead>
+              <tr className="bg-muted/60 [&>th]:border-b">
+                <th scope="col" className={cn(STICKY_HEAD, HEAD, "w-48 text-left")}>
+                  Negocio
+                </th>
+                {FEATURE_KEYS.map((key) => (
+                  <th key={key} scope="col" className={cn(HEAD, "text-center")} title={FEATURE_HINTS[key]}>
+                    {featureLabel(key, snapshot)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {active.map((business) => (
+                <tr key={business.id} className={ROW}>
+                  <NameCell business={business} />
+                  {FEATURE_KEYS.map((key) => (
+                    <td key={key} className="px-3 py-2.5 text-center">
+                      {business.features[key] ? (
+                        <Check className="mx-auto size-4 text-ink" aria-label="Sí" />
+                      ) : (
+                        <Minus className="mx-auto size-4 text-muted-foreground/50" aria-label="No" />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {notes.features.length > 0 && (
+          <div className="border-t px-4 pb-3">
+            <Notes lines={notes.features} />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Cancelaciones con tiempo: las canceladas 24 horas o más antes de la cita, por el paciente o por el negocio. La hora quedó libre.
-            {notes.timely && " En este mes están incompletas: salen de la actividad, que se guarda 5 meses."}
-          </p>
-        </CardContent>
+        )}
+      </Card>
+
+      <Card className="gap-0 pb-0">
+        <CardHeader className="border-b">
+          <CardTitle>Valor del periodo</CardTitle>
+          <CardDescription>Lo que Agenda360 le dio a cada negocio activo.</CardDescription>
+        </CardHeader>
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
+            <caption className="sr-only">Valor del periodo de cada negocio activo</caption>
+            <thead>
+              <tr className="bg-muted/60 [&>th]:border-b">
+                <th scope="col" className={cn(STICKY_HEAD, HEAD, "w-48 text-left")}>
+                  Negocio
+                </th>
+                {["Citas gestionadas", "Reservas online", "Recordatorios", "Confirmaciones", "Cancelaciones con tiempo", "Inasistencias antes → después"].map((label) => (
+                  <th key={label} scope="col" className={cn(HEAD, "text-right")}>
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {active.map((business) => {
+                const { value } = business;
+                const improved = value.noShowBefore !== null && value.noShowAfter !== null && value.noShowAfter < value.noShowBefore;
+                return (
+                  <tr key={business.id} className={ROW}>
+                    <NameCell business={business} />
+                    {[value.appointments, value.online, value.reminders, value.confirmations, value.timelyCancellations].map((amount, index) => (
+                      <td key={index} className="px-3 py-2.5 text-right tabular-nums">
+                        {formatCount(amount)}
+                      </td>
+                    ))}
+                    <td className={cn("px-3 py-2.5 text-right tabular-nums", improved && "font-semibold text-emerald-700 dark:text-emerald-300")}>
+                      {beforeAfter(business)}
+                      {value.since && value.noShowBefore !== null && (
+                        <span className="block text-[0.6875rem] font-normal text-muted-foreground">desde el {formatDate(value.since, "d MMM")}</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
+          Inasistencias antes y después: los 60 días anteriores y posteriores a su primer recordatorio o «Confirmo que voy», con 20 citas cerradas o más a
+          cada lado. Cancelaciones con tiempo: 24 horas o más antes de la cita, por el paciente o por el negocio.
+          {notes.timely && " En este mes están incompletas: salen de la actividad, que se guarda 5 meses."}
+        </p>
       </Card>
     </div>
   );

@@ -26,6 +26,7 @@
     "check:password-recovery": "node scripts/check-password-recovery.ts",
     "check:booking-page": "node scripts/check-booking-page.ts",
     "check:analytics-months": "node scripts/check-analytics-months.ts",
+    "check:analytics-view": "node scripts/check-analytics-view.ts",
     "check:cancel-reasons": "node scripts/check-cancel-reasons.ts",
     "check:icons": "node scripts/check-icons.ts",
     "check:snow": "node scripts/check-snow.ts",
