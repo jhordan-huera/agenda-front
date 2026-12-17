@@ -18,7 +18,7 @@ interface DeleteBusinessDialogProps {
   /** Cuentas del equipo, que se eliminan con el negocio. */
   members: number;
   /**
-   * La última vez que el propietario o un profesional descargó sus datos (spec 028); null: no en los últimos 5 meses (lo que guarda la actividad);
+   * La última vez que el propietario o un profesional descargó sus datos (spec 028); null: no en los últimos 3 meses (lo que guarda la actividad);
    * undefined: una API anterior que no lo trae (no se dice nada).
    */
   lastDataExportAt?: string | null;
@@ -98,8 +98,8 @@ function DeleteBusinessForm({
             <p className="text-xs font-medium text-muted-foreground">
               {lastDataExportAt
                 ? `Última descarga: ${formatDateTime(lastDataExportAt, business.timezone)}`
-                : // La actividad se guarda 5 meses: más atrás no se puede saber.
-                  "No descargó sus datos en los últimos 5 meses."}
+                : // La actividad se guarda 3 meses: más atrás no se puede saber.
+                  "No descargó sus datos en los últimos 3 meses."}
             </p>
           )}
         </div>
