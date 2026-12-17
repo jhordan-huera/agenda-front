@@ -490,3 +490,44 @@ html:has([data-landing]) {
     color-mix(in oklch, var(--muted-foreground) 14%, transparent) 6px 7px
   );
 }
+
+/*
+ * El movimiento de la analítica del super admin (spec 066, constitución 1.60.0). Sólo mientras el panel de la pestaña
+ * que se abre lleva `data-entering` (900 ms, analytics-motion.ts): el panel entra con un fundido y sus barras crecen
+ * desde su base, cada una `--delay` después de la anterior. Así nada se mueve al filtrar, buscar u ordenar, y con
+ * «reducir movimiento» no hay ninguna animación.
+ */
+@keyframes analytics-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes analytics-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes analytics-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+[data-entering].analytics-panel {
+  animation: analytics-enter 240ms ease-out;
+}
+[data-entering] .analytics-grow-x {
+  transform-origin: left;
+  animation: analytics-grow-x 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms) backwards;
+}
+[data-entering] .analytics-grow-y {
+  transform-origin: bottom;
+  animation: analytics-grow-y 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-entering].analytics-panel,
+  [data-entering] .analytics-grow-x,
+  [data-entering] .analytics-grow-y {
+    animation: none;
+  }
+}

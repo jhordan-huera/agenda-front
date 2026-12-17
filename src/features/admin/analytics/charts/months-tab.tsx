@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -17,17 +17,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, plural } from "@/lib/format";
 import type { AnalyticsMonth, AnalyticsMonthPoint, AnalyticsRateKey } from "@/types";
-import { ChartLegend, ChartTable, TooltipBox } from "../../chart-parts";
+import { cn } from "@/lib/utils";
+import { ChartLegend, TooltipBox } from "../../chart-parts";
 import { formatCount, formatRate, RATE_KEYS, RATE_LABELS } from "../analytics-format";
+import { CHART_ANIMATION_MS, useChartAnimation } from "../analytics-motion";
 import { monthLabel, shortMonth } from "../analytics-period";
 import { useAnalyticsChartColors } from "./analytics-chart-colors";
 import { PickLayer } from "./chart-pick";
 import { useChartPick } from "./use-chart-pick";
 
 /**
- * Pestaña «Mes a mes» (spec 057, RF-013 a RF-016): los últimos 12 meses de la plataforma en cuatro tarjetas. En todas,
- * el mes en curso va más claro y dice «hasta hoy»; un mes sin preparar no tiene barra y su ayuda lo dice; el mes
- * elegido lleva una franja y su nombre en negrita; tocar un mes preparado lo elige (la pestaña no cambia).
+ * Pestaña «Mes a mes» (spec 057, RF-013 a RF-016; ordenada en la spec 066): los últimos 12 meses de la plataforma. Arriba,
+ * citas e ingresos lado a lado; en medio, las cuatro tasas en una fila; abajo, la tabla «Mes por mes» con todas las
+ * cifras de cada mes. El mes en curso va más claro y dice «hasta hoy»; un mes sin preparar no tiene barra y su ayuda lo
+ * dice; el mes elegido lleva una franja y su nombre en negrita; tocar un mes preparado, en una gráfica o en la tabla, lo
+ * elige (la pestaña no cambia).
  */
 
 /** El mes en curso, más claro: sus cifras todavía crecen. */
@@ -169,12 +173,13 @@ function BookedChart({ rows, selected, onSelect }: MonthsChartProps) {
   const { colors, axisTick, steps } = useAnalyticsChartColors();
   const [online, panel] = twoTones(steps);
   const pick = useMonthPick(rows, onSelect);
+  const animate = useChartAnimation();
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="gap-3">
         <div>
           <CardTitle>Citas por mes</CardTitle>
-          <CardDescription>Sin las canceladas: las reservadas desde la página y las que agendó el negocio.</CardDescription>
+          <CardDescription>Sin las canceladas: online y del panel.</CardDescription>
         </div>
         <ChartLegend
           items={[
@@ -205,19 +210,15 @@ function BookedChart({ rows, selected, onSelect }: MonthsChartProps) {
                   { label: "Total", value: formatCount(row.booked ?? 0), color: "transparent" },
                 ])}
               />
-              <Bar dataKey="online" stackId="citas" maxBarSize={24} isAnimationActive={false}>
+              <Bar dataKey="online" stackId="citas" maxBarSize={28} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS}>
                 {barCells(rows, online)}
               </Bar>
-              <Bar dataKey="panel" stackId="citas" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
+              <Bar dataKey="panel" stackId="citas" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS}>
                 {barCells(rows, panel)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <ChartTable
-          head={["Mes", "Citas", "Online", "Del panel"]}
-          rows={rows.map((row) => [rowTitle(row), valueOr(row.booked, formatCount), valueOr(row.online, formatCount), valueOr(row.panel, formatCount)])}
-        />
       </CardContent>
     </Card>
   );
@@ -234,9 +235,18 @@ function rateChange(last: Row | undefined, previous: Row | undefined, key: Analy
 }
 
 /** Una tasa en su gráfica pequeña: los meses cerrados en línea llena y el mes en curso, punteado. */
+/** Por qué una tasa no tiene ningún valor en los meses (spec 066, RF-018). */
+const NO_RATE: Record<AnalyticsRateKey, string> = {
+  onlineRate: "no hay citas en estos meses.",
+  noShowRate: "todavía no hay citas cerradas.",
+  cancelRate: "no hay citas en estos meses.",
+  confirmRate: "nadie usa todavía los recordatorios ni «Confirmo que voy».",
+};
+
 function RateChart({ rateKey, rows, selected, onSelect }: MonthsChartProps & { rateKey: AnalyticsRateKey }) {
   const { colors, axisTick } = useAnalyticsChartColors();
   const pick = useMonthPick(rows, onSelect);
+  const animate = useChartAnimation();
   const closed = rows.filter((row) => row.ready && !row.partial && row.rates?.[rateKey] != null);
   const last = closed.at(-1);
   const previous = closed.at(-2);
@@ -252,6 +262,14 @@ function RateChart({ rateKey, rows, selected, onSelect }: MonthsChartProps & { r
   });
   const change = rateChange(last, previous, rateKey);
   const label = RATE_LABELS[rateKey];
+  if (!rows.some((row) => row.rates?.[rateKey] != null)) {
+    return (
+      <div className="min-w-0 space-y-1">
+        <p className="text-sm font-medium">{label}</p>
+        <p className="flex h-28 items-center justify-center rounded-lg bg-muted/60 px-4 text-center text-xs text-muted-foreground">Sin datos: {NO_RATE[rateKey]}</p>
+      </div>
+    );
+  }
   return (
     <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -304,7 +322,8 @@ function RateChart({ rateKey, rows, selected, onSelect }: MonthsChartProps & { r
               strokeOpacity={PARTIAL_OPACITY + 0.2}
               dot={{ r: 3, fill: colors.series, fillOpacity: PARTIAL_OPACITY, strokeWidth: 0 }}
               activeDot={ACTIVE_DOT}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationDuration={CHART_ANIMATION_MS}
             />
             <Line
               dataKey="closed"
@@ -312,7 +331,8 @@ function RateChart({ rateKey, rows, selected, onSelect }: MonthsChartProps & { r
               strokeWidth={2}
               dot={{ r: 3, fill: colors.series, strokeWidth: 0 }}
               activeDot={ACTIVE_DOT}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationDuration={CHART_ANIMATION_MS}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -322,23 +342,18 @@ function RateChart({ rateKey, rows, selected, onSelect }: MonthsChartProps & { r
 }
 
 function RatesCard(props: MonthsChartProps) {
-  const { rows } = props;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Las tasas, mes a mes</CardTitle>
         <CardDescription>Con todas las citas de la plataforma juntas. El mes en curso va punteado: todavía cambia.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+      <CardContent>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
           {RATE_KEYS.map((key) => (
             <RateChart key={key} rateKey={key} {...props} />
           ))}
         </div>
-        <ChartTable
-          head={["Mes", ...RATE_KEYS.map((key) => RATE_LABELS[key])]}
-          rows={rows.map((row) => [rowTitle(row), ...RATE_KEYS.map((key) => (row.ready ? formatRate(row.rates?.[key] ?? null) : "Sin preparar"))])}
-        />
       </CardContent>
     </Card>
   );
@@ -350,13 +365,14 @@ function RevenueChart({ rows, selected, onSelect }: MonthsChartProps) {
   const pick = useMonthPick(rows, onSelect);
   const otherCurrency = Math.max(0, ...rows.map((row) => row.otherCurrency));
   const money = (value: number) => formatCurrency(value, USD);
+  const animate = useChartAnimation();
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="gap-3">
         <div>
           <CardTitle>Ingresos por mes</CardTitle>
           <CardDescription>
-            En dólares: lo estimado con el precio de las citas atendidas y lo que se marcó como cobrado.
+            En dólares, con el precio de las citas atendidas.
             {otherCurrency > 0 && ` Los negocios en otra moneda (${plural(otherCurrency, "negocio", "negocios")}) no se suman.`}
           </CardDescription>
         </div>
@@ -388,109 +404,99 @@ function RevenueChart({ rows, selected, onSelect }: MonthsChartProps) {
                   { label: "Cobrados", value: money(row.collected ?? 0), color: collected },
                 ])}
               />
-              <Bar dataKey="estimated" radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false}>
+              <Bar dataKey="estimated" radius={[4, 4, 0, 0]} maxBarSize={16} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS}>
                 {barCells(rows, estimated)}
               </Bar>
-              <Bar dataKey="collected" radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false}>
+              <Bar dataKey="collected" radius={[4, 4, 0, 0]} maxBarSize={16} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS}>
                 {barCells(rows, collected)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <ChartTable
-          head={["Mes", "Estimados", "Cobrados"]}
-          rows={rows.map((row) => [rowTitle(row), valueOr(row.estimated, money), valueOr(row.collected, money)])}
-        />
       </CardContent>
     </Card>
   );
 }
 
-function GrowthCard({ rows, selected, onSelect }: MonthsChartProps) {
-  const { colors, axisTick, steps } = useAnalyticsChartColors();
-  const [active, created] = twoTones(steps);
-  const pickBusinesses = useMonthPick(rows, onSelect);
-  const pickClients = useMonthPick(rows, onSelect);
+/**
+ * «Mes por mes» (spec 066, RF-017): una fila por mes, del más reciente al más viejo, con todas sus cifras. Reemplaza la
+ * gráfica de negocios y pacientes y las tablas de cada gráfica. Tocar un mes preparado (o Enter en su fila) lo elige.
+ */
+function MonthsTable({ rows, selected, onSelect }: MonthsChartProps) {
+  const money = (value: number) => formatCurrency(value, USD);
+  const ordered = [...rows].reverse();
+  const choose = (row: Row) => {
+    if (row.ready) onSelect(row.month);
+  };
+  const chooseWithKeyboard = (event: KeyboardEvent<HTMLTableRowElement>, row: Row) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    choose(row);
+  };
+  const head = ["Citas", "Online", "Del panel", "Ingresos est.", "Cobrado", "Negocios con citas", "Negocios nuevos", "Pacientes nuevos"];
   return (
-    <Card>
-      <CardHeader className="gap-3">
-        <div>
-          <CardTitle>Negocios y pacientes</CardTitle>
-          <CardDescription>Negocios activos con alguna cita en el mes y negocios nuevos; abajo, los pacientes nuevos, que van en otra escala.</CardDescription>
-        </div>
-        <ChartLegend
-          items={[
-            { label: "Con citas", color: active, square: true },
-            { label: "Nuevos", color: created, square: true },
-          ]}
-        />
+    <Card className="gap-0 pb-0">
+      <CardHeader className="border-b">
+        <CardTitle>Mes por mes</CardTitle>
+        <CardDescription>Todas las cifras de cada mes, del más reciente al más viejo.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div
-          className="h-44 cursor-pointer"
-          onClick={pickBusinesses.onClick}
-          role="img"
-          aria-label={`Negocios por mes. ${describe(rows, (row) => `${formatCount(row.withAppointments ?? 0)} con citas y ${formatCount(row.newBusinesses ?? 0)} nuevos`)}.`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -4 }} barGap={2}>
-              <CartesianGrid vertical={false} stroke={colors.grid} />
-              {selectedArea(rows, selected, colors.soft)}
-              <PickLayer register={pickBusinesses.register} />
-              <XAxis dataKey="month" tickFormatter={monthName} interval="preserveStartEnd" minTickGap={2} height={46} tickLine={false} axisLine={{ stroke: colors.axis }} tick={monthTick(rows, selected, axisTick.fill)} />
-              <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={formatCount} />
-              <Tooltip
-                cursor={{ fill: colors.cursor }}
-                content={monthTooltip(rows, colors.previous, (row) => [
-                  { label: "Con citas", value: formatCount(row.withAppointments ?? 0), color: active },
-                  { label: "Nuevos", value: formatCount(row.newBusinesses ?? 0), color: created },
-                ])}
-              />
-              <Bar dataKey="withAppointments" radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false}>
-                {barCells(rows, active)}
-              </Bar>
-              <Bar dataKey="newBusinesses" radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false}>
-                {barCells(rows, created)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="space-y-1">
-          <p className="text-sm font-medium">Pacientes nuevos</p>
-          <div
-            className="h-32 cursor-pointer"
-            onClick={pickClients.onClick}
-            role="img"
-            aria-label={`Pacientes nuevos por mes. ${describe(rows, (row) => formatCount(row.newClients ?? 0))}.`}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={rows} margin={{ top: 6, right: 8, bottom: 0, left: -4 }}>
-                <CartesianGrid vertical={false} stroke={colors.grid} />
-                {selectedArea(rows, selected, colors.soft)}
-                <PickLayer register={pickClients.register} />
-                <XAxis dataKey="month" tickFormatter={monthName} interval="preserveStartEnd" minTickGap={2} height={46} tickLine={false} axisLine={{ stroke: colors.axis }} tick={monthTick(rows, selected, axisTick.fill)} />
-                <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={40} tickCount={3} tickFormatter={formatCount} />
-                <Tooltip
-                  cursor={{ fill: colors.cursor }}
-                  content={monthTooltip(rows, colors.previous, (row) => [{ label: "Pacientes nuevos", value: formatCount(row.newClients ?? 0), color: colors.series }])}
-                />
-                <Bar dataKey="newClients" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
-                  {barCells(rows, colors.series)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-        <ChartTable
-          head={["Mes", "Negocios con citas", "Negocios nuevos", "Pacientes nuevos"]}
-          rows={rows.map((row) => [
-            rowTitle(row),
-            valueOr(row.withAppointments, formatCount),
-            valueOr(row.newBusinesses, formatCount),
-            valueOr(row.newClients, formatCount),
-          ])}
-        />
-      </CardContent>
+      <div className="relative overflow-x-auto">
+        <table className="w-full min-w-[52rem] border-separate border-spacing-0 text-sm">
+          <caption className="sr-only">Las cifras de cada mes, del más reciente al más viejo</caption>
+          <thead>
+            <tr className="bg-muted/60 [&>th]:border-b">
+              <th scope="col" className="sticky left-0 z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground shadow-[inset_-1px_0_0_var(--border)]">
+                Mes
+              </th>
+              {head.map((label) => (
+                <th key={label} scope="col" className="px-3 py-2.5 text-right align-bottom text-xs font-medium text-muted-foreground">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ordered.map((row) => {
+              const chosen = row.month === selected;
+              const cells = [
+                valueOr(row.booked, formatCount),
+                valueOr(row.online, formatCount),
+                valueOr(row.panel, formatCount),
+                valueOr(row.estimated, money),
+                valueOr(row.collected, money),
+                valueOr(row.withAppointments, formatCount),
+                valueOr(row.newBusinesses, formatCount),
+                valueOr(row.newClients, formatCount),
+              ];
+              return (
+                <tr
+                  key={row.month}
+                  tabIndex={row.ready ? 0 : -1}
+                  aria-current={chosen ? "true" : undefined}
+                  onClick={() => choose(row)}
+                  onKeyDown={(event) => chooseWithKeyboard(event, row)}
+                  className={cn(
+                    "outline-none [&>*]:border-b [&>*]:border-border/60 last:[&>*]:border-b-0",
+                    row.ready && "cursor-pointer hover:[&>*]:bg-muted/40 focus-visible:[&>*]:bg-accent",
+                    chosen && "[&>*]:bg-accent/60",
+                  )}
+                >
+                  <th scope="row" className={cn("sticky left-0 z-10 bg-card px-3 py-2.5 text-left font-semibold shadow-[inset_-1px_0_0_var(--border)]", chosen && "text-ink")}>
+                    {monthLabel(row.month)}
+                    {row.partial && <span className="ml-1.5 text-xs font-normal text-muted-foreground">hasta hoy</span>}
+                    {chosen && <span className="sr-only"> (elegido)</span>}
+                  </th>
+                  {cells.map((value, index) => (
+                    <td key={head[index]} className={cn("px-3 py-2.5 text-right tabular-nums", !row.ready && "text-muted-foreground")}>
+                      {row.ready ? value : index === 0 ? "Sin preparar" : "—"}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }
@@ -520,26 +526,27 @@ export function MonthsTab({
       <p className="text-sm text-muted-foreground">
         De {monthLabel(rows[0].month).toLowerCase()} a {monthLabel(rows.at(-1)!.month).toLowerCase()}. Toca un mes para verlo en las demás pestañas.
       </p>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <BookedChart {...props} />
-        <RatesCard {...props} />
         <RevenueChart {...props} />
-        <GrowthCard {...props} />
       </div>
+      <RatesCard {...props} />
+      <MonthsTable {...props} />
     </div>
   );
 }
 
-/** Mientras llegan los meses: las cuatro tarjetas del mismo alto, para que nada salte. */
+/** Mientras llegan los meses: las tarjetas del mismo alto, para que nada salte. */
 export function MonthsTabSkeleton() {
   return (
     <div className="space-y-4" role="status" aria-label="Cargando los meses">
       <Skeleton className="h-5 w-full max-w-md" />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
-        {[0, 1, 2, 3].map((index) => (
-          <Skeleton key={index} className="h-[25rem] rounded-xl" />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {[0, 1].map((index) => (
+          <Skeleton key={index} className="h-[21rem] rounded-xl" />
         ))}
       </div>
+      <Skeleton className="h-[14rem] rounded-xl" />
     </div>
   );
 }

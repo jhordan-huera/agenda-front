@@ -1,24 +1,27 @@
-import { CalendarRange, ChartNoAxesCombined, HeartPulse, Shapes, Sparkles, Table2 } from "@/components/icons";
-import { useEffect, useState } from "react";
+import { CalendarRange, ChartNoAxesCombined, HeartPulse, Info, Shapes, Sparkles, Table2 } from "@/components/icons";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { computedLabel } from "@/features/admin/analytics/analytics-format";
+import { AnalyticsKpis, AnalyticsKpisSkeleton } from "@/features/admin/analytics/analytics-kpis";
+import { ENTERING_MS, PanelEnteringContext } from "@/features/admin/analytics/analytics-motion";
 import { isMonth, monthLabel, periodFromParams, periodLabel, periodParams } from "@/features/admin/analytics/analytics-period";
 import { MonthsTab, MonthsTabSkeleton } from "@/features/admin/analytics/charts/months-tab";
-import { CompareTab } from "@/features/admin/analytics/compare-tab";
+import type { Direction, MetricKey } from "@/features/admin/analytics/compare-metrics";
+import { CompareTab, type SortRequest } from "@/features/admin/analytics/compare-tab";
 import { HealthTab } from "@/features/admin/analytics/health-tab";
 import { TypesTab } from "@/features/admin/analytics/types-tab";
 import { UsageTab } from "@/features/admin/analytics/usage-tab";
 import { useAdminAnalytics, useAdminAnalyticsMonths } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getZonedNow } from "@/lib/time";
-import type { AnalyticsMonth, AnalyticsPeriod, AnalyticsPeriodDays } from "@/types";
+import type { AnalyticsMonth, AnalyticsPeriod, AnalyticsPeriodDays, ISODate } from "@/types";
 
 /**
  * Pestañas de la analítica (spec 016; «Mes a mes», spec 057). Van en la dirección (`?pestana=`, y el periodo en
@@ -36,13 +39,36 @@ const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.val
 const PERIODS: AnalyticsPeriodDays[] = [30, 90];
 const DEFAULT_PERIOD: AnalyticsPeriod = { days: 30 };
 const HEALTH_NOTICE = "La salud y las oportunidades de venta son de hoy, no de un mes: se muestran las de los últimos 30 días.";
+/** Cada panel: montado siempre (no pierde los filtros) y, al abrirse, con `data-entering` para su animación. */
+const PANEL = "analytics-panel data-[state=inactive]:hidden";
+
+/** «Datos de hoy a las 07:20», con la explicación de cuándo se preparan al tocarlo. */
+function ComputedChip({ computedAt, today }: { computedAt: string; today: ISODate }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex h-6 items-center gap-1.5 rounded-full bg-card px-2.5 text-xs text-foreground ring-1 ring-foreground/10 transition-colors outline-none hover:bg-accent/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+          {computedLabel(computedAt, today)}
+          <Info className="size-3.5 text-muted-foreground" aria-hidden />
+          <span className="sr-only">. Cuándo se preparan las cifras</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 text-sm">
+        Agenda360 prepara la analítica una vez al día, después de las 06:00. Lo que pase después sale en la próxima.
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 /**
- * Analítica del super admin (spec 016): compara los negocios, los sitúa frente a su tipo, dice a quién
- * llamar y a quién ofrecerle un plan mejor, y qué valor les da Agenda360. Las cifras las prepara el cron
- * una vez al día (la «foto»): la página sólo la lee, así que se carga como cualquier otra de /admin.
- * Desde la spec 057 también por mes (el selector «Mes») y los últimos 12 meses en «Mes a mes».
- * Sin datos de pacientes: sólo cifras por negocio y el contacto de cada propietario.
+ * Analítica del super admin (spec 016; por mes, spec 057; «Tablero compacto», spec 066): arriba el periodo y una franja
+ * con las cifras clave de toda la plataforma, igual en las cinco pestañas; debajo, cada pestaña en filas de tarjetas de
+ * la misma altura. Las cifras las prepara el cron una vez al día (la «foto»): la página sólo la lee. Sin datos de
+ * pacientes: sólo cifras por negocio y el contacto de cada propietario.
  */
 export default function AdminAnalyticsPage() {
   const [params, setParams] = useSearchParams();
@@ -52,10 +78,22 @@ export default function AdminAnalyticsPage() {
     return isTab(requested) ? requested : "comparar";
   });
   const [period, setPeriod] = useState<AnalyticsPeriod>(() => periodFromParams(params));
+  // La pestaña que acaba de abrirse (spec 066, historia 6): su panel lleva `data-entering` durante ENTERING_MS.
+  const [entering, setEntering] = useState<Tab | null>(null);
+  const enteringTimer = useRef<number | undefined>(undefined);
+  // «Sin cerrar» y «Salud» de la franja piden a «Comparar» un orden; `id` cambia en cada toque.
+  const [sortRequest, setSortRequest] = useState<SortRequest | null>(null);
 
-  const changeTab = (value: string) => {
-    if (!isTab(value)) return;
+  const enter = useCallback((value: Tab) => {
+    setEntering(value);
+    window.clearTimeout(enteringTimer.current);
+    enteringTimer.current = window.setTimeout(() => setEntering(null), ENTERING_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(enteringTimer.current), []);
+
+  const showTab = (value: Tab) => {
     setTab(value);
+    enter(value);
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -64,6 +102,9 @@ export default function AdminAnalyticsPage() {
       },
       { replace: true },
     );
+  };
+  const changeTab = (value: string) => {
+    if (isTab(value)) showTab(value);
   };
   const changePeriod = (next: AnalyticsPeriod) => {
     setPeriod(next);
@@ -74,6 +115,26 @@ export default function AdminAnalyticsPage() {
     if (isMonth(value)) changePeriod({ month: value });
   };
   const selectMonth = (value: AnalyticsMonth) => changePeriod({ month: value });
+  const tabsTop = useRef<HTMLDivElement>(null);
+  /** «Sin cerrar» y «Salud» de la franja: «Comparar» ordenada por esa cifra y, si queda lejos (en el celular), a la vista. */
+  const pickFromKpis = (metric: MetricKey, direction: Direction) => {
+    setSortRequest({ metric, direction, id: Date.now() });
+    if (tab !== "comparar") showTab("comparar");
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set("pestana", "comparar");
+        next.set("cifra", metric);
+        return next;
+      },
+      { replace: true },
+    );
+    const top = tabsTop.current;
+    if (top && top.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      top.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }
+  };
 
   const months = useAdminAnalyticsMonths();
   const available = months.data?.available;
@@ -99,58 +160,69 @@ export default function AdminAnalyticsPage() {
   const today = getZonedNow(DEFAULT_TIMEZONE).date;
   const tabs = TABS.filter((item) => item.value !== "meses" || withMonths);
 
+  // Al llegar la primera foto, la pestaña abierta también entra con su animación.
+  const ready = Boolean(snapshot);
+  const openTab = useRef(activeTab);
+  useEffect(() => {
+    openTab.current = activeTab;
+  });
+  useEffect(() => {
+    if (ready) enter(openTab.current);
+  }, [ready, enter]);
+
+  const panel = (value: Tab) => ({
+    value,
+    forceMount: true as const,
+    className: PANEL,
+    "data-entering": entering === value ? "" : undefined,
+  });
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageTitle title="Analítica" />
-      <PageHeader
-        title="Analítica"
-        description={
-          snapshot ? (
-            <>
-              {periodLabel(snapshot)}
-              <span className="block text-xs">
-                {computedLabel(snapshot.computedAt, today)}. Se preparan una vez al día: lo que pase después sale en la próxima.
-              </span>
-            </>
-          ) : (
-            "Cómo le va a cada negocio, frente a los demás y frente a su tipo."
-          )
-        }
-        actions={
-          <>
-            {/* Con un mes elegido, ninguna de las dos queda marcada. */}
-            <Tabs value={"days" in shown ? String(shown.days) : ""} onValueChange={changeDays}>
-              <TabsList aria-label="Periodo">
-                {PERIODS.map((days) => (
-                  <TabsTrigger key={days} value={String(days)} className="px-3">
-                    {days} días
-                  </TabsTrigger>
+      {/* El encabezado (spec 066): el título con cuándo se prepararon las cifras, el periodo en una línea y, a la
+          derecha, «30 días», «90 días» y el mes, sin partirse. */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 className="text-3xl font-extrabold tracking-[-0.02em]">Analítica</h1>
+            {snapshot && <ComputedChip computedAt={snapshot.computedAt} today={today} />}
+          </div>
+          <p className="text-muted-foreground">{snapshot ? periodLabel(snapshot) : "Cómo le va a cada negocio, frente a los demás y frente a su tipo."}</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {/* Con un mes elegido, ninguna de las dos queda marcada. */}
+          <Tabs value={"days" in shown ? String(shown.days) : ""} onValueChange={changeDays}>
+            <TabsList aria-label="Periodo">
+              {PERIODS.map((days) => (
+                <TabsTrigger key={days} value={String(days)} className="px-3">
+                  {days} días
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          {withMonths && (
+            <Select value={month ?? ""} onValueChange={changeMonth} disabled={!available?.length}>
+              <SelectTrigger aria-label="Mes" className="w-full bg-background sm:w-52">
+                <SelectValue placeholder="Un mes" />
+              </SelectTrigger>
+              <SelectContent position="popper" align="end">
+                {available?.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {monthLabel(option)}
+                    {option === currentMonth ? ", hasta hoy" : ""}
+                  </SelectItem>
                 ))}
-              </TabsList>
-            </Tabs>
-            {withMonths && (
-              <Select value={month ?? ""} onValueChange={changeMonth} disabled={!available?.length}>
-                <SelectTrigger aria-label="Mes" className="w-full bg-background sm:w-56">
-                  <SelectValue placeholder="Mes" />
-                </SelectTrigger>
-                <SelectContent position="popper" align="end">
-                  {available?.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {monthLabel(option)}
-                      {option === currentMonth ? ", hasta hoy" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </>
-        }
-      />
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      </div>
 
       {analytics.isPending ? (
-        <div className="space-y-4">
-          <Skeleton className="h-11 w-full max-w-xl" />
-          <Skeleton className="h-9 w-full" />
+        <div className="space-y-5">
+          <AnalyticsKpisSkeleton />
+          <Skeleton className="h-11 w-full" />
           <Skeleton className="h-96 rounded-xl" />
         </div>
       ) : analytics.isError ? (
@@ -162,60 +234,72 @@ export default function AdminAnalyticsPage() {
           description="Agenda360 prepara la analítica una vez al día, después de las 06:00. Vuelve en unos minutos."
         />
       ) : (
-        <Tabs value={activeTab} onValueChange={changeTab} className="gap-5">
-          <div className="overflow-x-auto border-b">
-            <TabsList
-              variant="line"
-              aria-label="Secciones de la analítica"
-              className="w-full justify-between gap-2 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4"
-            >
-              {tabs.map(({ value, label, short, icon: Icon }) => (
-                <TabsTrigger
-                  key={value}
-                  value={value}
-                  aria-label={label}
-                  className="flex-none px-1 text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
-                >
-                  <Icon aria-hidden className="hidden sm:block" />
-                  <span className="sm:hidden">{short}</span>
-                  <span className="hidden sm:inline">{label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-          {/* Montadas siempre: los filtros y el orden de la tabla no se pierden al cambiar de pestaña. */}
-          <TabsContent value="comparar" forceMount className="data-[state=inactive]:hidden">
-            <CompareTab snapshot={snapshot} today={today} />
-          </TabsContent>
-          {withMonths && (
-            <TabsContent value="meses" forceMount className="data-[state=inactive]:hidden">
-              {months.data ? <MonthsTab series={months.data.series} selected={month} onSelect={selectMonth} /> : <MonthsTabSkeleton />}
+        <>
+          <AnalyticsKpis snapshot={snapshot} onPick={pickFromKpis} />
+          <Tabs ref={tabsTop} value={activeTab} onValueChange={changeTab} className="scroll-mt-20 gap-5 lg:scroll-mt-6">
+            <div className="overflow-x-auto border-b">
+              <TabsList
+                variant="line"
+                aria-label="Secciones de la analítica"
+                className="w-full justify-between gap-2 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4"
+              >
+                {tabs.map(({ value, label, short, icon: Icon }) => (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    aria-label={label}
+                    className="flex-none px-1 text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
+                  >
+                    <Icon aria-hidden className="hidden sm:block" />
+                    <span className="sm:hidden">{short}</span>
+                    <span className="hidden sm:inline">{label}</span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+            <TabsContent {...panel("comparar")}>
+              <PanelEnteringContext value={entering === "comparar"}>
+                <CompareTab snapshot={snapshot} today={today} sortRequest={sortRequest} />
+              </PanelEnteringContext>
             </TabsContent>
-          )}
-          <TabsContent value="tipos" forceMount className="data-[state=inactive]:hidden">
-            <TypesTab snapshot={snapshot} />
-          </TabsContent>
-          <TabsContent value="salud" forceMount className="data-[state=inactive]:hidden">
-            {!month ? (
-              <HealthTab snapshot={snapshot} />
-            ) : health.data ? (
-              <HealthTab snapshot={health.data} notice={HEALTH_NOTICE} />
-            ) : health.isError ? (
-              <ErrorState onRetry={() => health.refetch()} />
-            ) : health.isPending ? (
-              <Skeleton className="h-96 rounded-xl" />
-            ) : (
-              <EmptyState
-                icon={HeartPulse}
-                title="La salud se prepara cada mañana"
-                description="La de los últimos 30 días todavía no está lista. Vuelve en unos minutos."
-              />
+            {withMonths && (
+              <TabsContent {...panel("meses")}>
+                <PanelEnteringContext value={entering === "meses"}>
+                  {months.data ? <MonthsTab series={months.data.series} selected={month} onSelect={selectMonth} /> : <MonthsTabSkeleton />}
+                </PanelEnteringContext>
+              </TabsContent>
             )}
-          </TabsContent>
-          <TabsContent value="uso" forceMount className="data-[state=inactive]:hidden">
-            <UsageTab snapshot={snapshot} />
-          </TabsContent>
-        </Tabs>
+            <TabsContent {...panel("tipos")}>
+              <PanelEnteringContext value={entering === "tipos"}>
+                <TypesTab snapshot={snapshot} />
+              </PanelEnteringContext>
+            </TabsContent>
+            <TabsContent {...panel("salud")}>
+              <PanelEnteringContext value={entering === "salud"}>
+                {!month ? (
+                  <HealthTab snapshot={snapshot} />
+                ) : health.data ? (
+                  <HealthTab snapshot={health.data} notice={HEALTH_NOTICE} />
+                ) : health.isError ? (
+                  <ErrorState onRetry={() => health.refetch()} />
+                ) : health.isPending ? (
+                  <Skeleton className="h-96 rounded-xl" />
+                ) : (
+                  <EmptyState
+                    icon={HeartPulse}
+                    title="La salud se prepara cada mañana"
+                    description="La de los últimos 30 días todavía no está lista. Vuelve en unos minutos."
+                  />
+                )}
+              </PanelEnteringContext>
+            </TabsContent>
+            <TabsContent {...panel("uso")}>
+              <PanelEnteringContext value={entering === "uso"}>
+                <UsageTab snapshot={snapshot} />
+              </PanelEnteringContext>
+            </TabsContent>
+          </Tabs>
+        </>
       )}
     </div>
   );
