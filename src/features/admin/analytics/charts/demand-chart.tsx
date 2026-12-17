@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CategoryAnalytics, DayOfWeek } from "@/types";
-import { ChartTable, TooltipBox } from "../../chart-parts";
+import { TooltipBox } from "../../chart-parts";
 import { dayName, formatCount, hourLabel } from "../analytics-format";
+import { CHART_ANIMATION_MS, useChartAnimation } from "../analytics-motion";
 import { demandOf } from "../analytics-period";
 import { useAnalyticsChartColors } from "./analytics-chart-colors";
 
 const ALL = "todos";
 const NO_TYPE = "sin-tipo";
 
-/** «lun», «mar»… en el eje; el nombre entero en la ayuda y en la tabla. */
+/** «lun», «mar»… en el eje; el nombre entero en la ayuda. */
 const shortDay = (day: DayOfWeek) => dayName(day).slice(0, 3).toLowerCase();
 
 interface Point {
@@ -23,7 +24,9 @@ interface Point {
 
 function DemandBars({ title, points, label }: { title: string; points: Point[]; label: string }) {
   const { colors, axisTick } = useAnalyticsChartColors();
+  const animate = useChartAnimation();
   const busiest = points.reduce<Point | null>((top, point) => (point.appointments > (top?.appointments ?? 0) ? point : top), null);
+  // La barra de más demanda, del color del panel; las demás, del mismo color más suave (en claro y en oscuro).
 
   function DemandTooltip({ active, payload }: TooltipContentProps) {
     const point = payload?.[0]?.payload as Point | undefined;
@@ -43,12 +46,23 @@ function DemandBars({ title, points, label }: { title: string; points: Point[]; 
           aria-label={`${label}: ${points.map((point) => `${point.title}, ${formatCount(point.appointments)}`).join("; ")}.${busiest ? ` Más demanda: ${busiest.title}.` : ""}`}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={points} margin={{ top: 6, right: 4, bottom: 0, left: -4 }}>
+            <BarChart data={points} margin={{ top: 16, right: 4, bottom: 0, left: -4 }}>
               <CartesianGrid vertical={false} stroke={colors.grid} />
               <XAxis dataKey="tick" tick={axisTick} tickLine={false} axisLine={{ stroke: colors.axis }} interval="preserveStartEnd" minTickGap={4} />
-              <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={36} tickCount={4} tickFormatter={formatCount} />
+              <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={32} tickCount={4} tickFormatter={formatCount} />
               <Tooltip content={DemandTooltip} cursor={{ fill: colors.cursor }} />
-              <Bar dataKey="appointments" fill={colors.series} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+              <Bar dataKey="appointments" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS}>
+                {points.map((point) => (
+                  <Cell key={point.key} fill={colors.series} fillOpacity={point === busiest ? 1 : 0.45} />
+                ))}
+                <LabelList
+                  dataKey="appointments"
+                  position="top"
+                  fontSize={10}
+                  fill={axisTick.fill}
+                  formatter={(value: unknown) => (Number(value) > 0 ? formatCount(Number(value)) : "")}
+                />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -58,8 +72,9 @@ function DemandBars({ title, points, label }: { title: string; points: Point[]; 
 }
 
 /**
- * «Por tipo» (spec 057, RF-018): la demanda del periodo por día de la semana (de lunes a domingo) y por hora de inicio,
- * de todos los tipos juntos o de uno. Las fotos de antes de la 057 no traen la demanda entera: lo dice.
+ * «Demanda» (spec 057, RF-018; spec 066): las citas del periodo por día de la semana (de lunes a domingo) y por hora de
+ * inicio, de todos los tipos juntos o de uno. Cada barra lleva su cifra encima; la de más demanda va en el color del
+ * panel. Las fotos de antes de la 057 no traen la demanda entera: lo dice.
  */
 export function DemandChart({ categories }: { categories: CategoryAnalytics[] }) {
   const [type, setType] = useState(ALL);
@@ -81,17 +96,17 @@ export function DemandChart({ categories }: { categories: CategoryAnalytics[] })
   const empty = days.every((point) => point.appointments === 0);
 
   return (
-    <Card>
-      <CardHeader className="gap-3">
+    <Card className="h-full">
+      <CardHeader className="gap-3 sm:grid-cols-[1fr_auto]">
         <div>
           <CardTitle>Demanda</CardTitle>
-          <CardDescription>Citas del periodo sin las canceladas, por el día y la hora en que empiezan, en la hora de cada negocio.</CardDescription>
+          <CardDescription>Cuándo empiezan las citas.</CardDescription>
         </div>
         <Select value={chosen ? type : ALL} onValueChange={setType}>
-          <SelectTrigger aria-label="Tipo de negocio de la demanda" className="w-full bg-background sm:w-56">
+          <SelectTrigger aria-label="Tipo de negocio de la demanda" className="w-full bg-background sm:w-48">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent position="popper">
+          <SelectContent position="popper" align="end">
             <SelectItem value={ALL}>Todos los tipos</SelectItem>
             {categories.map((category) => (
               <SelectItem key={category.id ?? NO_TYPE} value={category.id ?? NO_TYPE}>
@@ -101,22 +116,16 @@ export function DemandChart({ categories }: { categories: CategoryAnalytics[] })
           </SelectContent>
         </Select>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent>
         {!demand ? (
           <p className="flex h-40 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
             Estas cifras son de antes de las gráficas: la demanda por día y por hora sale en las de mañana.
           </p>
         ) : (
-          <>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <DemandBars title="Por día de la semana" label="Citas por día de la semana" points={empty ? [] : days} />
-              <DemandBars title="Por hora de inicio" label="Citas por hora de inicio" points={hours} />
-            </div>
-            <ChartTable
-              head={["Cuándo", "Citas"]}
-              rows={[...days, ...hours].map((point) => [point.title, formatCount(point.appointments)])}
-            />
-          </>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <DemandBars title="Por día de la semana" label="Citas por día de la semana" points={empty ? [] : days} />
+            <DemandBars title="Por hora de inicio" label="Citas por hora de inicio" points={hours} />
+          </div>
         )}
       </CardContent>
     </Card>

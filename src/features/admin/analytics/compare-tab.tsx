@@ -3,6 +3,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PLANS, getPlan } from "@/lib/constants/plans";
@@ -12,9 +13,10 @@ import type { AnalyticsSnapshot, BusinessAnalytics, ISODate, PlanId } from "@/ty
 import { FilterChips } from "../filter-chips";
 import { categoryOf } from "./analytics-format";
 import { monthLabel } from "./analytics-period";
+import { compareTotals } from "./analytics-view";
 import { BusinessAnalyticsSheet } from "./business-analytics-sheet";
-import { TopBusinessesChart } from "./charts/top-businesses-chart";
 import {
+  columnsFor,
   CSV_METRICS,
   DEFAULT_METRIC,
   groupsFor,
@@ -26,8 +28,7 @@ import {
   type Direction,
   type MetricKey,
 } from "./compare-metrics";
-import { CompareRanking } from "./compare-ranking";
-import { CompareSummary } from "./compare-summary";
+import { CompareTable } from "./compare-table";
 
 type PlanFilter = PlanId | "all";
 /** El tipo elegido: su id, «Sin tipo» (none) o todos. */
@@ -37,14 +38,21 @@ const NO_TYPE = "none";
 
 const typeKey = (business: BusinessAnalytics) => business.category.id ?? NO_TYPE;
 
+/** Un orden pedido desde fuera (la franja de cifras): `id` cambia en cada toque, aunque se repita la cifra. */
+export interface SortRequest {
+  metric: MetricKey;
+  direction: Direction;
+  id: number;
+}
+
 /**
- * Pestaña «Comparar» (Historia 1): arriba, el resumen de los negocios que se ven; debajo, el ranking por
- * la cifra elegida («Comparar por»), con su barra. Se filtra por tipo y plan, se busca por nombre y se
- * descarga en CSV con todas las cifras, sea cual sea la elegida. Tocar un negocio abre su detalle. La cifra
- * va en la dirección (`?cifra=`) para poder compartirla. Sólo salen los negocios activos: los suspendidos
- * no están en la analítica (2026-11-10).
+ * Pestaña «Comparar» (spec 016; una sola tabla, spec 066): la barra de herramientas en una fila (buscar, tipo, plan,
+ * «Ordenar por» y CSV) y la tabla de negocios con sus cifras principales. Se ordena por la cifra elegida o tocando el
+ * título de una columna; la cifra va en la dirección (`?cifra=`) para poder compartirla. El CSV lleva todas las cifras,
+ * sea cual sea la elegida. Tocar un negocio abre su detalle. Sólo salen los negocios activos: los suspendidos no están
+ * en la analítica (2026-11-10).
  */
-export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; today: ISODate }) {
+export function CompareTab({ snapshot, today, sortRequest }: { snapshot: AnalyticsSnapshot; today: ISODate; sortRequest?: SortRequest | null }) {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [type, setType] = useState<TypeFilter>(ALL_TYPES);
@@ -54,8 +62,7 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
     return { metric: isMetricKey(requested) ? requested : DEFAULT_METRIC, direction: "desc" };
   });
   const [selected, setSelected] = useState<{ id: string; open: boolean } | null>(null);
-  const rankingTop = useRef<HTMLDivElement>(null);
-  // El negocio que abrió el panel: al cerrarlo, el foco vuelve a él.
+  // La fila que abrió el panel: al cerrarlo, el foco vuelve a ella.
   const opener = useRef<HTMLElement | null>(null);
   const labelId = useId();
 
@@ -76,7 +83,7 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
   const searched = all.filter((business) => matchesSearch(business) && matchesType(business));
   const planCount = (value: PlanFilter) => searched.filter((business) => matchesPlan(business, value)).length;
   const visible = searched.filter((business) => matchesPlan(business, plan));
-  // Con un mes no salen las cifras de hoy: si el ranking estaba ordenado por una de ellas, pasa a «Citas».
+  // Con un mes no salen las cifras de hoy: si la tabla estaba ordenada por una de ellas, pasa a «Citas».
   const monthMode = Boolean(snapshot.month);
   const chosen = metricOf(order.metric);
   const metric = monthMode && chosen.nowOnly ? metricOf(DEFAULT_METRIC) : chosen;
@@ -97,21 +104,17 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
       },
       { replace: true },
     );
-  /** Otra cifra: de mayor a menor. */
+  /** Otra cifra en «Ordenar por»: de mayor a menor. */
   const changeMetric = (value: string) => {
     if (!isMetricKey(value)) return;
     setOrder({ metric: value, direction: "desc" });
     rememberMetric(value);
   };
-  /** Desde el resumen: la cifra y el orden y, si el ranking queda lejos (en el celular), lo lleva a la vista. */
-  const showInRanking = (value: MetricKey, direction: Direction) => {
-    setOrder({ metric: value, direction });
+  /** Un título de columna: la misma cifra invierte el orden; otra, de mayor a menor. */
+  const sortBy = (value: MetricKey) => {
+    if (value !== metric.key) return changeMetric(value);
+    setOrder({ metric: value, direction: direction === "desc" ? "asc" : "desc" });
     rememberMetric(value);
-    const top = rankingTop.current;
-    if (top && top.getBoundingClientRect().top > window.innerHeight * 0.6) {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      top.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-    }
   };
   const toggleDirection = () => setOrder({ metric: metric.key, direction: direction === "desc" ? "asc" : "desc" });
   const clear = () => {
@@ -119,6 +122,15 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
     setType(ALL_TYPES);
     setPlan("all");
   };
+
+  // Desde la franja («Sin cerrar», «Salud»): la cifra y su orden. Un pedido nuevo (otro `id`) se aplica una vez, al
+  // dibujar; la dirección (`?cifra=`) la cambia la página al tocar la franja.
+  const [appliedRequest, setAppliedRequest] = useState(sortRequest?.id);
+  if (sortRequest && sortRequest.id !== appliedRequest) {
+    setAppliedRequest(sortRequest.id);
+    setOrder({ metric: sortRequest.metric, direction: sortRequest.direction });
+  }
+
   const exportCsv = () =>
     downloadCsv(
       [
@@ -134,136 +146,118 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
     );
 
   return (
-    <div className="space-y-4">
-      <CompareSummary
-        rows={visible}
-        onUnclosed={() => showInRanking("sin-cerrar", "desc")}
-        onHealth={monthMode ? undefined : () => showInRanking("salud", "asc")}
-      />
-
-      <TopBusinessesChart
-        snapshot={snapshot}
-        rows={visible}
-        onOpen={(business) => {
-          // Al cerrar la hoja, el foco vuelve a la gráfica.
-          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          setSelected({ id: business.id, open: true });
-        }}
-      />
-
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="search"
-              aria-label="Buscar negocios"
-              placeholder="Buscar por nombre…"
-              className="h-9 bg-background pl-9"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <Select value={type} onValueChange={setType}>
-            <SelectTrigger aria-label="Tipo de negocio" className="w-full bg-background sm:w-56">
+    <Card className="gap-0 py-0">
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+        <div className="relative min-w-48 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Buscar negocios"
+            placeholder="Buscar negocio…"
+            className="h-9 bg-background pl-9"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <Select value={type} onValueChange={setType}>
+          <SelectTrigger aria-label="Tipo de negocio" className="w-full bg-background sm:w-48">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            <SelectItem value={ALL_TYPES}>Todos los tipos</SelectItem>
+            {types.map(([id, name]) => (
+              <SelectItem key={id} value={id}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FilterChips
+          label="Plan"
+          value={plan}
+          onChange={setPlan}
+          options={[
+            { value: "all", label: "Todos", count: planCount("all") },
+            ...PLANS.map((option) => ({ value: option.id, label: option.name, count: planCount(option.id) })),
+          ]}
+        />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <span id={labelId} className="shrink-0 text-sm text-muted-foreground">
+            Ordenar por
+          </span>
+          <Select value={metric.key} onValueChange={changeMetric}>
+            <SelectTrigger aria-labelledby={labelId} className="min-w-0 flex-1 bg-background sm:w-48 sm:flex-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper">
-              <SelectItem value={ALL_TYPES}>Todos los tipos</SelectItem>
-              {types.map(([id, name]) => (
-                <SelectItem key={id} value={id}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={exportCsv} disabled={rows.length === 0}>
-            <Download /> Exportar CSV
-          </Button>
-        </div>
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
-          <FilterChips
-            label="Plan"
-            value={plan}
-            onChange={setPlan}
-            options={[
-              { value: "all", label: "Todos los planes", count: planCount("all") },
-              ...PLANS.map((option) => ({ value: option.id, label: option.name, count: planCount(option.id) })),
-            ]}
-          />
-        </div>
-      </div>
-
-      <div ref={rankingTop} className="scroll-mt-20 space-y-2 lg:scroll-mt-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <span id={labelId} className="text-sm font-medium">
-            Comparar por
-          </span>
-          <div className="flex gap-2">
-            <Select value={metric.key} onValueChange={changeMetric}>
-              <SelectTrigger aria-labelledby={labelId} className="min-w-0 flex-1 bg-background sm:w-60 sm:flex-none">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                {groupsFor(monthMode).map((group) => (
-                  <SelectGroup key={group}>
-                    <SelectLabel>{group}</SelectLabel>
-                    {metricsFor(monthMode).filter((candidate) => candidate.group === group).map((candidate) => (
+              {groupsFor(monthMode).map((group) => (
+                <SelectGroup key={group}>
+                  <SelectLabel>{group}</SelectLabel>
+                  {metricsFor(monthMode)
+                    .filter((candidate) => candidate.group === group)
+                    .map((candidate) => (
                       <SelectItem key={candidate.key} value={candidate.key}>
                         {candidate.label}
                       </SelectItem>
                     ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button variant="outline" onClick={toggleDirection} title="Cambiar el orden" className="shrink-0">
-              {direction === "desc" ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
-              {direction === "desc" ? "Mayor primero" : "Menor primero"}
-              <span className="sr-only">. Cambiar a {direction === "desc" ? "menor" : "mayor"} primero</span>
-            </Button>
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {metric.worse && (
-            <span className="mr-1.5 inline-flex h-4 items-center rounded-full bg-amber-50 px-1.5 text-[0.6875rem] font-semibold text-amber-800 ring-1 ring-amber-600/25 ring-inset dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/40">
-              Mayor es peor
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="icon" onClick={toggleDirection} title={direction === "desc" ? "Mayor primero" : "Menor primero"} className="shrink-0">
+            {direction === "desc" ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
+            <span className="sr-only">
+              {direction === "desc" ? "Mayor primero" : "Menor primero"}. Cambiar a {direction === "desc" ? "menor" : "mayor"} primero
             </span>
-          )}
-          {metric.hint}.
-        </p>
+          </Button>
+        </div>
+        <Button variant="outline" onClick={exportCsv} disabled={rows.length === 0} className="sm:ml-auto">
+          <Download /> Exportar CSV
+        </Button>
       </div>
+
+      <p className="flex flex-wrap items-center gap-x-1.5 border-b bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+        {metric.worse && (
+          <span className="inline-flex h-4 items-center rounded-full bg-amber-50 px-1.5 text-[0.6875rem] font-semibold text-amber-800 ring-1 ring-amber-600/25 ring-inset dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/40">
+            Mayor es peor
+          </span>
+        )}
+        {metric.label}: {metric.hint.charAt(0).toLowerCase()}
+        {metric.hint.slice(1)}.
+      </p>
 
       {rows.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="Sin resultados"
-          description="No hay negocios que coincidan con la búsqueda o los filtros."
+          title="Ningún negocio coincide"
+          description="No hay negocios con esa búsqueda o esos filtros."
+          className="border-0"
           action={
             <Button variant="outline" onClick={clear}>
-              <X /> Limpiar filtros
+              <X /> Quitar filtros
             </Button>
           }
         />
       ) : (
-        <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">
-            {plural(rows.length, "negocio", "negocios")} · toca uno para ver su detalle.
-            {rows.some((business) => business.fewData) &&
-              " «Pocos datos»: menos de 10 citas en el periodo; no cuentan para su tipo y, al comparar por una tasa, van al final."}
-          </p>
-          <CompareRanking
-            rows={rows}
-            metric={metric}
-            direction={direction}
-            ctx={ctx}
-            onOpen={(business, item) => {
-              opener.current = item;
-              setSelected({ id: business.id, open: true });
-            }}
-          />
-        </div>
+        <CompareTable
+          rows={rows}
+          metric={metric}
+          direction={direction}
+          ctx={ctx}
+          columns={columnsFor(monthMode)}
+          totals={compareTotals(rows, all)}
+          onSort={sortBy}
+          onOpen={(business, row) => {
+            opener.current = row;
+            setSelected({ id: business.id, open: true });
+          }}
+        />
       )}
+
+      <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
+        {plural(rows.length, "negocio", "negocios")}: toca uno para ver su detalle.
+        {rows.some((business) => business.fewData) && " «Pocos datos»: menos de 10 citas en el periodo; no cuentan para su tipo y, al ordenar por una tasa, van al final."}
+      </p>
 
       <BusinessAnalyticsSheet
         business={selectedBusiness}
@@ -277,6 +271,6 @@ export function CompareTab({ snapshot, today }: { snapshot: AnalyticsSnapshot; t
           if (opener.current?.isConnected) opener.current.focus();
         }}
       />
-    </div>
+    </Card>
   );
 }

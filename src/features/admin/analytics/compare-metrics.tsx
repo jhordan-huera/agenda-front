@@ -18,8 +18,9 @@ import {
 import { TypicalRate } from "./analytics-parts";
 
 /**
- * Las cifras por las que se compara en «Comparar» (el ranking): qué número se ordena y se dibuja, cómo
- * se escribe, su dato secundario, su ayuda, si más es peor y su texto para el CSV.
+ * Las cifras de «Comparar» (spec 016; tabla, spec 066): qué número se ordena y se dibuja, cómo se escribe, su dato
+ * secundario, su ayuda, si más es peor y su texto para el CSV. Unas son columnas fijas de la tabla; las demás salen
+ * como columna al elegirlas en «Ordenar por».
  */
 
 export interface CompareContext {
@@ -66,6 +67,8 @@ export type Direction = "asc" | "desc";
 export interface Metric {
   key: MetricKey;
   label: string;
+  /** El título de su columna en la tabla, si es más corto que `label`. */
+  column?: string;
   group: MetricGroup;
   /** Qué mide (la ayuda de la cifra y del panel). */
   hint: string;
@@ -150,6 +153,7 @@ const rateMetric = (rateKey: AnalyticsRateKey, key: MetricKey, worse = false): M
   key,
   rateKey,
   label: RATE_SHORT_LABELS[rateKey],
+  column: RATE_LABELS[rateKey],
   group: "Calidad",
   hint: RATE_HINTS[rateKey],
   worse,
@@ -234,6 +238,7 @@ export const METRICS: Metric[] = [
   {
     key: "ingresos",
     label: "Ingresos estimados",
+    column: "Ingresos est.",
     group: "Dinero",
     hint: "El precio de las citas atendidas",
     scale: "max",
@@ -335,6 +340,17 @@ export const METRICS: Metric[] = [
 ];
 
 export const DEFAULT_METRIC: MetricKey = "citas";
+
+/**
+ * Las columnas fijas de la tabla de «Comparar» (spec 066), en este orden. «Salud» es de hoy: con un mes no sale. La
+ * cifra elegida en «Ordenar por» que no esté aquí sale como columna junto al nombre.
+ */
+export const FIXED_COLUMNS: MetricKey[] = ["citas", "ingresos", "online", "inasistencias", "sin-cerrar", "salud"];
+
+export const columnsFor = (month: boolean) => FIXED_COLUMNS.filter((key) => !month || !metricOf(key).nowOnly);
+
+/** El título de la columna de una cifra. */
+export const columnLabel = (metric: Metric) => metric.column ?? metric.label;
 
 /** Las cifras que se ven: con un mes elegido, sin las de hoy (spec 057). */
 export const metricsFor = (month: boolean) => (month ? METRICS.filter((metric) => !metric.nowOnly) : METRICS);
