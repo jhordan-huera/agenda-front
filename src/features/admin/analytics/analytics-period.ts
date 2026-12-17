@@ -61,7 +61,7 @@ function daysOfMonth(from: ISODate, to: ISODate, reference: AnalyticsMonth): str
   return first === end ? `${first} de ${name}` : `${first} al ${end} de ${name}`;
 }
 
-type PeriodSnapshot = Pick<AnalyticsSnapshot, "from" | "to" | "periodDays" | "month">;
+export type PeriodSnapshot = Pick<AnalyticsSnapshot, "from" | "to" | "periodDays" | "month">;
 
 /**
  * La frase del periodo, arriba de la página:
