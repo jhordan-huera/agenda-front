@@ -60,13 +60,13 @@ function beforeAfter(business: BusinessAnalytics): string {
 
 /**
  * Con un mes de hace tiempo (spec 057, RF-008), lo que se borra con los días puede faltar: las lecturas de la campana
- * se guardan 30 días, y la importación y las cancelaciones con tiempo salen de la actividad, que se guarda 5 meses.
+ * se guardan 30 días, y la importación y las cancelaciones con tiempo salen de la actividad, que se guarda 3 meses.
  */
 function incompleteNotes(snapshot: AnalyticsSnapshot): { features: string[]; timely: boolean } {
   const incomplete = snapshot.month?.incomplete;
   const features = [
     ...(incomplete?.bell ? [`${FEATURE_LABELS.bell}: incompleta, sus lecturas se guardan 30 días.`] : []),
-    ...(incomplete?.activity ? [`${FEATURE_LABELS.clientImport}: incompleta, la actividad se guarda 5 meses.`] : []),
+    ...(incomplete?.activity ? [`${FEATURE_LABELS.clientImport}: incompleta, la actividad se guarda 3 meses.`] : []),
   ];
   return { features, timely: Boolean(incomplete?.activity) };
 }
@@ -262,7 +262,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
         <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
           Inasistencias antes y después: los 60 días anteriores y posteriores a su primer recordatorio o «Confirmo que voy», con 20 citas cerradas o más a
           cada lado. Cancelaciones con tiempo: 24 horas o más antes de la cita, por el paciente o por el negocio.
-          {notes.timely && " En este mes están incompletas: salen de la actividad, que se guarda 5 meses."}
+          {notes.timely && " En este mes están incompletas: salen de la actividad, que se guarda 3 meses."}
         </p>
       </Card>
     </div>
