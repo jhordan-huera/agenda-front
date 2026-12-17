@@ -315,11 +315,14 @@ export default function PrivacyPage() {
                 se borra cada copia.
               </li>
               <li>
-                Registro de actividad: los inicios y cierres de sesión, 90 días; las acciones en el panel, 5 meses; los accesos
+                Registro de actividad: los inicios y cierres de sesión, 90 días; las acciones en el panel, 3 meses; los accesos
                 y cambios en las historias clínicas, 5 años. Después se borran automáticamente.
               </li>
               <li>
                 Comprobantes de pago que sube el paciente: 3 meses después de la cita. La cita y si está pagada se conservan.
+              </li>
+              <li>
+                Comprobantes de las mensualidades que suben los negocios: 3 meses. El cobro y si está pagado se conservan.
               </li>
               <li>
                 Contenido de los emails enviados: 30 días. Después queda sólo el registro: a quién se envió, el asunto, la
