@@ -11,6 +11,7 @@ import type {
   AdminCalendar,
   AdminCalendarDay,
   AdminGrowthDetail,
+  AdminPending,
   AdminPlanRequest,
   AdminUserSummary,
   AnalyticsMonths,
@@ -388,6 +389,7 @@ export const apiRepository: DataRepository = {
 
   admin: {
     getStats: () => api.get<PlatformStats>("/admin/stats"),
+    getPending: () => api.get<AdminPending>("/admin/pending"),
     getGrowthDetail: () => api.get<AdminGrowthDetail>("/admin/growth"),
     getAnalytics: (period) =>
       api

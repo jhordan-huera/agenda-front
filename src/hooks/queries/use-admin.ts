@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { NOTICE_REFRESH_MS } from "@/lib/constants/notices";
 import { data, DataError, type AdminAuditFilters } from "@/lib/data";
 import type {
   AdminBusinessInput,
@@ -32,6 +33,25 @@ import { queryKeys } from "./query-keys";
 /* Panel del super admin. El backend vuelve a comprobar el rol en cada llamada. */
 
 export const useAdminStats = () => useQuery({ queryKey: queryKeys.admin.stats, queryFn: () => data.admin.getStats() });
+
+/** La API todavía no tiene la ruta (404, en la ventana de publicación) o no es para esta cuenta (403). */
+const isPendingUnavailable = (error: unknown) => error instanceof DataError && (error.code === "not_found" || error.code === "forbidden");
+
+/**
+ * Los números del menú (spec 067). Se piden como el de la campana (spec 014, para no gastar CPU): al abrir el
+ * panel, al volver a la pestaña y cada 3 minutos con la pestaña visible; y al momento cuando el super admin
+ * resuelve algo. Si la API no los tiene o fallan, el menú sale sin números y sin error.
+ */
+export const useAdminPending = () =>
+  useQuery({
+    queryKey: queryKeys.admin.pending,
+    queryFn: () => data.admin.getPending(),
+    staleTime: 30_000,
+    refetchInterval: (current) => (isPendingUnavailable(current.state.error) ? false : NOTICE_REFRESH_MS),
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: (current) => (isPendingUnavailable(current.state.error) ? false : "always"),
+    retry: (count, error) => !isPendingUnavailable(error) && count < 1,
+  });
 
 /**
  * El detalle de las tarjetas de «Crecimiento del mes» (spec 042): se pide sólo con un panel abierto y vale 5

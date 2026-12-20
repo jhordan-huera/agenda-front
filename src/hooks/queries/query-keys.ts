@@ -108,6 +108,8 @@ export const queryKeys = {
   admin: {
     all: ["admin"] as const,
     stats: ["admin", "stats"] as const,
+    /** Los números del menú (spec 067): al colgar de "admin", cualquier cambio del panel los pone al día. */
+    pending: ["admin", "pending"] as const,
     /** El detalle de las tarjetas de «Crecimiento del mes» (spec 042). */
     growthDetail: ["admin", "growth"] as const,
     /** La foto de la analítica de 30 o de 90 días (spec 016) o de un mes (spec 057). */
