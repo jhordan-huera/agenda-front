@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstallAppButton } from "@/features/install/install-app";
 import { useCurrentUser } from "@/hooks/queries/use-account";
+import { useAdminPending } from "@/hooks/queries/use-admin";
 import { getFullName } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { adminNavPending } from "./admin-nav-pending";
 import { ADMIN_NAV_GROUPS } from "./nav-items";
 import { RailTooltip, SidebarCollapseButton } from "./sidebar-collapse";
 import { useSidebarCollapse } from "./sidebar-collapse-context";
@@ -20,6 +22,7 @@ import { useSignOut } from "./use-sign-out";
  */
 export function AdminSidebar({ onNavigate, bell }: { onNavigate?: () => void; bell?: ReactNode }) {
   const { data: user } = useCurrentUser();
+  const { data: pending } = useAdminPending();
   const signOut = useSignOut();
   const { collapsed } = useSidebarCollapse();
 
@@ -42,7 +45,7 @@ export function AdminSidebar({ onNavigate, bell }: { onNavigate?: () => void; be
         </div>
       )}
 
-      <SidebarNav label="Plataforma" groups={ADMIN_NAV_GROUPS} onNavigate={onNavigate} />
+      <SidebarNav label="Plataforma" groups={ADMIN_NAV_GROUPS} pending={adminNavPending(pending)} onNavigate={onNavigate} />
 
       <div className="space-y-1 border-t border-sidebar-border p-3">
         <InstallAppButton compact={collapsed} />

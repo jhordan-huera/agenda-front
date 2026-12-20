@@ -5,7 +5,8 @@ import { PageTitle } from "@/components/shared/page-title";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlanPricesCard } from "@/features/admin/plan-prices-card";
-import { useAdminBusinesses, usePlanPrices } from "@/hooks/queries/use-admin";
+import { PlanRequestsCard } from "@/features/admin/plan-requests-card";
+import { useAdminBusinesses, useAdminPlanRequests, usePlanPrices } from "@/hooks/queries/use-admin";
 import { formatUsdAmount } from "@/lib/constants/business";
 import { PLANS } from "@/lib/constants/plans";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,8 @@ function priceLine(plan: PlanId, prices: PlanPrices): string {
 export default function AdminPlansPage() {
   const businesses = useAdminBusinesses();
   const prices = usePlanPrices();
+  const requests = useAdminPlanRequests();
+  const pendingRequests = (requests.data ?? []).some((request) => request.status === "pending");
   const countIn = (planId: string) => (businesses.data ?? []).filter((row) => row.subscription?.plan === planId).length;
   // El plan con más negocios, marcado (si hay empate, ninguno).
   const counts = PLANS.map((plan) => countIn(plan.id));
@@ -43,7 +46,16 @@ export default function AdminPlansPage() {
         description="Precios, límites y negocios en cada plan. Los límites los aplica la API en cada operación; la mensualidad de cada negocio sale de su plan y sus agendas."
       />
 
-      <PlanPricesCard />
+      {/* Las solicitudes sin responder, que cuenta el menú (spec 067): se resuelven aquí o en el Resumen. Lo de abajo
+          espera a saber si hay, para que no salte al aparecer la tarjeta. */}
+      {requests.isPending ? (
+        <Skeleton className="h-64 rounded-xl" />
+      ) : (
+        <>
+          {pendingRequests && <PlanRequestsCard />}
+          <PlanPricesCard />
+        </>
+      )}
 
       {businesses.isError ? (
         <ErrorState onRetry={() => businesses.refetch()} />

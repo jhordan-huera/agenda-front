@@ -64,6 +64,7 @@ import type {
   AdminCalendarDay,
   AdminCalendarFilters,
   AdminGrowthDetail,
+  AdminPending,
   AdminPlanRequest,
   AdminUserSummary,
   AnalyticsMonths,
@@ -615,6 +616,8 @@ export interface AdminAuditFilters extends AuditLogFilters {
  */
 export interface PlatformAdminRepository {
   getStats(): Promise<PlatformStats>;
+  /** Los números del menú de /admin (spec 067): lo que espera una respuesta en Cobros, Planes y Resumen. */
+  getPending(): Promise<AdminPending>;
   /**
    * El detalle de las tarjetas de «Crecimiento del mes» (spec 042): las mismas cifras por negocio. Sólo cifras:
    * ni pacientes ni citas sueltas. Se pide al abrir un panel del Resumen.
