@@ -46,6 +46,12 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/dashboard/settings", label: "Configuración", icon: Settings },
 ];
 
+/** Lo pendiente de una página del menú (spec 067): el número del globito y lo que dice el lector de pantalla. */
+export interface NavPending {
+  count: number;
+  label: string;
+}
+
 /** Un grupo del menú, con su título (spec 036). */
 export interface NavGroup {
   label: string;
