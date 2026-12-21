@@ -52,7 +52,6 @@ import type { BlockedTimeInput, ScheduleDayInput } from "@/lib/validations/sched
 import type { ServiceInput } from "@/lib/validations/service";
 import type {
   AdminAuditLog,
-  AdminBillingFilter,
   AdminBillingList,
   AdminEmailFilter,
   AdminBusinessBilling,
@@ -67,6 +66,7 @@ import type {
   AdminPending,
   AdminPlanRequest,
   AdminUserSummary,
+  AnalyticsMonth,
   AnalyticsMonths,
   AnalyticsPeriod,
   AnalyticsSnapshot,
@@ -720,8 +720,8 @@ export interface PlatformAdminRepository {
   getPlanPrices(): Promise<PlanPrices>;
   /** Valen desde el siguiente cobro de cada negocio. Queda en la actividad. */
   setPlanPrices(input: PlanPricesInput): Promise<PlanPrices>;
-  /** /admin → Cobros (spec 029): los cobros de un filtro y cuántos hay en cada uno. */
-  listBillingCharges(filter: AdminBillingFilter): Promise<AdminBillingList>;
+  /** /admin → Cobros (specs 029 y 068): los cobros de la vista de un mes, con cuántos hay y cuánto suman en cada estado. */
+  listBillingCharges(month: AnalyticsMonth): Promise<AdminBillingList>;
   /** «Pagado»: el comprobante está bien (`conflict` si el cobro no está en revisión). */
   approveBillingCharge(chargeId: string): Promise<void>;
   /** «Rechazar», con el motivo: le llega al propietario y se le vuelve a abrir la pantalla de pago. */
