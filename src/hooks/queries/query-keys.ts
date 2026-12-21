@@ -133,8 +133,10 @@ export const queryKeys = {
     emails: (filter: string) => ["admin", "emails", filter] as const,
     /** «Descuentos por referidos» del Inicio (spec 023). */
     referralRewards: ["admin", "referral-rewards"] as const,
-    /** «Cobros» (spec 029), por filtro. */
-    billing: (filter: string) => ["admin", "billing", filter] as const,
+    /** «Cobros» (spec 029), por mes (spec 068). */
+    billing: (month: string) => ["admin", "billing", month] as const,
+    /** El enlace de unos minutos del comprobante de una mensualidad (spec 068). */
+    billingReceipt: (chargeId: string, receiptId: string) => ["admin", "billing-receipt", chargeId, receiptId] as const,
     /** Las cuentas de Agenda360 para recibir las mensualidades (spec 029). */
     billingAccounts: ["admin", "billing-accounts"] as const,
     /** Los precios de los planes (spec 029, ampliación del 2026-10-20). */
