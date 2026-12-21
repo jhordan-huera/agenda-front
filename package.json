@@ -30,7 +30,8 @@
     "check:cancel-reasons": "node scripts/check-cancel-reasons.ts",
     "check:icons": "node scripts/check-icons.ts",
     "check:snow": "node scripts/check-snow.ts",
-    "check:boot-screen": "node scripts/check-boot-screen.ts"
+    "check:boot-screen": "node scripts/check-boot-screen.ts",
+    "check:billing-board": "node scripts/check-billing-board.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

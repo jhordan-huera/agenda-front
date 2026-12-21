@@ -1,58 +1,13 @@
-import { ArrowDown, ArrowRight, ArrowUp } from "@/components/icons";
-import type { ReactNode } from "react";
+import { ArrowDown, ArrowUp } from "@/components/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AnalyticsSnapshot } from "@/types";
+import { FIGURE_CELL, FIGURE_GRID, FigureCell } from "../figure-strip";
 import { formatCount, formatGrowth } from "./analytics-format";
 import { platformKpis } from "./analytics-view";
 import type { Direction, MetricKey } from "./compare-metrics";
 import { useCountUp } from "./use-count-up";
-
-/** La rejilla de la franja: dos columnas en el celular y una por cifra desde `lg`; las líneas son el fondo entre celdas. */
-const GRID = "grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-foreground/10 ring-1 ring-foreground/10";
-const CELL = "flex min-w-0 flex-col gap-1 bg-card px-4 py-3.5 text-left";
-
-interface CellProps {
-  label: string;
-  /** La cifra que cuenta (sólo a la vista); `spoken` es la que oye el lector de pantalla. */
-  value: ReactNode;
-  spoken: string;
-  detail: ReactNode;
-  /** «Sin cerrar» y «Salud» llevan a «Comparar» con ese orden. */
-  onClick?: () => void;
-  action?: string;
-  className?: string;
-}
-
-function KpiCell({ label, value, spoken, detail, onClick, action, className }: CellProps) {
-  const content = (
-    <>
-      <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        {label}
-        {onClick && <ArrowRight className="size-3.5 text-ink opacity-70 transition-opacity group-hover:opacity-100" aria-hidden />}
-      </span>
-      <span aria-hidden className="text-2xl leading-tight font-bold tracking-tight tabular-nums">
-        {value}
-      </span>
-      <span className="min-w-0 truncate text-xs text-muted-foreground tabular-nums">{detail}</span>
-      <span className="sr-only">
-        {spoken}
-        {action && `. ${action}`}
-      </span>
-    </>
-  );
-  if (!onClick) return <div className={cn(CELL, className)}>{content}</div>;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(CELL, "group cursor-pointer transition-colors outline-none hover:bg-accent/40 focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50", className)}
-    >
-      {content}
-    </button>
-  );
-}
 
 /** El cambio de las citas frente al periodo anterior: con su flecha y en el color del panel si sube. */
 function GrowthText({ growth, before }: { growth: number | "new" | null; before: number }) {
@@ -91,14 +46,14 @@ export function AnalyticsKpis({ snapshot, onPick }: { snapshot: AnalyticsSnapsho
     kpis.growth === null ? "" : kpis.growth === "new" ? ", nuevas" : `, ${formatGrowth(kpis.growth)} frente al periodo anterior (antes ${kpis.previousAppointments})`;
 
   return (
-    <section aria-label="Cifras del periodo" className={cn(GRID, kpis.showHealth ? "lg:grid-cols-5" : "lg:grid-cols-4")}>
-      <KpiCell
+    <section aria-label="Cifras del periodo" className={cn(FIGURE_GRID, kpis.showHealth ? "lg:grid-cols-5" : "lg:grid-cols-4")}>
+      <FigureCell
         label="Citas"
         value={formatCount(appointments)}
         spoken={`${plural(kpis.appointments, "cita", "citas")}${growthWords}`}
         detail={<GrowthText growth={kpis.growth} before={kpis.previousAppointments} />}
       />
-      <KpiCell
+      <FigureCell
         label="Ingresos estimados"
         value={oneCurrency ? formatCurrency(Math.round(revenue), currency) : <span className="text-lg">Varias monedas</span>}
         spoken={
@@ -108,13 +63,13 @@ export function AnalyticsKpis({ snapshot, onPick }: { snapshot: AnalyticsSnapsho
         }
         detail={oneCurrency ? `Cobrado ${formatCurrency(kpis.collected, currency)}` : `${kpis.currencies.join(", ")}: no se suman`}
       />
-      <KpiCell
+      <FigureCell
         label="Reservas online"
         value={onlinePercent === null ? "—" : `${Math.round(online)} %`}
         spoken={onlinePercent === null ? "Reservas online: sin dato" : `Reservas online: ${onlinePercent} %, ${kpis.online} de ${kpis.booked} citas`}
         detail={kpis.booked === null ? "Sale con la próxima foto" : `${formatCount(kpis.online)} de ${formatCount(kpis.booked)} citas`}
       />
-      <KpiCell
+      <FigureCell
         label="Sin cerrar"
         value={<span className={cn(kpis.unclosed > 0 && "text-ink")}>{formatCount(unclosed)}</span>}
         spoken={`${plural(kpis.unclosed, "cita sin cerrar", "citas sin cerrar")} en ${plural(kpis.unclosedBusinesses, "negocio", "negocios")}`}
@@ -124,7 +79,7 @@ export function AnalyticsKpis({ snapshot, onPick }: { snapshot: AnalyticsSnapsho
         className={kpis.showHealth ? undefined : "col-span-2 lg:col-span-1"}
       />
       {kpis.showHealth && (
-        <KpiCell
+        <FigureCell
           label="Salud"
           value={
             <>
@@ -151,9 +106,9 @@ export function AnalyticsKpis({ snapshot, onPick }: { snapshot: AnalyticsSnapsho
 /** Mientras llega la foto: la franja del mismo alto, para que nada salte. */
 export function AnalyticsKpisSkeleton() {
   return (
-    <div className={cn(GRID, "lg:grid-cols-5")} role="status" aria-label="Cargando las cifras">
+    <div className={cn(FIGURE_GRID, "lg:grid-cols-5")} role="status" aria-label="Cargando las cifras">
       {[0, 1, 2, 3, 4].map((index) => (
-        <div key={index} className={cn(CELL, index === 4 && "col-span-2 lg:col-span-1")}>
+        <div key={index} className={cn(FIGURE_CELL, index === 4 && "col-span-2 lg:col-span-1")}>
           <Skeleton className="h-3.5 w-24" />
           <Skeleton className="h-7 w-20" />
           <Skeleton className="h-3.5 w-28" />

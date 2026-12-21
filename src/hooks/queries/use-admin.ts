@@ -17,10 +17,10 @@ import type {
 } from "@/lib/validations/admin";
 import { useSession } from "@/features/auth/use-session";
 import type {
-  AdminBillingFilter,
   AdminBusinessDetail,
   AdminCalendarFilters,
   AdminEmailFilter,
+  AnalyticsMonth,
   AnalyticsPeriod,
   Business,
   BusinessStatus,
@@ -191,12 +191,29 @@ export const useAdminEmails = (filter: AdminEmailFilter) =>
 export const useReferralRewards = () =>
   useQuery({ queryKey: queryKeys.admin.referralRewards, queryFn: () => data.admin.listReferralRewards() });
 
-/** «Cobros» (spec 029): los cobros de un filtro y cuántos hay en cada uno. Al cambiar de filtro se ve el anterior mientras llega. */
-export const useAdminBilling = (filter: AdminBillingFilter) =>
+/**
+ * «Cobros» (spec 068): la vista de un mes. Al cambiar de mes se ve la anterior hasta que llega la nueva; `month` viaja
+ * con los datos para que los textos digan el mes de lo que se ve.
+ */
+export const useAdminBilling = (month: AnalyticsMonth) =>
   useQuery({
-    queryKey: queryKeys.admin.billing(filter),
-    queryFn: () => data.admin.listBillingCharges(filter),
+    queryKey: queryKeys.admin.billing(month),
+    queryFn: async () => ({ ...(await data.admin.listBillingCharges(month)), month }),
     placeholderData: keepPreviousData,
+  });
+
+/**
+ * El enlace firmado del comprobante de una mensualidad, para verlo dentro de la página (spec 068). Dura 5 minutos: se
+ * vuelve a pedir a los 4 si se abre otra vez, y no al volver a la pestaña, porque la foto ya está cargada.
+ */
+export const useBillingReceipt = (chargeId: string, receiptId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.admin.billingReceipt(chargeId, receiptId),
+    queryFn: () => data.admin.getBillingReceiptUrl(chargeId),
+    enabled,
+    staleTime: 4 * 60_000,
+    gcTime: 4 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
 /** Las cuentas de Agenda360 para recibir las mensualidades (spec 029): nunca vienen en la configuración pública. */

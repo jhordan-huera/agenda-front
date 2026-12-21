@@ -13,10 +13,9 @@ const TONES: Record<BillingStatus, string> = {
 };
 
 /**
- * El estado de un cobro de la mensualidad (spec 029): «Por pagar», «En revisión», «Pagado», «Rechazado» o
- * «Anulado». Con `overdue`, un cobro por pagar de BILLING_OVERDUE_DAYS días o más dice «Atrasado» (sólo en /admin).
+ * El estado de un cobro de la mensualidad, como lo ve el propietario (spec 029): «Por pagar», «En revisión»,
+ * «Pagado», «Rechazado» o «Anulado».
  */
-export function BillingStatusBadge({ status, overdue = false, className }: { status: BillingStatus; overdue?: boolean; className?: string }) {
-  const late = overdue && status === "due";
-  return <Badge className={cn(late ? TONES.rejected : TONES[status], className)}>{late ? "Atrasado" : BILLING_STATUS_LABELS[status]}</Badge>;
+export function BillingStatusBadge({ status, className }: { status: BillingStatus; className?: string }) {
+  return <Badge className={cn(TONES[status], className)}>{BILLING_STATUS_LABELS[status]}</Badge>;
 }
