@@ -20,10 +20,12 @@ interface FigureCellProps {
   action?: string;
   /** Si la celda filtra: marcada o no. Sin él, la celda lleva a otro sitio y muestra su flecha. */
   pressed?: boolean;
+  /** En cero (Cobros, spec 069): la cifra va apagada, sin negrita, para que no compita con las que tienen algo. */
+  empty?: boolean;
   className?: string;
 }
 
-export function FigureCell({ label, value, spoken, detail, onClick, action, pressed, className }: FigureCellProps) {
+export function FigureCell({ label, value, spoken, detail, onClick, action, pressed, empty, className }: FigureCellProps) {
   const content = (
     <>
       <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -32,7 +34,13 @@ export function FigureCell({ label, value, spoken, detail, onClick, action, pres
           <ArrowRight className="size-3.5 text-ink opacity-70 transition-opacity group-hover:opacity-100" aria-hidden />
         )}
       </span>
-      <span aria-hidden className="text-2xl leading-tight font-bold tracking-tight tabular-nums">
+      <span
+        aria-hidden
+        className={cn(
+          "text-2xl leading-tight font-bold tracking-tight tabular-nums",
+          empty && "text-lg leading-8 font-normal tracking-normal text-muted-foreground",
+        )}
+      >
         {value}
       </span>
       <span className="min-w-0 truncate text-xs text-muted-foreground tabular-nums">{detail}</span>
