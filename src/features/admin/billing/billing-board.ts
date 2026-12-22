@@ -1,7 +1,7 @@
 import { describeBillingDiscount } from "@/lib/constants/business";
 import { formatDate, plural, toZonedDate } from "@/lib/format";
 import { daysBetween } from "@/lib/time";
-import type { AdminBillingCharge, AdminBillingFilter, AdminBillingList, AnalyticsMonth, ISODate } from "@/types";
+import type { AdminBillingCharge, AdminBillingFilter, AdminBillingList, AdminUpcomingCharge, AnalyticsMonth, ISODate } from "@/types";
 import { isMonth } from "../analytics/analytics-period";
 
 /**
@@ -82,6 +82,39 @@ export function groupsOf(list: Totals & Pick<AdminBillingList, "charges">, figur
     .filter((group) => group.count > 0);
 }
 
+/**
+ * Al día (spec 069): nada por revisar, atrasado ni por pagar (con los rechazados) en la vista del mes. Entonces la
+ * franja cede su lugar a la tarjeta «Todo al día».
+ */
+export const isSettled = ({ counts }: Pick<AdminBillingList, "counts">) =>
+  counts.in_review + counts.overdue + counts.due + counts.rejected === 0;
+
+/** Los próximos cobros que se ven sin «Ver los N». */
+export const UPCOMING_VISIBLE = 5;
+
+/** «7 ene»: un próximo cobro cae siempre en el próximo mes, así que sin el año aunque sea el siguiente. */
+const upcomingDate = (date: ISODate) => formatDate(date, "d MMM");
+
+/** «Hoy», «Mañana» o «7 ene · en 16 días»: cuándo es un próximo cobro. */
+export function upcomingText(dueDate: ISODate, today: ISODate): string {
+  const days = daysBetween(today, dueDate);
+  if (days <= 0) return "Hoy";
+  if (days === 1) return "Mañana";
+  return `${upcomingDate(dueDate)} · en ${days} días`;
+}
+
+/** «El próximo cobro es el 7 ene.», «… es hoy.» o «… es mañana.»; null sin próximos cobros. */
+export function nextChargeText(upcoming: AdminUpcomingCharge[], today: ISODate): string | null {
+  const first = upcoming[0];
+  if (!first) return null;
+  const days = daysBetween(today, first.dueDate);
+  return `El próximo cobro es ${days <= 0 ? "hoy" : days === 1 ? "mañana" : `el ${upcomingDate(first.dueDate)}`}.`;
+}
+
+/** El total de los próximos cobros, en centavos para no arrastrar decimales. */
+export const upcomingTotal = (upcoming: AdminUpcomingCharge[]) =>
+  upcoming.reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+
 /** Cuántos cobros no caben en la lista (la API manda 200 como mucho). */
 export const hiddenCount = ({ charges, counts }: Pick<AdminBillingList, "charges" | "counts">) =>
   Math.max(0, Object.values(counts).reduce((sum, count) => sum + count, 0) - charges.length);
@@ -138,7 +171,8 @@ export function statusLine(charge: AdminBillingCharge, today: ISODate): StatusLi
       return {
         text: charge.paidAt ? `Pagado el ${shortDate(toZonedDate(charge.paidAt), today)}` : "Pagado",
         tone: "paid",
-        details: details(charge.paidMethod === "other" ? `Sin comprobante${charge.paidNote ? `: ${charge.paidNote}` : ""}` : "Por transferencia"),
+        // Por transferencia es lo normal: sólo se dice la excepción (spec 069). El panel «Ver» dice cómo se pagó.
+          details: details(charge.paidMethod === "other" && `Sin comprobante${charge.paidNote ? `: ${charge.paidNote}` : ""}`),
       };
     case "void":
       return { text: `Anulado el ${shortDate(toZonedDate(charge.updatedAt), today)}`, tone: "plain", details: details(charge.voidReason && `Motivo: ${charge.voidReason}`) };

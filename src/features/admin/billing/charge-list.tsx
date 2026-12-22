@@ -27,6 +27,8 @@ interface ChargeListProps {
   /** Con un mes pasado, lo pendiente es sólo de ese mes. */
   isCurrentMonth: boolean;
   today: ISODate;
+  /** Al día (spec 069): la tarjeta «Todo al día» ya lo dice, así que la lista no repite «Nada por revisar…». */
+  settled?: boolean;
   onToggleVoid: () => void;
   onAction: (action: ChargeAction, charge: AdminBillingCharge) => void;
 }
@@ -35,16 +37,16 @@ interface ChargeListProps {
  * Los cobros de la vista (spec 068, historia 2): una fila por cobro, en grupos y con lo que hay que resolver primero.
  * Los anulados del mes, en una línea al pie que se abre.
  */
-export function ChargeList({ list, figure, showVoid, month, isCurrentMonth, today, onToggleVoid, onAction }: ChargeListProps) {
+export function ChargeList({ list, figure, showVoid, month, isCurrentMonth, today, settled, onToggleVoid, onAction }: ChargeListProps) {
   const groups = groupsOf(list, figure, month, today);
-  const nothingPending = figure === null && !groups.some((group) => group.key !== "paid");
+  const nothingPending = !settled && figure === null && !groups.some((group) => group.key !== "paid");
   const voided = figure === null ? list.charges.filter((charge) => filterOf(charge) === "void") : [];
   const hidden = hiddenCount(list);
   const voidId = useId();
   const row = (charge: AdminBillingCharge) => <ChargeRow key={charge.id} charge={charge} today={today} onAction={onAction} />;
 
   return (
-    <div className="overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
+    <div className="@container overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
       {nothingPending && (
         <p className="border-b px-4 py-4 text-sm text-muted-foreground last:border-b-0">
           {isCurrentMonth ? "Nada por revisar ni por cobrar." : `No queda nada por cobrar de ${monthName(month, today)}.`}
@@ -97,14 +99,14 @@ export function ChargeList({ list, figure, showVoid, month, isCurrentMonth, toda
 function ChargeRow({ charge, today, onAction }: { charge: AdminBillingCharge; today: ISODate; onAction: ChargeListProps["onAction"] }) {
   const status = statusLine(charge, today);
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_5.5rem_6.5rem] md:py-2.5">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_5.5rem_6.5rem] @2xl:py-2.5">
       <div className="min-w-0">
         <Link to={`/admin/businesses/${charge.business.id}`} className="text-sm font-semibold [overflow-wrap:anywhere] hover:underline">
           {charge.business.name}
         </Link>
         <p className="text-xs text-muted-foreground">{dueText(charge, today)}</p>
       </div>
-      <div className="min-w-0 max-md:col-start-1 max-md:row-start-2">
+      <div className="min-w-0 @max-2xl:col-start-1 @max-2xl:row-start-2">
         <p className={cn("flex items-start gap-2 text-sm", status.tone === "late" && "font-medium text-destructive")}>
           <span aria-hidden className={cn("mt-[0.4375rem] size-1.5 shrink-0 rounded-full", DOTS[status.tone])} />
           <span className="min-w-0">{status.text}</span>
@@ -115,8 +117,8 @@ function ChargeRow({ charge, today, onAction }: { charge: AdminBillingCharge; to
           </p>
         ))}
       </div>
-      <p className="text-right text-sm font-bold tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:text-base">{formatUsdAmount(charge.amount)}</p>
-      <div className="flex justify-end max-md:col-start-2 max-md:row-start-2 max-md:self-end">
+      <p className="text-right text-sm font-bold tabular-nums @max-2xl:col-start-2 @max-2xl:row-start-1 @max-2xl:text-base">{formatUsdAmount(charge.amount)}</p>
+      <div className="flex justify-end @max-2xl:col-start-2 @max-2xl:row-start-2 @max-2xl:self-end">
         <RowAction charge={charge} onAction={onAction} />
       </div>
     </li>
