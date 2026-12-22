@@ -1,10 +1,11 @@
 /**
- * «Cobros» del super admin (spec 068): `npm run check:billing-board`.
+ * «Cobros» del super admin (specs 068 y 069): `npm run check:billing-board`.
  *
  * - billing-board.ts con cobros de prueba y la fecha fija: las cuatro cifras (los rechazados en «Por pagar», los
  *   anulados en ninguna, sin arrastrar decimales), los grupos y su orden, lo que dice cada fila, los cobros que no caben
  *   y la dirección (`?estado=` y `?mes=`, también las de antes).
  * - Los motivos de un toque, frente a la validación que usa la API.
+ * - Al día y los próximos cobros (spec 069): cuándo sale «Todo al día», cómo se dice cada fecha y el total.
  * - La franja compartida con la analítica: una sola definición.
  *
  * Node ejecuta los .ts directamente; el gancho de abajo resuelve el alias `@/` y los imports sin extensión de src/ como
@@ -118,7 +119,7 @@ ok(same(line(late), { text: "11 días de atraso", tone: "late", details: [] }), 
 ok(same(line(due), { text: "Por pagar", tone: "plain", details: ["Atrasado en 2 días"] }), "en plazo", line(due));
 ok(line({ ...due, overdueInDays: 1 }).details[0] === "Atrasado desde mañana", "el último día del plazo");
 ok(same(line(rejected), { text: "Rechazado, espera otro comprobante", tone: "plain", details: ["Motivo: No llegó la transferencia"] }), "rechazado, con su motivo", line(rejected));
-ok(same(line(paid), { text: "Pagado el 2 dic", tone: "paid", details: ["Por transferencia"] }), "pagado", line(paid));
+ok(same(line(paid), { text: "Pagado el 2 dic", tone: "paid", details: [] }), "pagado por transferencia, sin repetirlo (spec 069)", line(paid));
 ok(line({ ...paid, paidMethod: "other", paidNote: "Efectivo" }).details[0] === "Sin comprobante: Efectivo", "pagado de otra forma, con su nota");
 ok(same(line(voided), { text: "Anulado el 10 dic", tone: "plain", details: ["Motivo: Cerró"] }), "anulado, con su motivo", line(voided));
 ok(board.dueText({ status: "due", dueDate: TODAY }, TODAY) === "Vence hoy" && board.dueText(late, TODAY) === "Vencía el 9 dic", "cuándo vence");
@@ -144,6 +145,27 @@ const to = (change: Parameters<typeof board.viewParams>[1], from = "otro=1") => 
 ok(to({ figure: null, showVoid: false, month: "2026-12" }, "estado=pagados&mes=2026-11&otro=1") === "otro=1", "la lista completa del mes actual no lleva nada, y lo demás se conserva");
 ok(to({ figure: "late", showVoid: false, month: "2026-11" }) === "otro=1&estado=atrasados&mes=2026-11", "una cifra y un mes pasado");
 ok(to({ figure: null, showVoid: true, month: "2026-12" }) === "otro=1&estado=anulados", "los anulados");
+
+console.log("Al día y los próximos cobros (spec 069)");
+ok(board.isSettled({ counts: { ...zero, paid: 2, void: 2 } }), "con sólo pagados y anulados, al día");
+for (const filter of ["in_review", "overdue", "due", "rejected"] as const) {
+  ok(!board.isSettled({ counts: { ...zero, paid: 2, [filter]: 1 } }), `con uno en «${filter}», no`);
+}
+ok(
+  same([board.upcomingText("2026-12-20", TODAY), board.upcomingText("2026-12-21", TODAY), board.upcomingText("2027-01-07", TODAY)], ["Hoy", "Mañana", "7 ene · en 18 días"]),
+  "cuándo: hoy, mañana o la fecha y cuánto falta (sin el año, aunque sea el siguiente)",
+);
+const upcoming = (dueDate: string, amount: number) => ({ business: { id: dueDate, name: dueDate }, dueDate, baseAmount: amount, referralDiscount: 0, referralCount: 0, amount });
+ok(board.nextChargeText([], TODAY) === null, "sin negocios que se cobran, sin la línea del próximo cobro");
+ok(
+  same([board.nextChargeText([upcoming("2026-12-20", 1)], TODAY), board.nextChargeText([upcoming("2026-12-21", 1)], TODAY), board.nextChargeText([upcoming("2026-12-28", 1)], TODAY)], [
+    "El próximo cobro es hoy.",
+    "El próximo cobro es mañana.",
+    "El próximo cobro es el 28 dic.",
+  ]),
+  "la línea del próximo cobro",
+);
+ok(board.upcomingTotal([upcoming("a", 14.99), upcoming("b", 14.99), upcoming("c", 0.1), upcoming("d", 0.2)]) === 30.28, "el total, sin arrastrar decimales");
 
 console.log("La franja");
 const read = (file: string) => readFileSync(path.join(SRC, file), "utf8");

@@ -8,10 +8,12 @@ import { PageTitle } from "@/components/shared/page-title";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { monthLabel } from "@/features/admin/analytics/analytics-period";
-import { figuresOf, monthName, viewFromParams, viewParams, type BoardView, type Figure } from "@/features/admin/billing/billing-board";
+import { figuresOf, isSettled, monthName, viewFromParams, viewParams, type BoardView, type Figure } from "@/features/admin/billing/billing-board";
 import { ChargeDialog, type ChargeDialogKind } from "@/features/admin/billing/charge-dialogs";
 import { ChargeList, type ChargeAction } from "@/features/admin/billing/charge-list";
 import { ChargeSheet } from "@/features/admin/billing/charge-sheet";
+import { SettledCard } from "@/features/admin/billing/settled-card";
+import { UpcomingList } from "@/features/admin/billing/upcoming-list";
 import { FIGURE_CELL, FIGURE_GRID, FigureCell } from "@/features/admin/figure-strip";
 import { useAdminBilling } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
@@ -27,7 +29,8 @@ const COMPACT = "max-md:px-3 max-md:py-2.5";
 /**
  * «Cobros» de /admin (spec 029), como «Tablero compacto» (spec 068): cuánto dinero hay por revisar, atrasado, por pagar
  * y cobrado, una fila por cobro y un panel para revisar el comprobante y decidir. Con el mes actual sale todo lo
- * pendiente, también lo de antes; con uno pasado, sólo lo suyo. El estado y el mes van en la dirección.
+ * pendiente, también lo de antes; con uno pasado, sólo lo suyo. El estado y el mes van en la dirección. Sin nada
+ * pendiente, la franja cede su lugar a «Todo al día» y, en el mes actual, se ven los próximos cobros (spec 069).
  */
 export default function AdminBillingPage() {
   const [params, setParams] = useSearchParams();
@@ -35,7 +38,11 @@ export default function AdminBillingPage() {
   const currentMonth = today.slice(0, 7);
   const view = viewFromParams(params, currentMonth);
   const list = useAdminBilling(view.month);
-  const { figure, showVoid } = view;
+  const { showVoid } = view;
+  const settled = list.data !== undefined && isSettled(list.data);
+  // Al día, una cifra en la dirección (del Resumen, o de un enlace viejo) no tiene nada que mostrar: se ignora.
+  const figure = settled ? null : view.figure;
+  const upcoming = list.data?.month === currentMonth ? list.data.upcoming : [];
 
   // El cobro elegido se conserva al cerrar, para que el texto no cambie durante la animación.
   const [sheet, setSheet] = useState<{ open: boolean; charge: AdminBillingCharge | null }>({ open: false, charge: null });
@@ -109,7 +116,37 @@ export default function AdminBillingPage() {
       ) : !list.data ? (
         <BoardSkeleton />
       ) : months!.length === 1 && Object.values(list.data.counts).every((count) => count === 0) ? (
-        <EmptyState icon={WalletCards} title="Todavía no hay cobros" description="El primero sale solo el día de pago de un negocio con un plan de pago." />
+        <div className="space-y-3 md:space-y-4">
+          <EmptyState icon={WalletCards} title="Todavía no hay cobros" description="El primero sale solo el día de pago de un negocio con un plan de pago." />
+          {upcoming.length > 0 && <UpcomingList upcoming={upcoming} today={today} />}
+        </div>
+      ) : settled ? (
+        <div ref={board} className={cn("space-y-3 md:space-y-4", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData}>
+          <SettledCard
+            month={list.data.month}
+            isCurrentMonth={list.data.month === currentMonth}
+            paidAmount={list.data.amounts.paid}
+            paidCount={list.data.counts.paid}
+            upcoming={upcoming}
+            today={today}
+          />
+          <div className={cn(upcoming.length > 0 && "grid items-start gap-3 md:gap-4 lg:grid-cols-2")}>
+            {upcoming.length > 0 && <UpcomingList upcoming={upcoming} today={today} />}
+            {list.data.counts.paid + list.data.counts.void > 0 && (
+              <ChargeList
+                list={list.data}
+                figure={null}
+                showVoid={showVoid}
+                month={list.data.month}
+                isCurrentMonth={list.data.month === currentMonth}
+                today={today}
+                settled
+                onToggleVoid={() => changeView({ figure: null, showVoid: !showVoid })}
+                onAction={handleAction}
+              />
+            )}
+          </div>
+        </div>
       ) : (
         <div ref={board} className={cn("space-y-3 md:space-y-4", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData}>
           <section aria-label="Cuánto dinero hay en cada estado" className={STRIP}>
@@ -133,6 +170,7 @@ export default function AdminBillingPage() {
             onToggleVoid={() => changeView({ figure: null, showVoid: !showVoid })}
             onAction={handleAction}
           />
+          {upcoming.length > 0 && <UpcomingList upcoming={upcoming} today={today} />}
         </div>
       )}
 
@@ -171,12 +209,15 @@ function BillingFigure({ figure, label, pressed, onClick }: { figure: Figure; la
     <FigureCell
       label={label}
       value={
-        <span className={cn(figure.count > 0 && figure.key === "late" && "text-destructive", figure.count > 0 && figure.key === "review" && "text-ink")}>
-          {amount}
-        </span>
+        figure.count === 0 ? (
+          "Nada"
+        ) : (
+          <span className={cn(figure.key === "late" && "text-destructive", figure.key === "review" && "text-ink")}>{amount}</span>
+        )
       }
-      spoken={amount}
-      detail={figure.detail}
+      spoken={figure.count === 0 ? "Nada" : amount}
+      detail={figure.count === 0 ? null : figure.detail}
+      empty={figure.count === 0}
       pressed={pressed}
       onClick={onClick}
       className={COMPACT}
