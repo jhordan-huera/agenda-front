@@ -40,7 +40,7 @@ export default function AdminWhatsAppPage() {
       <div className={cn(requested && "hidden md:block")}>
         <PageHeader
           title="WhatsApp"
-          description="Lo que se le envía a cada profesional y lo que responde, de los últimos 30 días."
+          description="Lo que se le envía a cada profesional y lo que responde este mes. Al empezar el siguiente, se borra solo."
           actions={
             <Button variant="outline" size="sm" asChild>
               <Link to="/admin/settings">

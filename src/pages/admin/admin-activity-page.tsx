@@ -1,6 +1,6 @@
 import { Download, Loader2 } from "@/components/icons";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
@@ -46,8 +46,7 @@ type AuditQuery = Omit<AdminAuditFilters, "cursor">;
 
 /**
  * /admin → Actividad (spec 049): arriba, cómo va hoy en una frase; debajo, una pestaña a la vez (Acciones,
- * Seguridad, Emails y Prospectos, que no sale en las demás para no taparlas). La pestaña va en la dirección: siguen valiendo `?ver=seguridad` (los avisos de seguridad)
- * y `?emails=hoy|fallidos|todos` («Ver emails» del Inicio).
+ * Seguridad y Emails). La pestaña va en la dirección: siguen valiendo `?ver=seguridad` (los avisos de seguridad) y `?emails=hoy|fallidos|todos` («Ver emails» del Inicio).
  */
 export default function AdminActivityPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -80,11 +79,6 @@ export default function AdminActivityPage() {
     }),
     [filters, businessId, onlyFailed],
   );
-  // Sólo las fechas: los prospectos no tienen negocio ni otro tipo que elegir.
-  const prospectsQuery = useMemo<AuditQuery>(
-    () => ({ ...toAuditQuery({ ...EMPTY_AUDIT_FILTERS, from: filters.from, to: filters.to }), scope: "prospects" }),
-    [filters.from, filters.to],
-  );
 
   // Cambiar de pestaña queda en el historial (Atrás vuelve); cambiar el filtro de los emails, no.
   const goTo = (next: ActivityTab, filter?: AdminEmailFilter, replace = false) =>
@@ -100,7 +94,7 @@ export default function AdminActivityPage() {
   };
 
   const exportCsv = async () => {
-    const query = tab === "security" ? securityQuery : tab === "prospects" ? prospectsQuery : actionsQuery;
+    const query = tab === "security" ? securityQuery : actionsQuery;
     setExporting(true);
     try {
       const count = await exportAuditCsv(
@@ -172,9 +166,6 @@ export default function AdminActivityPage() {
                 Emails
                 <CountBadge badge={badges.emails} />
               </TabsTrigger>
-              <TabsTrigger value="prospects" className={TAB_CLASS}>
-                Prospectos
-              </TabsTrigger>
             </TabsList>
           </div>
           {tab !== "emails" && exportButton("mb-2 hidden sm:inline-flex")}
@@ -219,20 +210,6 @@ export default function AdminActivityPage() {
         <TabsContent value="emails">
           <EmailsPanel filter={emailFilter} onFilterChange={(filter) => goTo("emails", filter, true)} />
         </TabsContent>
-
-        <TabsContent value="prospects" className="grid gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              Cada cambio guardado desde el panel. Con quién se habló está en el historial de cada negocio, en{" "}
-              <Link to="/admin/prospects" className="font-medium text-foreground underline underline-offset-4">
-                Prospectos
-              </Link>
-              .
-            </p>
-            {dates}
-          </div>
-          <AuditPanel query={prospectsQuery} currentUserId={session?.userId} onClearFilters={clearFilters} />
-        </TabsContent>
       </Tabs>
     </div>
   );
@@ -261,7 +238,7 @@ function CountBadge({ badge }: { badge: TabBadge | null }) {
   );
 }
 
-/** Acciones, Seguridad o Prospectos: cada pestaña pide su actividad sólo cuando está abierta. */
+/** Acciones o Seguridad: cada pestaña pide su actividad sólo cuando está abierta. */
 function AuditPanel({ query, currentUserId, onClearFilters }: { query: AuditQuery; currentUserId?: string; onClearFilters: () => void }) {
   const feed = useAdminAuditFeed(query);
   return <ActivityLedger feed={feed} currentUserId={currentUserId} onClearFilters={onClearFilters} />;
