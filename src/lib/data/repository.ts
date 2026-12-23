@@ -607,8 +607,8 @@ export interface AdminCreateBusinessResult {
   business: Business;
 }
 
-/** "admin": acciones del super admin · "security": sesiones (con IP y navegador) · "all": todo. */
-export type AdminAuditScope = "admin" | "all" | "security";
+/** "admin": acciones del super admin · "security": sesiones (con IP y navegador) · "prospects": lo de Prospectos · "all": el resto. */
+export type AdminAuditScope = "admin" | "all" | "security" | "prospects";
 
 export interface AdminAuditFilters extends AuditLogFilters {
   scope: AdminAuditScope;
