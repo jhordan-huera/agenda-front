@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { PriorityField } from "./priority-field";
 import { addProspect, type NewProspect } from "./prospects";
 import { prospectsErrorText, useSaveProspects } from "./use-prospects";
 
-const EMPTY: NewProspect = { name: "", type: "", zone: "", phone: "", website: "", notes: "" };
+const EMPTY: NewProspect = { name: "", type: "", zone: "", phone: "", website: "", priority: null, notes: "" };
 
 /** Un negocio nuevo (spec 075). `types`: las especialidades que ya se usan; en la hoja de Google, una nueva abre su pestaña. */
 export function AddProspectDialog({ open, onOpenChange, types }: { open: boolean; onOpenChange: (open: boolean) => void; types: string[] }) {
@@ -24,7 +25,7 @@ function AddProspectForm({ types, onDone }: { types: string[]; onDone: () => voi
   const save = useSaveProspects();
   const [values, setValues] = useState(EMPTY);
   const [error, setError] = useState<string>();
-  const field = (key: keyof NewProspect) => ({
+  const field = (key: Exclude<keyof NewProspect, "priority">) => ({
     value: values[key],
     onChange: (event: { target: { value: string } }) => {
       setValues((current) => ({ ...current, [key]: event.target.value }));
@@ -69,9 +70,12 @@ function AddProspectForm({ types, onDone }: { types: string[]; onDone: () => voi
           <option key={type} value={type} />
         ))}
       </datalist>
-      <FormField label="Zona" optional>
-        {(control) => <Input {...control} maxLength={120} {...field("zone")} />}
-      </FormField>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Zona" optional>
+          {(control) => <Input {...control} maxLength={120} {...field("zone")} />}
+        </FormField>
+        <PriorityField value={values.priority} onChange={(priority) => setValues((current) => ({ ...current, priority }))} />
+      </div>
       <FormField label="Página" optional>
         {(control) => <Input {...control} type="url" maxLength={300} placeholder="https://" {...field("website")} />}
       </FormField>

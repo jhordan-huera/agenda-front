@@ -52,7 +52,7 @@ export function useUploadProspects(stored: StoredProspects | null) {
     }
   };
 
-  const fresh = chosen && stored ? newFrom(stored.book, chosen.book).count : 0;
+  const { count: fresh, prioritized } = chosen && stored ? newFrom(stored.book, chosen.book) : { count: 0, prioritized: 0 };
   const lost = chosen && stored?.source === "excel" ? lostBy(stored.book, chosen.book) : null;
   const losing = lost && [...(lost.prospects.length ? [`${businesses(lost.prospects.length)} (${lost.prospects.slice(0, 3).join(", ")}${lost.prospects.length > 3 ? "…" : ""})`] : []), ...(lost.history ? [notes(lost.history)] : [])];
 
@@ -65,7 +65,8 @@ export function useUploadProspects(stored: StoredProspects | null) {
             <DialogTitle>¿Qué hago con este Excel?</DialogTitle>
             <DialogDescription>
               Tiene {businesses(chosen?.book.prospects.length ?? 0)}.{" "}
-              {fresh ? `${fresh === 1 ? "Uno no está" : `${fresh} no están`} en tu lista: se ${fresh === 1 ? "agrega" : "agregan"} sin tocar los demás.` : "Todos están ya en tu lista: no hay ninguno que agregar."}
+              {fresh ? `${fresh === 1 ? "Uno no está" : `${fresh} no están`} en tu lista: se ${fresh === 1 ? "agrega" : "agregan"}.` : "Todos están ya en tu lista: no hay ninguno que agregar."}
+              {prioritized > 0 && ` A ${prioritized === 1 ? "1 que ya tienes" : `${prioritized} de los que ya tienes`} se le${prioritized === 1 ? "" : "s"} pone la prioridad del Excel, con su nota.`} Lo demás no cambia.
             </DialogDescription>
           </DialogHeader>
           {lost && (
@@ -89,10 +90,10 @@ export function useUploadProspects(stored: StoredProspects | null) {
             <SubmitButton
               type="button"
               loading={save.isPending && doing === "add"}
-              disabled={save.isPending || !fresh}
-              onClick={() => run("add", { change: (book) => newFrom(book, chosen!.book).ops }, `${businesses(fresh)} más en tu lista`)}
+              disabled={save.isPending || !(fresh || prioritized)}
+              onClick={() => run("add", { change: (book) => newFrom(book, chosen!.book).ops }, fresh ? `${businesses(fresh)} más en tu lista` : "Prioridades puestas")}
             >
-              Agregar {fresh === 1 ? "el nuevo" : `los ${fresh} nuevos`}
+              {fresh || !prioritized ? `Agregar ${fresh === 1 ? "el nuevo" : `los ${fresh} nuevos`}` : "Poner las prioridades"}
             </SubmitButton>
           </DialogFooter>
         </DialogContent>

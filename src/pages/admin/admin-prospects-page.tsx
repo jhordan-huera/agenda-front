@@ -7,14 +7,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FilterChips } from "@/features/admin/filter-chips";
 import { AddProspectDialog } from "@/features/admin/prospects/add-prospect-dialog";
 import { ConnectSheetDialog } from "@/features/admin/prospects/connect-sheet-dialog";
 import { ProspectDialog } from "@/features/admin/prospects/prospect-dialog";
+import { PRIORITIES, PRIORITY_LABELS } from "@/features/admin/prospects/priority";
+import { ALL, ProspectFilters } from "@/features/admin/prospects/prospect-filters";
 import { ProspectList } from "@/features/admin/prospects/prospect-list";
-import { filtersFor, isOfType, matches, repeatedNames, sortProspects, typesOf, type ProspectFilter } from "@/features/admin/prospects/prospects";
+import { filtersFor, isOfType, matches, repeatedNames, typesOf, type Prospect, type ProspectFilter } from "@/features/admin/prospects/prospects";
 import { prospectsBlob, prospectsErrorText, templateBytes, useProspects, useSaveProspects, workbookOf } from "@/features/admin/prospects/use-prospects";
 import { useUploadProspects } from "@/features/admin/prospects/use-upload-prospects";
 import { saveFile } from "@/features/data-export/download-data";
@@ -22,7 +22,9 @@ import { useCurrentUser } from "@/hooks/queries/use-account";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getZonedNow } from "@/lib/time";
 
-const ALL_TYPES = "";
+const NO_PRIORITY = "none";
+const PRIORITY_OPTIONS = [...PRIORITIES.map((value) => ({ value: value as string, label: PRIORITY_LABELS[value] })), { value: NO_PRIORITY, label: "Sin prioridad" }];
+const isOfPriority = (prospect: Prospect, value: string) => value === ALL || (prospect.priority ?? NO_PRIORITY) === value;
 
 /**
  * /admin → Prospectos: los negocios a quienes ofrecer Agenda360, con su estado y su historial. Viven en un Excel del
@@ -34,8 +36,9 @@ export default function AdminProspectsPage() {
   const save = useSaveProspects();
   const { data: user } = useCurrentUser();
   const [search, setSearch] = useState("");
-  const [chosen, setChosen] = useState<ProspectFilter>("all");
-  const [chosenType, setChosenType] = useState<string>(ALL_TYPES);
+  const [chosen, setChosen] = useState<ProspectFilter>(ALL);
+  const [chosenType, setChosenType] = useState(ALL);
+  const [chosenPriority, setChosenPriority] = useState(ALL);
   const [adding, setAdding] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
@@ -48,12 +51,21 @@ export default function AdminProspectsPage() {
   const all = book?.prospects ?? [];
   const found = all.filter((prospect) => matches(prospect, "all", search, today));
   const types = typesOf(all);
-  // Si el último de una especialidad o de un estado pasó a otro, su filtro ya no está: vuelve a «Todos».
-  const type = types.some((option) => option.type === chosenType) ? chosenType : ALL_TYPES;
-  const ofType = found.filter((prospect) => isOfType(prospect, type || null));
-  const filters = filtersFor(ofType, today);
-  const filter = filters.some((option) => option.value === chosen) ? chosen : "all";
-  const shown = sortProspects(ofType.filter((prospect) => matches(prospect, filter, search, today)));
+  const priorities = PRIORITY_OPTIONS.filter((option) => all.some((prospect) => isOfPriority(prospect, option.value)));
+  // Si el último de una especialidad, una prioridad o un estado pasó a otro, su filtro ya no está: vuelve a «Todos».
+  const type = types.some((option) => option.type === chosenType) ? chosenType : ALL;
+  const priority = priorities.length > 1 && priorities.some((option) => option.value === chosenPriority) ? chosenPriority : ALL;
+  const ofType = (prospect: Prospect, value: string) => isOfType(prospect, value === ALL ? null : value);
+  const chosenOnes = found.filter((prospect) => ofType(prospect, type) && isOfPriority(prospect, priority));
+  const filters = filtersFor(chosenOnes, today);
+  const filter = filters.some((option) => option.value === chosen) ? chosen : ALL;
+  const shown = chosenOnes.filter((prospect) => matches(prospect, filter, search, today));
+  const clearFilters = () => {
+    setSearch("");
+    setChosen(ALL);
+    setChosenType(ALL);
+    setChosenPriority(ALL);
+  };
   // La ficha sigue al negocio por su nombre: con lo guardado, muestra lo nuevo.
   const current = all.find((prospect) => prospect.name === detail.name) ?? null;
   const repeated = book ? repeatedNames(book) : [];
@@ -178,35 +190,36 @@ export default function AdminProspectsPage() {
                 : `Está más de una vez en la hoja: ${repeated.slice(0, 3).join(", ")}${repeated.length > 3 ? "…" : ""}. Deja una sola fila de cada uno.`}
             </p>
           )}
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input
-                type="search"
-                aria-label="Buscar prospectos"
-                placeholder="Buscar por nombre, zona o especialidad…"
-                className="h-9 bg-background pl-9"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
-            {types.length > 1 && (
-              <FilterChips
-                label="Especialidad"
-                value={type}
-                onChange={setChosenType}
-                options={[
-                  { value: ALL_TYPES, label: "Todas", count: found.length },
-                  ...types.map((option) => ({ value: option.type, label: option.type, count: found.filter((prospect) => isOfType(prospect, option.type)).length })),
-                ]}
-              />
-            )}
-            <FilterChips label="Estado" value={filter} onChange={setChosen} options={filters} />
-          </div>
+          <ProspectFilters
+            search={search}
+            onSearch={setSearch}
+            types={types.map((option) => ({
+              value: option.type,
+              label: option.type,
+              count: found.filter((prospect) => ofType(prospect, option.type) && isOfPriority(prospect, priority)).length,
+            }))}
+            type={type}
+            onType={setChosenType}
+            priorities={priorities.map((option) => ({ ...option, count: found.filter((prospect) => ofType(prospect, type) && isOfPriority(prospect, option.value)).length }))}
+            priority={priority}
+            onPriority={setChosenPriority}
+            statuses={filters}
+            status={filter}
+            onStatus={setChosen}
+          />
           {shown.length ? (
             <ProspectList prospects={shown} today={today} onOpen={(prospect) => setDetail({ open: true, name: prospect.name })} />
           ) : (
-            <EmptyState icon={Search} title="Sin resultados" description={filter === "due" ? "No tienes nada pendiente para hoy." : "Ningún negocio coincide con la búsqueda."} />
+            <EmptyState
+              icon={Search}
+              title="Sin resultados"
+              description={filter === "due" ? "No tienes nada pendiente para hoy." : "Ningún negocio coincide con la búsqueda y los filtros."}
+              action={
+                <Button variant="outline" onClick={clearFilters}>
+                  Quitar los filtros
+                </Button>
+              }
+            />
           )}
         </>
       )}
