@@ -6,25 +6,37 @@ import { UserActions, UserBusinesses } from "./user-parts";
 
 interface UserCardProps {
   row: AdminUserSummary;
+  /** Abre su ficha (spec 072): tocar la tarjeta o «Ver ficha» en el menú. */
+  onOpen: () => void;
   onPassword: () => void;
   onToggle: () => void;
 }
 
-/** Una cuenta en la lista del super admin (spec 007), con su negocio y rol y sus acciones. */
-export function UserCard({ row, onPassword, onToggle }: UserCardProps) {
+/**
+ * Una cuenta en la lista del super admin (spec 007), con su negocio y rol y sus acciones. Toda la tarjeta abre su
+ * ficha: el nombre es un botón que la cubre; el menú y los enlaces de los negocios quedan encima.
+ */
+export function UserCard({ row, onOpen, onPassword, onToggle }: UserCardProps) {
   const { user } = row;
   const name = getFullName(user);
   return (
-    <article className="flex h-full flex-col rounded-xl bg-card ring-1 ring-foreground/10 transition-shadow hover:shadow-md">
+    <article className="relative flex h-full flex-col rounded-xl bg-card ring-1 ring-foreground/10 transition-shadow hover:shadow-md has-focus-visible:ring-2 has-focus-visible:ring-ring">
       <div className="flex items-start gap-3 p-4 pb-3">
         <UserAvatar name={name} src={user.avatarUrl} className="size-11" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-semibold" title={name}>
-            {name}
+            <button
+              type="button"
+              onClick={onOpen}
+              className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-xl"
+              aria-label={`Ver la ficha de ${name}`}
+            >
+              {name}
+            </button>
           </h3>
           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
         </div>
-        <UserActions row={row} onPassword={onPassword} onToggle={onToggle} />
+        <UserActions row={row} onOpen={onOpen} onPassword={onPassword} onToggle={onToggle} />
       </div>
       <div className="space-y-0.5 px-4 pb-4 text-sm">
         <UserBusinesses row={row} />

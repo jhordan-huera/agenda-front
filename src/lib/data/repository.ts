@@ -65,6 +65,7 @@ import type {
   AdminGrowthDetail,
   AdminPending,
   AdminPlanRequest,
+  AdminUserDetail,
   AdminUserSummary,
   AnalyticsMonth,
   AnalyticsMonths,
@@ -700,6 +701,8 @@ export interface PlatformAdminRepository {
   approvePlanRequest(requestId: string): Promise<void>;
   rejectPlanRequest(requestId: string, input: PlanRejectionInput): Promise<void>;
   listUsers(): Promise<AdminUserSummary[]>;
+  /** La ficha de una cuenta (spec 072): sus negocios, cómo entra y sus últimas acciones. */
+  getUser(userId: string): Promise<AdminUserDetail>;
   setUserActive(userId: string, isActive: boolean): Promise<User>;
   /** Pone la contraseña que elige el super admin, se la envía por email y cierra sus sesiones. */
   setUserPassword(userId: string, input: UserPasswordInput): Promise<void>;

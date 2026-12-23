@@ -128,6 +128,7 @@ export const queryKeys = {
     businesses: ["admin", "businesses"] as const,
     business: (businessId: string) => ["admin", "businesses", businessId] as const,
     users: ["admin", "users"] as const,
+    user: (userId: string) => ["admin", "users", userId] as const,
     platformAdmins: ["admin", "platform-admins"] as const,
     planRequests: ["admin", "plan-requests"] as const,
     categories: ["admin", "categories"] as const,
