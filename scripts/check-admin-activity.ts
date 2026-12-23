@@ -116,7 +116,7 @@ ok(read("emails=hoy").tab === "emails" && read("emails=hoy").emailFilter === "to
 ok(read("emails=fallidos").emailFilter === "failed" && read("emails=todos").emailFilter === "all", "?emails=fallidos y ?emails=todos");
 ok(read("ver=emails").tab === "emails" && read("ver=emails").emailFilter === null, "?ver=emails abre Emails con el filtro de siempre");
 ok(read("ver=acciones").tab === "actions", "?ver=acciones");
-ok(read("ver=prospectos").tab === "prospects" && activitySearch("prospects") === "?ver=prospectos", "?ver=prospectos, de ida y vuelta");
+ok(read("ver=prospectos").tab === null, "?ver=prospectos ya no existe: abre la de siempre");
 ok(read("").tab === null && read("ver=otra").tab === null && read("emails=constructor").tab === null, "sin nada o con algo desconocido, la de siempre");
 ok(activitySearch("security") === "?ver=seguridad" && activitySearch("actions") === "?ver=acciones", "la dirección de cada pestaña");
 ok(activitySearch("emails", "failed") === "?ver=emails&emails=fallidos", "Emails lleva su filtro", activitySearch("emails", "failed"));

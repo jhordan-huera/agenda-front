@@ -1,7 +1,7 @@
 import type { AdminEmailFilter } from "@/types";
 
 /** Las pestañas de /admin → Actividad (spec 049). */
-export type ActivityTab = "actions" | "security" | "emails" | "prospects";
+export type ActivityTab = "actions" | "security" | "emails";
 
 /** Lo que pide la dirección: la pestaña y, en Emails, el filtro (null: lo que haya por defecto). */
 export interface ActivityRequest {
@@ -9,7 +9,7 @@ export interface ActivityRequest {
   emailFilter: AdminEmailFilter | null;
 }
 
-const TAB_PARAMS: Record<ActivityTab, string> = { actions: "acciones", security: "seguridad", emails: "emails", prospects: "prospectos" };
+const TAB_PARAMS: Record<ActivityTab, string> = { actions: "acciones", security: "seguridad", emails: "emails" };
 const EMAIL_PARAMS: Record<AdminEmailFilter, string> = { today: "hoy", failed: "fallidos", all: "todos" };
 
 const tabFromParam = (value: string | null): ActivityTab | null =>
