@@ -1,6 +1,6 @@
 import { Download, Loader2 } from "@/components/icons";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
@@ -46,7 +46,7 @@ type AuditQuery = Omit<AdminAuditFilters, "cursor">;
 
 /**
  * /admin → Actividad (spec 049): arriba, cómo va hoy en una frase; debajo, una pestaña a la vez (Acciones,
- * Seguridad y Emails). La pestaña va en la dirección: siguen valiendo `?ver=seguridad` (los avisos de seguridad)
+ * Seguridad, Emails y Prospectos, que no sale en las demás para no taparlas). La pestaña va en la dirección: siguen valiendo `?ver=seguridad` (los avisos de seguridad)
  * y `?emails=hoy|fallidos|todos` («Ver emails» del Inicio).
  */
 export default function AdminActivityPage() {
@@ -80,6 +80,11 @@ export default function AdminActivityPage() {
     }),
     [filters, businessId, onlyFailed],
   );
+  // Sólo las fechas: los prospectos no tienen negocio ni otro tipo que elegir.
+  const prospectsQuery = useMemo<AuditQuery>(
+    () => ({ ...toAuditQuery({ ...EMPTY_AUDIT_FILTERS, from: filters.from, to: filters.to }), scope: "prospects" }),
+    [filters.from, filters.to],
+  );
 
   // Cambiar de pestaña queda en el historial (Atrás vuelve); cambiar el filtro de los emails, no.
   const goTo = (next: ActivityTab, filter?: AdminEmailFilter, replace = false) =>
@@ -95,7 +100,7 @@ export default function AdminActivityPage() {
   };
 
   const exportCsv = async () => {
-    const query = tab === "security" ? securityQuery : actionsQuery;
+    const query = tab === "security" ? securityQuery : tab === "prospects" ? prospectsQuery : actionsQuery;
     setExporting(true);
     try {
       const count = await exportAuditCsv(
@@ -125,8 +130,20 @@ export default function AdminActivityPage() {
       </SelectContent>
     </Select>
   );
+  const exportButton = (className: string) => (
+    <Button type="button" variant="outline" size="sm" className={cn("shrink-0", className)} disabled={exporting} onClick={exportCsv}>
+      {exporting ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+      <span className="sr-only sm:not-sr-only">Exportar</span>
+    </Button>
+  );
+  // En el celular, Exportar va junto a las fechas: al lado de las pestañas les quitaba el sitio.
   const dates = (
-    <DateRangeButton value={{ from: filters.from, to: filters.to }} onChange={(range) => setFilters({ ...filters, ...range })} />
+    <div className="flex w-full items-center gap-2 sm:w-auto">
+      <div className="min-w-0 flex-1">
+        <DateRangeButton value={{ from: filters.from, to: filters.to }} onChange={(range) => setFilters({ ...filters, ...range })} />
+      </div>
+      {exportButton("h-9 sm:hidden")}
+    </div>
   );
 
   return (
@@ -143,7 +160,7 @@ export default function AdminActivityPage() {
       <Tabs value={tab} onValueChange={(value) => goTo(value as ActivityTab)} className="gap-5">
         <div className="flex items-end justify-between gap-3 border-b">
           <div className="min-w-0 overflow-x-auto">
-            <TabsList variant="line" aria-label="Qué ver" className="gap-3 p-0 group-data-horizontal/tabs:h-11 sm:gap-7">
+            <TabsList variant="line" aria-label="Qué ver" className="gap-1 p-0 group-data-horizontal/tabs:h-11 sm:gap-7">
               <TabsTrigger value="actions" className={TAB_CLASS}>
                 Acciones
               </TabsTrigger>
@@ -155,14 +172,12 @@ export default function AdminActivityPage() {
                 Emails
                 <CountBadge badge={badges.emails} />
               </TabsTrigger>
+              <TabsTrigger value="prospects" className={TAB_CLASS}>
+                Prospectos
+              </TabsTrigger>
             </TabsList>
           </div>
-          {tab !== "emails" && (
-            <Button type="button" variant="outline" size="sm" className="mb-2 shrink-0" disabled={exporting} onClick={exportCsv}>
-              {exporting ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
-              <span className="sr-only sm:not-sr-only">Exportar</span>
-            </Button>
-          )}
+          {tab !== "emails" && exportButton("mb-2 hidden sm:inline-flex")}
         </div>
 
         <TabsContent value="actions" className="grid gap-4">
@@ -204,12 +219,26 @@ export default function AdminActivityPage() {
         <TabsContent value="emails">
           <EmailsPanel filter={emailFilter} onFilterChange={(filter) => goTo("emails", filter, true)} />
         </TabsContent>
+
+        <TabsContent value="prospects" className="grid gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              Cada cambio guardado desde el panel. Con quién se habló está en el historial de cada negocio, en{" "}
+              <Link to="/admin/prospects" className="font-medium text-foreground underline underline-offset-4">
+                Prospectos
+              </Link>
+              .
+            </p>
+            {dates}
+          </div>
+          <AuditPanel query={prospectsQuery} currentUserId={session?.userId} onClearFilters={clearFilters} />
+        </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-const TAB_CLASS = "flex-none px-1 text-sm sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink";
+const TAB_CLASS = "flex-none px-0.5 text-sm sm:px-1 sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink";
 
 /** La cifra de una pestaña: los intentos fallidos o los emails fallidos (en rojo) o en cola. */
 function CountBadge({ badge }: { badge: TabBadge | null }) {
@@ -232,7 +261,7 @@ function CountBadge({ badge }: { badge: TabBadge | null }) {
   );
 }
 
-/** Acciones o Seguridad: cada pestaña pide su actividad sólo cuando está abierta. */
+/** Acciones, Seguridad o Prospectos: cada pestaña pide su actividad sólo cuando está abierta. */
 function AuditPanel({ query, currentUserId, onClearFilters }: { query: AuditQuery; currentUserId?: string; onClearFilters: () => void }) {
   const feed = useAdminAuditFeed(query);
   return <ActivityLedger feed={feed} currentUserId={currentUserId} onClearFilters={onClearFilters} />;
