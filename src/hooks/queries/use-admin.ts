@@ -374,6 +374,25 @@ export const useWhatsAppTeamStatus = () =>
     refetchInterval: (query) => (WAITING_STATES.has(query.state.data?.state ?? "") ? 5_000 : false),
   });
 
+/** El chip envía y lee cada 10 minutos: con la página abierta, los chats se vuelven a pedir cada 2. */
+const CHATS_REFRESH_MS = 2 * 60_000;
+
+/** Los mensajes del WhatsApp del equipo como un chat (spec 074): la lista y una conversación. */
+export const useWhatsAppTeamChats = () =>
+  useQuery({
+    queryKey: queryKeys.admin.whatsappTeamChats,
+    queryFn: () => data.admin.listWhatsAppTeamChats(),
+    refetchInterval: CHATS_REFRESH_MS,
+  });
+
+export const useWhatsAppTeamChat = (professionalId: string | null) =>
+  useQuery({
+    queryKey: queryKeys.admin.whatsappTeamChat(professionalId ?? ""),
+    queryFn: () => data.admin.getWhatsAppTeamChat(professionalId!),
+    enabled: Boolean(professionalId),
+    refetchInterval: CHATS_REFRESH_MS,
+  });
+
 /** Pedir que se vincule el chip, o desvincularlo: la respuesta es el estado nuevo. */
 export function useLinkWhatsAppTeam() {
   const queryClient = useQueryClient();

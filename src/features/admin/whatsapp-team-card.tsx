@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
-import { CircleAlert, CircleCheck, CircleDashed, Clock, Loader2, Smartphone, Unplug, type AppIcon } from "@/components/icons";
+import { CircleAlert, CircleCheck, CircleDashed, Clock, Loader2, MessageCircle, Smartphone, Unplug, type AppIcon } from "@/components/icons";
 import { CardTitleIcon } from "@/components/shared/card-title-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorState } from "@/components/shared/error-state";
@@ -124,6 +125,13 @@ function WhatsAppTeamDetails({ status }: { status: WhatsAppTeamStatus }) {
         </dl>
       )}
 
+      {!canLink && (
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/admin/whatsapp">
+            <MessageCircle aria-hidden /> Ver los mensajes
+          </Link>
+        </Button>
+      )}
       {canLink ? <LinkForm /> : <UnlinkButton status={status} />}
     </div>
   );
