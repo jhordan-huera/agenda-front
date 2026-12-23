@@ -163,7 +163,9 @@ import type {
   PanelNoticePage,
   WhatsAppMessage,
   WhatsAppStatus,
+  ProspectOp,
   ProspectsFile,
+  ProspectsSheet,
   WhatsAppTeamChat,
   WhatsAppTeamConversation,
   WhatsAppTeamStatus,
@@ -680,8 +682,15 @@ export interface PlatformAdminRepository {
   linkWhatsAppTeam(phone: string): Promise<WhatsAppTeamStatus>;
   /** Desvincula el chip (o cancela un pedido que no empezó). */
   unlinkWhatsAppTeam(): Promise<WhatsAppTeamStatus>;
-  /** El Excel de los prospectos (spec 075); null si todavía no hay. */
-  getProspects(): Promise<ProspectsFile | null>;
+  /** Los prospectos: la hoja de Google si está conectada (spec 076) o el Excel (spec 075); null si todavía no hay. */
+  getProspects(): Promise<ProspectsSheet | ProspectsFile | null>;
+  /** Cambios en la hoja de Google; devuelve cómo quedó. */
+  changeProspectsSheet(ops: ProspectOp[]): Promise<ProspectsSheet>;
+  /** El código para pegar en la hoja, con la clave de una conexión nueva. */
+  getProspectsSheetCode(): Promise<{ code: string }>;
+  /** Conecta la hoja por el enlace de su código y le suma `ops` (los que ya están se saltan). */
+  connectProspectsSheet(input: { url: string; ops: ProspectOp[] }): Promise<ProspectsSheet>;
+  disconnectProspectsSheet(): Promise<void>;
   /** Guarda el Excel si nadie guardó otro después de `base`. */
   saveProspects(input: { base: string | null; content: string }): Promise<{ version: string }>;
   /** Los mensajes del WhatsApp del equipo como un chat (spec 074): cada profesional con su último mensaje. */

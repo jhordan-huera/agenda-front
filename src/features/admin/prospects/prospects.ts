@@ -1,9 +1,12 @@
 import type { SpreadsheetSheet } from "@/features/clients/import/read-spreadsheet";
 import { normalizeSearch } from "@/lib/format";
-import type { ISODate } from "@/types";
+import type { ISODate, ProspectOp, ProspectsSheet, ProspectValues } from "@/types";
 import type { CellChange, CellValue } from "./workbook";
 
-/** Los prospectos (spec 075), sin React: del Excel a la pantalla y de cada acción a sus celdas. */
+/**
+ * Los prospectos (specs 075 y 076), sin React: del Excel o de la hoja de Google a la pantalla, y de cada acción a sus cambios
+ * (`ProspectOp`). La hoja los recibe así; para el Excel, `excelCells` los pasa a celdas.
+ */
 
 export const PROSPECTS_SHEET = "Prospectos";
 export const HISTORY_SHEET = "Historial";
@@ -32,9 +35,10 @@ type ProspectField = keyof typeof PROSPECT_HEADERS;
 type HistoryField = keyof typeof HISTORY_HEADERS;
 
 export interface Prospect {
-  /** Su fila en el Excel. */
+  /** Su orden en la lista (en el Excel, su fila). */
   row: number;
   name: string;
+  /** La especialidad: en la hoja de Google, su pestaña. */
   type: string;
   zone: string;
   phone: string;
@@ -58,9 +62,11 @@ export interface HistoryEntry {
 export interface ProspectsBook {
   prospects: Prospect[];
   history: HistoryEntry[];
-  columns: { prospects: Record<ProspectField, number>; history: Record<HistoryField, number> };
-  /** La primera fila libre de cada hoja. */
-  next: { prospects: number; history: number };
+  /** Sólo en el Excel: en qué columna está cada dato y la primera fila libre de cada hoja. */
+  excel: {
+    columns: { prospects: Record<ProspectField, number>; history: Record<HistoryField, number> };
+    next: { prospects: number; history: number };
+  } | null;
 }
 
 /** Un Excel que no sirve, con lo que hay que corregir. */
@@ -128,7 +134,30 @@ export function readBook(sheets: SpreadsheetSheet[]): ProspectsBook {
     next.history = entry.row + 1;
     history.push(entry);
   });
-  return { prospects, history, columns, next };
+  return { prospects, history, excel: { columns, next } };
+}
+
+/** La hoja de Google: cada pestaña es una especialidad. Las filas sin nombre todavía no son de nadie: se saltan. */
+export function readSheet(sheet: ProspectsSheet): ProspectsBook {
+  let row = 0;
+  const prospects = sheet.tabs.flatMap(({ type, prospects: rows }) =>
+    rows
+      .filter((values) => values.name)
+      .map((values): Prospect => ({ ...values, row: ++row, type, status: values.status || STATUSES[0], nextDate: dateFromCell(values.nextDate ?? "") })),
+  );
+  return { prospects, history: sheet.history.map((entry, index) => ({ ...entry, row: index })), excel: null };
+}
+
+/** Los que están más de una vez (en la hoja de Google no se puede impedir): un cambio desde aquí va al primero. */
+export function repeatedNames(book: ProspectsBook): string[] {
+  const seen = new Set<string>();
+  const repeated = book.prospects.filter((prospect) => {
+    const name = key(prospect.name);
+    if (seen.has(name)) return true;
+    seen.add(name);
+    return false;
+  });
+  return [...new Set(repeated.map((prospect) => prospect.name))];
 }
 
 /** El historial de un negocio, lo más nuevo arriba (en el mismo día, lo último anotado). */
@@ -165,68 +194,114 @@ export function matches(prospect: Prospect, filter: ProspectFilter, search: stri
   return !term || [prospect.name, prospect.zone, prospect.type].some((text) => key(text).includes(term));
 }
 
-/* ------------------------------------------------------------------------ De una acción a celdas -- */
-
-const inProspects = (book: ProspectsBook, row: number, field: ProspectField, value: CellValue): CellChange => ({
-  sheet: PROSPECTS_SHEET,
-  row,
-  column: book.columns.prospects[field],
-  value,
-});
-
-/** Una línea nueva al final del historial. `offset`: si van varias en el mismo cambio. */
-function historyRow(book: ProspectsBook, today: ISODate, name: string, what: string, detail: string, offset = 0): CellChange[] {
-  const values: Record<HistoryField, CellValue> = { date: { date: today }, name, what, detail };
-  return (Object.keys(values) as HistoryField[]).map((field) => ({
-    sheet: HISTORY_SHEET,
-    row: book.next.history + offset,
-    column: book.columns.history[field],
-    value: values[field],
-  }));
+/** Las especialidades, con cuántos, de la que más tiene a la que menos. */
+export function typesOf(prospects: Prospect[]): { type: string; count: number }[] {
+  const types = new Map<string, { type: string; count: number }>();
+  for (const { type } of prospects) {
+    if (!type) continue;
+    const found = types.get(key(type));
+    if (found) found.count++;
+    else types.set(key(type), { type, count: 1 });
+  }
+  return [...types.values()].sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
 }
 
-/** El negocio como está ahora en el Excel (otra persona pudo cambiar su fila). */
+export const isOfType = (prospect: Prospect, type: string | null) => type === null || key(prospect.type) === key(type);
+
+/* ----------------------------------------------------------------------- De una acción a sus cambios -- */
+
+const log = (date: ISODate, name: string, what: string, detail: string): ProspectOp => ({ op: "log", date, name, what, detail });
+const set = ({ type, name }: Prospect, values: Extract<ProspectOp, { op: "set" }>["values"]): ProspectOp => ({ op: "set", type, name, values });
+
+/** El negocio como está ahora (otra persona pudo cambiarlo). */
 function current(book: ProspectsBook, name: string): Prospect {
   const found = book.prospects.find((prospect) => key(prospect.name) === key(name));
-  if (!found) throw new ProspectsError(`«${name}» ya no está en el Excel.`);
+  if (!found) throw new ProspectsError(`«${name}» ya no está en la lista.`);
   return found;
 }
 
 export type ProspectEdit = Pick<Prospect, "status" | "nextStep" | "nextDate" | "notes">;
 
-/** Sólo las celdas distintas. Un cambio de estado también queda en el historial. */
-export function editProspect(book: ProspectsBook, name: string, edit: ProspectEdit, today: ISODate): CellChange[] {
+/** Sólo los datos distintos. Un cambio de estado también queda en el historial. */
+export function editProspect(book: ProspectsBook, name: string, edit: ProspectEdit, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
-  const changes: CellChange[] = [];
-  if (edit.status !== prospect.status) {
-    changes.push(inProspects(book, prospect.row, "status", edit.status), ...historyRow(book, today, prospect.name, "Nota", `Estado: ${prospect.status} → ${edit.status}`));
-  }
-  if (edit.nextStep !== prospect.nextStep) changes.push(inProspects(book, prospect.row, "nextStep", edit.nextStep));
-  if (edit.nextDate !== prospect.nextDate) changes.push(inProspects(book, prospect.row, "nextDate", edit.nextDate && { date: edit.nextDate }));
-  if (edit.notes !== prospect.notes) changes.push(inProspects(book, prospect.row, "notes", edit.notes));
-  return changes;
+  const values: Partial<ProspectEdit> = Object.fromEntries((Object.keys(edit) as (keyof ProspectEdit)[]).filter((field) => edit[field] !== prospect[field]).map((field) => [field, edit[field]]));
+  if (Object.keys(values).length === 0) return [];
+  return [set(prospect, values), ...(values.status === undefined ? [] : [log(today, prospect.name, "Nota", `Estado: ${prospect.status} → ${edit.status}`)])];
 }
 
 /** «Le escribí» con el mensaje y, si estaba por contactar, pasa a «Contactado». */
-export function wroteTo(book: ProspectsBook, name: string, message: string, today: ISODate): CellChange[] {
+export function wroteTo(book: ProspectsBook, name: string, message: string, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
-  const contacted = prospect.status === STATUSES[0] ? [inProspects(book, prospect.row, "status", STATUSES[1])] : [];
-  return [...historyRow(book, today, prospect.name, WROTE, message.replace(/\s+/g, " ").trim()), ...contacted];
+  return [log(today, prospect.name, WROTE, message.replace(/\s+/g, " ").trim()), ...(prospect.status === STATUSES[0] ? [set(prospect, { status: STATUSES[1] })] : [])];
 }
 
 /** Una anotación. Si respondió y estaba sin respuesta, el estado pasa a «Respondió». */
-export function noteAbout(book: ProspectsBook, name: string, what: string, detail: string, today: ISODate): CellChange[] {
+export function noteAbout(book: ProspectsBook, name: string, what: string, detail: string, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
   const answered = what === "Respondió" && (prospect.status === STATUSES[0] || prospect.status === STATUSES[1]);
-  return [...historyRow(book, today, prospect.name, what, detail.trim()), ...(answered ? [inProspects(book, prospect.row, "status", "Respondió")] : [])];
+  return [log(today, prospect.name, what, detail.trim()), ...(answered ? [set(prospect, { status: "Respondió" })] : [])];
 }
 
 export type NewProspect = Pick<Prospect, "name" | "type" | "zone" | "phone" | "website" | "notes">;
+/** La pestaña de quien no tiene especialidad. */
+const NO_TYPE = "Otros";
 
-export function addProspect(book: ProspectsBook, input: NewProspect): CellChange[] {
+const addOp = ({ type, name, zone, phone, website, status, nextStep, nextDate, notes }: Omit<Prospect, "row">): ProspectOp => {
+  const values: ProspectValues = { name, zone, phone, website, status, nextStep, nextDate, notes };
+  return { op: "add", type: type.trim() || NO_TYPE, values };
+};
+
+export function addProspect(book: ProspectsBook, input: NewProspect): ProspectOp[] {
   if (book.prospects.some((prospect) => key(prospect.name) === key(input.name))) throw new ProspectsError(`«${input.name}» ya está en la lista.`);
-  const values = { ...input, name: input.name.trim(), status: STATUSES[0] } as Partial<Record<ProspectField, string>>;
-  return (Object.entries(values) as [ProspectField, string][]).map(([field, value]) => inProspects(book, book.next.prospects, field, value.trim()));
+  const trimmed = Object.fromEntries(Object.entries(input).map(([field, value]) => [field, value.trim()])) as NewProspect;
+  // Como ya se escribe esa especialidad: «odontologia» no abre otra pestaña.
+  const type = typesOf(book.prospects).find((known) => key(known.type) === key(trimmed.type))?.type ?? trimmed.type;
+  return [addOp({ ...trimmed, type, status: STATUSES[0], nextStep: "", nextDate: null })];
+}
+
+/** Los últimos 9 dígitos: «099 123 4567» y «+593 99 123 4567» son el mismo. */
+const phoneKey = (phone: string) => phone.replace(/\D/g, "").slice(-9);
+
+/** Los del Excel que no están en la lista, ni por nombre ni por celular, con su historial. */
+export function newFrom(book: ProspectsBook, uploaded: ProspectsBook): { ops: ProspectOp[]; count: number } {
+  const names = new Set(book.prospects.map((prospect) => key(prospect.name)));
+  const phones = new Set(book.prospects.map((prospect) => phoneKey(prospect.phone)).filter(Boolean));
+  const fresh = uploaded.prospects.filter((prospect) => !names.has(key(prospect.name)) && !phones.has(phoneKey(prospect.phone)));
+  const added = new Set(fresh.map((prospect) => key(prospect.name)));
+  return { ops: opsOf({ ...uploaded, prospects: fresh, history: uploaded.history.filter((entry) => added.has(key(entry.name))) }), count: fresh.length };
+}
+
+/** Todo un libro como cambios: para pasarlo a la hoja de Google, o de la hoja a un Excel. */
+export function opsOf(book: ProspectsBook): ProspectOp[] {
+  return [
+    ...book.prospects.map(addOp),
+    // Una fecha escrita de otra forma no se pierde: va en el detalle.
+    ...book.history.flatMap((entry) => {
+      const date = dateFromCell(entry.date);
+      if (!entry.name) return [];
+      return [log(date ?? "2026-01-01", entry.name, entry.what || "Nota", date || !entry.date ? entry.detail : `(${entry.date}) ${entry.detail}`)];
+    }),
+  ];
+}
+
+/** Los mismos cambios como celdas del Excel, que tiene todo en una hoja con la columna «Tipo». */
+export function excelCells(book: ProspectsBook, ops: ProspectOp[]): CellChange[] {
+  if (!book.excel) throw new ProspectsError("Los prospectos ya no están en un Excel. Recarga la página.");
+  const { columns, next } = book.excel;
+  let [freeRow, freeLine] = [next.prospects, next.history];
+  const cell = (row: number, field: ProspectField, value: CellValue): CellChange => ({ sheet: PROSPECTS_SHEET, row, column: columns.prospects[field], value });
+  const valueOf = (field: string, value: string | null | undefined): CellValue => (field === "nextDate" ? (value ? { date: value } : null) : (value ?? null));
+  return ops.flatMap((op) => {
+    if (op.op === "set") return Object.entries(op.values).map(([field, value]) => cell(current(book, op.name).row, field as ProspectField, valueOf(field, value)));
+    if (op.op === "add") {
+      const row = freeRow++;
+      return Object.entries({ ...op.values, type: op.type }).map(([field, value]) => cell(row, field as ProspectField, valueOf(field, value)));
+    }
+    const row = freeLine++;
+    const values: Record<HistoryField, CellValue> = { date: { date: op.date }, name: op.name, what: op.what, detail: op.detail };
+    return (Object.keys(values) as HistoryField[]).map((field) => ({ sheet: HISTORY_SHEET, row, column: columns.history[field], value: values[field] }));
+  });
 }
 
 /** Lo que tiene el Excel del sistema y no el que se va a subir: se perdería al reemplazarlo. */

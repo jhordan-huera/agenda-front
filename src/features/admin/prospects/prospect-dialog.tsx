@@ -104,7 +104,7 @@ function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODa
           <Plus /> Anotar algo
         </Button>
       </div>
-      {!url && <p className="text-sm text-muted-foreground">Sin un celular válido no se le puede escribir: corrígelo en el Excel.</p>}
+      {!url && <p className="text-sm text-muted-foreground">Sin un celular válido no se le puede escribir: corrígelo en el Excel o en la hoja.</p>}
       {panel === "message" && url && (
         <div className="space-y-3">
           <FormField label="Mensaje" hint="Se abre tu WhatsApp con este texto y lo envías tú. Aquí queda anotado.">
@@ -157,7 +157,7 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
     event.preventDefault();
     save.mutate(
       { change: (book) => editProspect(book, prospect.name, { ...values, nextStep: values.nextStep.trim(), notes: values.notes.trim(), nextDate: values.nextDate || null }, today) },
-      { onSuccess: () => toast.success("Guardado en el Excel"), onError: (error) => toast.error(prospectsErrorText(error)) },
+      { onSuccess: () => toast.success("Guardado"), onError: (error) => toast.error(prospectsErrorText(error)) },
     );
   };
 
