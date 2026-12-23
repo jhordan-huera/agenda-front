@@ -155,6 +155,33 @@ ok(google.prospects.length === 2 && google.prospects[0].type === "Psicología" &
 ok(p.repeatedNames(google).join() === "centro" && p.repeatedNames(book).length === 0, "avisa el que está dos veces");
 ok(failsWith(() => p.excelCells(google, []), /ya no están en un Excel/), "los cambios de la hoja no van a un Excel");
 
+console.log("Lo que sigue y su fecha salen solos");
+let auto = await bookOf(template);
+const step = (over = {}) => ({ status: "", nextStep: "", nextDate: null, ...over });
+const one = (status: string, over = {}) => p.readSheet({ source: "sheet", url: "", tabs: [{ type: "Spa", prospects: [{ ...business("Uno"), ...step({ status, ...over }) } as never] }], history: [{ date: "21/12/2026", name: "Uno", what: "Le escribí", detail: "" }, { date: "18/12/2026", name: "UNO", what: "Nota", detail: "" }] });
+const valuesOf = (ops: ReturnType<typeof p.wroteTo>) => JSON.stringify(ops.flatMap((op) => (op.op === "set" ? [op.values] : [])));
+bytes = template;
+book = auto;
+await apply(p.addProspect(book, business("Uno")));
+ok(book.prospects[0].nextDate === null && !book.prospects[0].suggested, "por contactar: sin fecha");
+await apply(p.wroteTo(book, "Uno", "Hola", TODAY));
+ok(book.prospects[0].nextStep === "Volver a escribirle" && book.prospects[0].nextDate === "2026-12-28", "al escribirle: volver a escribirle en 3 días, y el domingo pasa al lunes", book.prospects[0]);
+await apply(p.wroteTo(book, "Uno", "Hola otra vez", "2026-12-28"));
+ok(book.prospects[0].nextDate === "2026-12-31", "al escribirle otra vez, la fecha se corre", book.prospects[0].nextDate);
+await apply(p.noteAbout(book, "Uno", "Respondió", "Pregunta el precio", "2026-12-29"));
+ok(book.prospects[0].status === "Respondió" && book.prospects[0].nextStep === "Contestarle" && book.prospects[0].nextDate === "2026-12-29", "si respondió: contestarle hoy", book.prospects[0]);
+ok(valuesOf(p.noteAbout(book, "Uno", "Nota", "Dos sillones", "2026-12-30")) === "[]", "una «Nota» no lo cambia");
+ok(JSON.stringify(p.nextFor("Interesado", book.prospects[0], "2026-12-29")).includes('"Mostrarle la agenda","nextDate":"2026-12-30"'), "interesado: mostrarle la agenda mañana");
+ok(p.nextFor("No le interesa", book.prospects[0], TODAY).nextDate === null && p.nextFor("Cliente", book.prospects[0], TODAY).nextStep === "", "cliente o no le interesa: se quita");
+const mine = { nextStep: "Visitarla", nextDate: "2027-01-10" };
+ok(p.nextFor("Contactado", mine, TODAY) === mine && p.nextFor("Cliente", mine, TODAY) === mine, "lo que puso alguien no se pisa");
+ok(JSON.stringify(p.nextFor("Contactado", { nextStep: "Visitarla", nextDate: null }, TODAY)) === JSON.stringify({ nextStep: "Visitarla", nextDate: "2026-12-28" }), "si le falta la fecha, se le pone");
+auto = one("Contactado");
+ok(auto.prospects[0].suggested && auto.prospects[0].nextDate === "2026-12-24" && p.isDue(auto.prospects[0], TODAY), "a los ya contactados les sale desde su última anotación, y entran en «Para hoy»", auto.prospects[0]);
+ok(valuesOf(p.editProspect(auto, "Uno", { status: "Contactado", nextStep: "Volver a escribirle", nextDate: "2026-12-24", notes: "x" }, TODAY)) === JSON.stringify([{ nextStep: "Volver a escribirle", nextDate: "2026-12-24", notes: "x" }]), "y se guarda con el próximo cambio");
+ok(p.wroteTo(one("Cliente"), "Uno", "Hola", TODAY).length === 1 && one("Cliente").prospects[0].nextDate === null, "a un cliente sólo se le anota");
+ok(one("Contactado", { nextDate: "la otra semana" }).prospects[0].nextDate === null, "una fecha que no se entiende no se pisa");
+
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
 process.exitCode = failures ? 1 : 0;

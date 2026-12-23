@@ -1,5 +1,6 @@
 import type { SpreadsheetSheet } from "@/features/clients/import/read-spreadsheet";
 import { normalizeSearch } from "@/lib/format";
+import { addDaysISO, getDayOfWeek } from "@/lib/time";
 import type { ISODate, ProspectOp, ProspectsSheet, ProspectValues } from "@/types";
 import type { CellChange, CellValue } from "./workbook";
 
@@ -17,6 +18,13 @@ export const NOTE_KINDS = ["Respondió", "Llamada", "Demostración", "Nota"] as 
 const WROTE = "Le escribí";
 /** Ya no hay nada que hacer con ellos: van al final y sus fechas no avisan. */
 const CLOSED = new Set<string>(["Cliente", "No le interesa"]);
+/** Lo que sigue en cada estado y en cuántos días: se pone solo y se puede cambiar (spec 076, 2026-12-23). */
+const FOLLOW_UPS = new Map([
+  ["Contactado", { nextStep: "Volver a escribirle", days: 3 }],
+  ["Respondió", { nextStep: "Contestarle", days: 0 }],
+  ["Interesado", { nextStep: "Mostrarle la agenda", days: 1 }],
+]);
+const AUTOMATIC_STEPS = new Set([...FOLLOW_UPS.values()].map((followUp) => followUp.nextStep));
 
 const PROSPECT_HEADERS = {
   name: "Negocio",
@@ -48,6 +56,8 @@ export interface Prospect {
   /** null: sin fecha, o escrita de una forma que no se entiende. */
   nextDate: ISODate | null;
   notes: string;
+  /** El próximo paso y su fecha no están escritos: salen del estado y del último contacto, y se guardan con el próximo cambio. */
+  suggested: boolean;
 }
 
 export interface HistoryEntry {
@@ -97,6 +107,39 @@ export function dateFromCell(text: string): ISODate | null {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
 }
 
+type NextStep = Pick<Prospect, "nextStep" | "nextDate">;
+
+/** Dentro de unos días; si cae domingo, el lunes. */
+function inDays(from: ISODate, days: number): ISODate {
+  const date = addDaysISO(from, days);
+  return days > 0 && getDayOfWeek(date) === 0 ? addDaysISO(date, 1) : date;
+}
+
+/**
+ * Lo que sigue al pasar a un estado. Lo que escribió alguien no se pisa: sólo se le pone fecha si no tiene o si ya pasó. Con un
+ * cliente, quien no se interesa o quien falta contactar, lo automático se quita.
+ */
+export function nextFor(status: string, before: NextStep, today: ISODate): NextStep {
+  const own = before.nextStep ? !AUTOMATIC_STEPS.has(before.nextStep) : before.nextDate !== null;
+  const followUp = FOLLOW_UPS.get(status);
+  if (!followUp) return own || !(CLOSED.has(status) || status === STATUSES[0]) ? before : { nextStep: "", nextDate: null };
+  if (own && before.nextDate !== null && before.nextDate >= today) return before;
+  return { nextStep: own && before.nextStep ? before.nextStep : followUp.nextStep, nextDate: inDays(today, followUp.days) };
+}
+
+/** A los ya contactados sin próximo paso (o que otra persona cambió en la hoja) les sale solo, contado desde su última anotación. */
+function withNextSteps(prospects: Prospect[], history: HistoryEntry[]): Prospect[] {
+  const last = new Map<string, ISODate>();
+  for (const entry of history) {
+    const [name, date] = [key(entry.name), dateFromCell(entry.date)];
+    if (date && date > (last.get(name) ?? "")) last.set(name, date);
+  }
+  return prospects.map((prospect) => {
+    const from = last.get(key(prospect.name));
+    return prospect.suggested && from && FOLLOW_UPS.has(prospect.status) ? { ...prospect, ...nextFor(prospect.status, prospect, from) } : { ...prospect, suggested: false };
+  });
+}
+
 /** Lee las dos hojas por los títulos de sus columnas (en cualquier orden, y con columnas de más). */
 export function readBook(sheets: SpreadsheetSheet[]): ProspectsBook {
   const [first, second] = [sheetNamed(sheets, PROSPECTS_SHEET), sheetNamed(sheets, HISTORY_SHEET)];
@@ -125,6 +168,7 @@ export function readBook(sheets: SpreadsheetSheet[]): ProspectsBook {
       nextStep: at("nextStep"),
       nextDate: dateFromCell(at("nextDate")),
       notes: at("notes"),
+      suggested: !at("nextStep") && !at("nextDate"),
     });
   });
   second.rows.forEach((cells, index) => {
@@ -134,7 +178,7 @@ export function readBook(sheets: SpreadsheetSheet[]): ProspectsBook {
     next.history = entry.row + 1;
     history.push(entry);
   });
-  return { prospects, history, excel: { columns, next } };
+  return { prospects: withNextSteps(prospects, history), history, excel: { columns, next } };
 }
 
 /** La hoja de Google: cada pestaña es una especialidad. Las filas sin nombre todavía no son de nadie: se saltan. */
@@ -143,9 +187,19 @@ export function readSheet(sheet: ProspectsSheet): ProspectsBook {
   const prospects = sheet.tabs.flatMap(({ type, prospects: rows }) =>
     rows
       .filter((values) => values.name)
-      .map((values): Prospect => ({ ...values, row: ++row, type, status: values.status || STATUSES[0], nextDate: dateFromCell(values.nextDate ?? "") })),
+      .map(
+        (values): Prospect => ({
+          ...values,
+          row: ++row,
+          type,
+          status: values.status || STATUSES[0],
+          nextDate: dateFromCell(values.nextDate ?? ""),
+          suggested: !values.nextStep && !values.nextDate,
+        }),
+      ),
   );
-  return { prospects, history: sheet.history.map((entry, index) => ({ ...entry, row: index })), excel: null };
+  const history = sheet.history.map((entry, index) => ({ ...entry, row: index }));
+  return { prospects: withNextSteps(prospects, history), history, excel: null };
 }
 
 /** Los que están más de una vez (en la hoja de Google no se puede impedir): un cambio desde aquí va al primero. */
@@ -222,32 +276,48 @@ function current(book: ProspectsBook, name: string): Prospect {
 
 export type ProspectEdit = Pick<Prospect, "status" | "nextStep" | "nextDate" | "notes">;
 
+/** Lo distinto de lo que está escrito: un próximo paso que salió solo todavía no lo está. */
+function changed(prospect: Prospect, edit: Partial<ProspectEdit>): Partial<ProspectEdit> {
+  const written = prospect.suggested ? { ...prospect, nextStep: "", nextDate: null } : prospect;
+  return Object.fromEntries((Object.keys(edit) as (keyof ProspectEdit)[]).filter((field) => edit[field] !== written[field]).map((field) => [field, edit[field]]));
+}
+
+/** Un contacto: lo anota y pone el estado y lo que sigue. Con un cliente o quien no se interesa, sólo lo anota. */
+function contacted(prospect: Prospect, entry: ProspectOp, status: string, followUp: string, today: ISODate): ProspectOp[] {
+  if (CLOSED.has(prospect.status)) return [entry];
+  const values = changed(prospect, { status, ...nextFor(followUp, prospect, today) });
+  return [entry, ...(Object.keys(values).length ? [set(prospect, values)] : [])];
+}
+
 /** Sólo los datos distintos. Un cambio de estado también queda en el historial. */
 export function editProspect(book: ProspectsBook, name: string, edit: ProspectEdit, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
-  const values: Partial<ProspectEdit> = Object.fromEntries((Object.keys(edit) as (keyof ProspectEdit)[]).filter((field) => edit[field] !== prospect[field]).map((field) => [field, edit[field]]));
+  const values = changed(prospect, edit);
   if (Object.keys(values).length === 0) return [];
   return [set(prospect, values), ...(values.status === undefined ? [] : [log(today, prospect.name, "Nota", `Estado: ${prospect.status} → ${edit.status}`)])];
 }
 
-/** «Le escribí» con el mensaje y, si estaba por contactar, pasa a «Contactado». */
+/** «Le escribí» con el mensaje; si estaba por contactar, pasa a «Contactado». Sigue volver a escribirle en unos días. */
 export function wroteTo(book: ProspectsBook, name: string, message: string, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
-  return [log(today, prospect.name, WROTE, message.replace(/\s+/g, " ").trim()), ...(prospect.status === STATUSES[0] ? [set(prospect, { status: STATUSES[1] })] : [])];
+  const status = prospect.status === STATUSES[0] ? STATUSES[1] : prospect.status;
+  return contacted(prospect, log(today, prospect.name, WROTE, message.replace(/\s+/g, " ").trim()), status, "Contactado", today);
 }
 
-/** Una anotación. Si respondió y estaba sin respuesta, el estado pasa a «Respondió». */
+/** Una anotación. Si respondió, toca contestarle, y si estaba sin respuesta, el estado pasa a «Respondió». Una «Nota» no cambia nada más. */
 export function noteAbout(book: ProspectsBook, name: string, what: string, detail: string, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
+  const entry = log(today, prospect.name, what, detail.trim());
+  if (what === "Nota") return [entry];
   const answered = what === "Respondió" && (prospect.status === STATUSES[0] || prospect.status === STATUSES[1]);
-  return [log(today, prospect.name, what, detail.trim()), ...(answered ? [set(prospect, { status: "Respondió" })] : [])];
+  return contacted(prospect, entry, answered ? "Respondió" : prospect.status, what === "Respondió" ? "Respondió" : "Contactado", today);
 }
 
 export type NewProspect = Pick<Prospect, "name" | "type" | "zone" | "phone" | "website" | "notes">;
 /** La pestaña de quien no tiene especialidad. */
 const NO_TYPE = "Otros";
 
-const addOp = ({ type, name, zone, phone, website, status, nextStep, nextDate, notes }: Omit<Prospect, "row">): ProspectOp => {
+const addOp = ({ type, name, zone, phone, website, status, nextStep, nextDate, notes }: Omit<Prospect, "row" | "suggested">): ProspectOp => {
   const values: ProspectValues = { name, zone, phone, website, status, nextStep, nextDate, notes };
   return { op: "add", type: type.trim() || NO_TYPE, values };
 };

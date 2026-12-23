@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import type { ISODate } from "@/types";
-import { editProspect, firstMessage, historyOf, NOTE_KINDS, noteAbout, STATUSES, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
+import { editProspect, firstMessage, historyOf, nextFor, NOTE_KINDS, noteAbout, STATUSES, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
 import { prospectsErrorText, useSaveProspects } from "./use-prospects";
 
 interface ProspectDialogProps {
@@ -149,6 +149,11 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
   const save = useSaveProspects();
   const [values, setValues] = useState({ status: prospect.status, nextStep: prospect.nextStep, nextDate: prospect.nextDate ?? "", notes: prospect.notes });
   const set = (change: Partial<typeof values>) => setValues((current) => ({ ...current, ...change }));
+  // Al cambiar el estado, lo que sigue y su fecha salen solos; se pueden cambiar antes de guardar.
+  const setStatus = (status: string) => {
+    const next = nextFor(status, { nextStep: values.nextStep.trim(), nextDate: values.nextDate || null }, today);
+    set({ status, nextStep: next.nextStep, nextDate: next.nextDate ?? "" });
+  };
   const dirty = values.status !== prospect.status || values.nextStep !== prospect.nextStep || values.nextDate !== (prospect.nextDate ?? "") || values.notes !== prospect.notes;
   // Un estado escrito a mano en el Excel sigue en la lista mientras lo tenga.
   const statuses = (STATUSES as readonly string[]).includes(prospect.status) ? STATUSES : [prospect.status, ...STATUSES];
@@ -164,9 +169,9 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
   return (
     <Section title="Seguimiento">
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Estado">
+        <FormField label="Estado" className="sm:col-span-2">
           {(field) => (
-            <Select value={values.status} onValueChange={(status) => set({ status })}>
+            <Select value={values.status} onValueChange={setStatus}>
               <SelectTrigger {...field} className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -180,10 +185,10 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
             </Select>
           )}
         </FormField>
-        <FormField label="Cuándo">{(field) => <Input {...field} type="date" value={values.nextDate} onChange={(event) => set({ nextDate: event.target.value })} />}</FormField>
-        <FormField label="Próximo paso" className="sm:col-span-2">
-          {(field) => <Input {...field} maxLength={200} placeholder="Volver a escribirle, mostrarle la agenda…" value={values.nextStep} onChange={(event) => set({ nextStep: event.target.value })} />}
+        <FormField label="Próximo paso">
+          {(field) => <Input {...field} maxLength={200} placeholder="Volver a escribirle" value={values.nextStep} onChange={(event) => set({ nextStep: event.target.value })} />}
         </FormField>
+        <FormField label="Cuándo">{(field) => <Input {...field} type="date" value={values.nextDate} onChange={(event) => set({ nextDate: event.target.value })} />}</FormField>
         <FormField label="Notas" className="sm:col-span-2">
           {(field) => <Textarea {...field} rows={3} maxLength={1000} value={values.notes} onChange={(event) => set({ notes: event.target.value })} />}
         </FormField>
