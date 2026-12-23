@@ -162,6 +162,7 @@ import type {
   PanelNoticePage,
   WhatsAppMessage,
   WhatsAppStatus,
+  WhatsAppTeamStatus,
   WhatsAppSummary,
 } from "@/types";
 
@@ -667,6 +668,14 @@ export interface PlatformAdminRepository {
   setWhatsAppReminders(businessId: string, enabled: boolean): Promise<Business>;
   /** El número de los recordatorios por WhatsApp (spec 060): su estado, los envíos de hoy y los negocios habilitados. */
   getWhatsAppStatus(): Promise<WhatsAppStatus>;
+  /** Los avisos por WhatsApp al equipo en un negocio (spec 071): sólo el super admin; queda en la actividad del negocio. */
+  setWhatsAppTeam(businessId: string, enabled: boolean): Promise<Business>;
+  /** El chip del WhatsApp del equipo (spec 071): su estado, el código mientras se vincula y los envíos de hoy. */
+  getWhatsAppTeamStatus(): Promise<WhatsAppTeamStatus>;
+  /** Pide vincular el chip: lo hace la pasada siguiente del cron, que deja el código en el estado. */
+  linkWhatsAppTeam(phone: string): Promise<WhatsAppTeamStatus>;
+  /** Desvincula el chip (o cancela un pedido que no empezó). */
+  unlinkWhatsAppTeam(): Promise<WhatsAppTeamStatus>;
   /**
    * «Pedir el comprobante de pago» (spec 039). Sólo el super admin: el interruptor y, con él encendido, los
    * días de los recordatorios (siempre antes de la cita).
