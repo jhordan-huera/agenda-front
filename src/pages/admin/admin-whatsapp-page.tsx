@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router";
-import { MessageCircle, Settings } from "@/components/icons";
+import { CircleAlert, MessageCircle, Settings } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChatList } from "@/features/admin/whatsapp-chat/chat-list";
 import { ChatView } from "@/features/admin/whatsapp-chat/chat-view";
+import { seriousTeamError } from "@/features/admin/whatsapp-team-errors";
 import { useWhatsAppTeamChats, useWhatsAppTeamStatus } from "@/hooks/queries/use-admin";
 import { cn } from "@/lib/utils";
 import "@/features/admin/whatsapp-chat/whatsapp-colors.css";
@@ -25,7 +26,10 @@ export default function AdminWhatsAppPage() {
   const requested = all.find((chat) => chat.professionalId === params.get("chat")) ?? null;
   // En el computador siempre hay uno abierto: el pedido o el más reciente.
   const current = requested ?? all[0] ?? null;
-  const unlinked = status.data && status.data.state !== "linked";
+  const problem =
+    status.data && status.data.state !== "linked"
+      ? "El chip no está vinculado: no sale ningún mensaje. Vincúlalo en Configuración."
+      : seriousTeamError(status.data?.lastError ?? null);
 
   const open = (professionalId: string) => setParams({ chat: professionalId }, { replace: requested !== null });
   const back = () => setParams({}, { replace: true });
@@ -45,8 +49,11 @@ export default function AdminWhatsAppPage() {
             </Button>
           }
         />
-        {unlinked && (
-          <p className="mt-3 text-sm text-destructive">El chip no está vinculado: no sale ningún mensaje. Vincúlalo en Configuración.</p>
+        {problem && (
+          <p role="status" className="mt-3 flex items-start gap-2 text-sm text-destructive">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {problem}
+          </p>
         )}
       </div>
       {chats.isPending ? (

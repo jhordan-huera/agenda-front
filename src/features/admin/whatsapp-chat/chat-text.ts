@@ -60,6 +60,7 @@ const REASONS: Record<string, string> = {
   sin_whatsapp: "ese número no tiene WhatsApp",
   sin_numero: "no hay un número a dónde enviarlo",
   baja: "pidió BAJA",
+  restringido: "WhatsApp restringió el número del chip",
   viejo: "llevaba más de un día en cola",
   tarde: "ya había pasado la hora de la agenda",
   sin_citas: "ya no tenía citas ese día",
