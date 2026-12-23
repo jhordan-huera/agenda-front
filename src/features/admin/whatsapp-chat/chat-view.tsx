@@ -35,7 +35,7 @@ function MessageText({ text }: { text: string }) {
 function Bubble({ message }: { message: WhatsAppTeamMessage }) {
   if (message.status === "skipped") {
     return (
-      <p className="max-w-[90%] self-center text-center text-xs text-muted-foreground">
+      <p className="max-w-[90%] self-center rounded-lg bg-(--chat-in) px-3 py-1 text-center text-xs text-muted-foreground shadow-xs">
         {messageLabel(message)}: no se envió, {reasonText(message.reason)} · {formatClockTime(message.at)}
       </p>
     );
@@ -46,7 +46,8 @@ function Bubble({ message }: { message: WhatsAppTeamMessage }) {
     <div
       className={cn(
         "max-w-[88%] rounded-2xl px-3 py-2 sm:max-w-[75%]",
-        received ? "self-start rounded-bl-sm bg-card ring-1 ring-foreground/10" : "self-end rounded-br-sm bg-accent",
+        "shadow-xs",
+        received ? "self-start rounded-bl-sm bg-(--chat-in)" : "self-end rounded-br-sm bg-(--chat-out)",
         failed && "ring-1 ring-destructive",
       )}
     >
@@ -88,7 +89,7 @@ export function ChatView({ chat, opened, onBack }: { chat: WhatsAppTeamChat; ope
 
   return (
     <>
-      <div className="flex items-center gap-3 border-b px-3 py-2.5 sm:px-4">
+      <div className="flex items-center gap-3 border-b bg-(--chat-bar) px-3 py-2.5 sm:px-4">
         <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Volver a los profesionales" onClick={onBack}>
           <ArrowLeft />
         </Button>
@@ -100,7 +101,7 @@ export function ChatView({ chat, opened, onBack }: { chat: WhatsAppTeamChat; ope
           </p>
         </div>
       </div>
-      <div ref={scroller} className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-muted/50 p-3 sm:p-4" tabIndex={0} role="log" aria-label={`Mensajes con ${chat.professionalName}`}>
+      <div ref={scroller} className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-(--chat-wall) p-3 sm:p-4" tabIndex={0} role="log" aria-label={`Mensajes con ${chat.professionalName}`}>
         {conversation.isPending ? (
           <>
             <Skeleton className="h-20 w-2/3 self-end rounded-2xl" />
@@ -117,10 +118,10 @@ export function ChatView({ chat, opened, onBack }: { chat: WhatsAppTeamChat; ope
           </p>
         ) : (
           <>
-            {conversation.data.truncated && <p className="self-center text-xs text-muted-foreground">Sólo los últimos {messages.length} mensajes.</p>}
+            {conversation.data.truncated && <p className="self-center rounded-lg bg-(--chat-in) px-3 py-1 text-xs text-muted-foreground shadow-xs">Sólo los últimos {messages.length} mensajes.</p>}
             {groupItemsByDay(messages, (message) => message.at).map((group) => (
               <section key={`${group.date}-${group.items[0].id}`} className="flex flex-col gap-2" aria-label={group.label}>
-                <p className="my-1 self-center rounded-full bg-card px-3 py-0.5 text-xs text-muted-foreground ring-1 ring-foreground/10">{group.label}</p>
+                <p className="my-1 self-center rounded-lg bg-(--chat-in) px-3 py-1 text-xs text-muted-foreground shadow-xs">{group.label}</p>
                 {group.items.map((message) => (
                   <Bubble key={message.id} message={message} />
                 ))}
@@ -129,7 +130,7 @@ export function ChatView({ chat, opened, onBack }: { chat: WhatsAppTeamChat; ope
           </>
         )}
       </div>
-      <p className="border-t px-4 py-2.5 text-center text-xs text-muted-foreground">
+      <p className="border-t bg-(--chat-bar) px-4 py-2.5 text-center text-xs text-muted-foreground">
         {chat.optedOut
           ? "Pidió BAJA: no se le envía nada hasta que responda ALTA."
           : chat.enabled
