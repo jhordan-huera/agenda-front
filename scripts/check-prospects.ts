@@ -1,9 +1,9 @@
 /**
- * Los prospectos en un Excel (spec 075): `npm run check:prospects`.
+ * Los prospectos en un Excel o en una hoja de Google (specs 075 y 076): `npm run check:prospects`.
  *
  * Con la plantilla de verdad: agregar, escribirle, anotar y editar cambian sólo sus celdas y se leen igual después; las otras
  * hojas, los formatos, las listas y las columnas de más quedan iguales; un libro mal armado dice qué corregir; el orden, los
- * filtros, lo que se perdería al subir otro y el primer mensaje. Datos inventados. Sale con código 1 si algo falla.
+ * filtros, lo que se perdería al subir otro, las especialidades, la hoja de Google y el primer mensaje. Datos inventados. Sale con código 1 si algo falla.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
@@ -55,12 +55,12 @@ const business = (name: string, over = {}) => ({ name, type: "Odontología", zon
 
 console.log("La plantilla");
 let book = await bookOf(template);
-ok(book.prospects.length === 0 && book.history.length === 0 && book.next.prospects === 2, "vacía, lista para la primera fila", book.next);
+ok(book.prospects.length === 0 && book.history.length === 0 && book.excel?.next.prospects === 2, "vacía, lista para la primera fila", book.excel);
 
 console.log("Agregar, escribirle, anotar y editar");
 let bytes = template;
-const apply = async (changes: Parameters<typeof patchWorkbook>[1]) => {
-  bytes = patchWorkbook(bytes, changes);
+const apply = async (ops: Parameters<typeof p.excelCells>[1]) => {
+  bytes = patchWorkbook(bytes, p.excelCells(book, ops));
   book = await bookOf(bytes);
 };
 await apply(p.addProspect(book, business("Consultorio Ñandú & Hijos <1>")));
@@ -76,8 +76,8 @@ ok(book.prospects[1].status === "Respondió" && book.history[1].detail === "=1+1
 await apply(p.editProspect(book, "Spa Prueba", { status: "Interesado", nextStep: "Mostrarle la agenda", nextDate: "2026-12-26", notes: "Dos cabinas" }, TODAY));
 ok(book.prospects[1].status === "Interesado" && book.prospects[1].nextDate === "2026-12-26" && book.prospects[1].notes === "Dos cabinas", "editar cambia estado, próximo paso, fecha y notas", book.prospects[1]);
 ok(p.historyOf(book, "spa prueba")[0].detail === "Estado: Respondió → Interesado" && p.historyOf(book, "Spa Prueba").length === 3, "el cambio de estado queda en su historial, lo más nuevo arriba");
-ok(p.editProspect(book, "Spa Prueba", { ...book.prospects[1] }, TODAY).length === 0, "sin cambios no toca ninguna celda");
-await apply(p.editProspect(book, "Spa Prueba", { ...book.prospects[1], nextDate: null }, TODAY));
+ok(p.editProspect(book, "Spa Prueba", { status: "Interesado", nextStep: "Mostrarle la agenda", nextDate: "2026-12-26", notes: "Dos cabinas" }, TODAY).length === 0, "sin cambios no toca ninguna celda");
+await apply(p.editProspect(book, "Spa Prueba", { status: "Interesado", nextStep: "Mostrarle la agenda", nextDate: null, notes: "Dos cabinas" }, TODAY));
 ok(book.prospects[1].nextDate === null, "quitar la fecha la deja vacía");
 
 console.log("Lo demás del Excel queda igual");
@@ -90,7 +90,8 @@ const extra = patchWorkbook(bytes, [
   { sheet: "Prospectos", row: 1, column: 10, value: "Instagram" },
   { sheet: "Prospectos", row: 2, column: 10, value: "@ejemplo" },
 ]);
-const edited = patchWorkbook(extra, p.wroteTo(await bookOf(extra), "Consultorio Ñandú & Hijos <1>", "Hola", TODAY));
+const extraBook = await bookOf(extra);
+const edited = patchWorkbook(extra, p.excelCells(extraBook, p.wroteTo(extraBook, "Consultorio Ñandú & Hijos <1>", "Hola", TODAY)));
 ok((await sheetsOf(edited))[0].rows[1][9] === "@ejemplo", "una columna que agregó el dueño sigue ahí");
 const far = patchWorkbook(template, [{ sheet: "Historial", row: 700, column: 1, value: { date: TODAY } }]);
 ok((await sheetsOf(far))[1].rows[699]?.[0] === "24/12/2026", "después de la última fila con formato, toma el de la de arriba", (await sheetsOf(far))[1].rows[699]);
@@ -105,7 +106,8 @@ shared["xl/calcChain.xml"] = strToU8('<calcChain xmlns="http://schemas.openxmlfo
 shared["[Content_Types].xml"] = strToU8(strFromU8(shared["[Content_Types].xml"]).replace("</Types>", '<Override PartName="/xl/calcChain.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml"/></Types>'));
 const withFormula = zipSync(shared);
 const formulaBook = await bookOf(withFormula);
-const replaced = patchWorkbook(withFormula, p.editProspect(formulaBook, "Spa Prueba", { ...formulaBook.prospects[1], notes: "sin fórmula" }, TODAY));
+const editOf = (prospect: (typeof formulaBook.prospects)[number], over = {}) => ({ status: prospect.status, nextStep: prospect.nextStep, nextDate: prospect.nextDate, notes: prospect.notes, ...over });
+const replaced = patchWorkbook(withFormula, p.excelCells(formulaBook, p.editProspect(formulaBook, "Spa Prueba", editOf(formulaBook.prospects[1], { notes: "sin fórmula" }), TODAY)));
 ok((await bookOf(replaced)).prospects[1].notes === "sin fórmula" && !unzipSync(replaced)["xl/calcChain.xml"] && !partOf(replaced, "[Content_Types].xml").includes("calcChain"), "al reemplazar una fórmula, quita su lista de cálculo");
 ok(!/<row r="3"[^>]*spans/.test(partOf(replaced, "xl/worksheets/sheet1.xml")), "y la pista de columnas de la fila que cambió");
 
@@ -129,12 +131,29 @@ const people = [row("a", "Cliente", "2026-12-01", 2), row("b", "Contactado", nul
 ok(p.sortProspects(people).map((x) => x.name).join("") === "dcbea", "los que tocan primero y los cerrados al final", p.sortProspects(people).map((x) => x.name));
 ok(p.filtersFor(people, TODAY).map((f) => `${f.label} ${f.count}`).join(", ") === "Todos 5, Para hoy 1, Contactado 2, Interesado 1, Cliente 1, En pausa 1", "los filtros, con un estado escrito a mano", p.filtersFor(people, TODAY));
 ok(p.dateFromCell("31/02/2026") === null && p.dateFromCell("1/2/2026") === "2026-02-01" && p.dateFromCell("mañana") === null, "una fecha que no existe no vale");
-const lost = p.lostBy(book, await bookOf(patchWorkbook(template, p.addProspect(await bookOf(template), business("Spa Prueba")))));
+const blank = await bookOf(template);
+const lost = p.lostBy(book, await bookOf(patchWorkbook(template, p.excelCells(blank, p.addProspect(blank, business("Spa Prueba"))))));
 ok(lost.prospects.length === 1 && lost.prospects[0].startsWith("Consultorio") && lost.history === 3, "al subir uno viejo, dice qué falta", lost);
 const same = p.lostBy(book, book);
 ok(same.prospects.length === 0 && same.history === 0, "y con el mismo, nada");
 const message = p.firstMessage(book.prospects[0], "Jhordan");
 ok(message.startsWith("Hola, Consultorio Ñandú & Hijos <1>. Soy Jhordan, de Agenda360.") && message.includes("sus pacientes") && p.firstMessage(book.prospects[1], "Jhordan").includes("sus clientes"), "el primer mensaje cambia con el tipo de negocio", message);
+
+console.log("Por especialidad y con la hoja de Google (spec 076)");
+ok(p.typesOf(book.prospects).map((t) => `${t.type} ${t.count}`).join() === "Odontología 1,Spa y estética 1" && p.isOfType(book.prospects[0], "odontologia") && !p.isOfType(book.prospects[1], "Odontología"), "las especialidades, sin importar tildes", p.typesOf(book.prospects));
+const added = p.addProspect(book, business("Otro Dental", { type: " odontologia " }))[0];
+ok(added.op === "add" && added.type === "Odontología" && added.values.status === "Por contactar", "una especialidad ya escrita no abre otra pestaña", added);
+ok(p.addProspect(book, business("Sin Tipo", { type: "" }))[0].op === "add" && (p.addProspect(book, business("Sin Tipo", { type: "" }))[0] as { type: string }).type === "Otros", "sin especialidad va a «Otros»");
+const upload = await bookOf(patchWorkbook(template, p.excelCells(blank, [...p.addProspect(blank, business("SPA PRUEBA")), { op: "add", type: "Odontología", values: { ...business("Mismo Celular"), phone: "+593 99 000 0001", status: "", nextStep: "", nextDate: null } as never }, { op: "add", type: "Psicología", values: { ...business("Centro Nuevo"), phone: "0990000077", status: "Contactado", nextStep: "", nextDate: null } as never }, { op: "log", date: TODAY, name: "Centro Nuevo", what: "Le escribí", detail: "Hola" }, { op: "log", date: TODAY, name: "SPA PRUEBA", what: "Nota", detail: "x" }])));
+const fresh = p.newFrom(book, upload);
+ok(fresh.count === 1 && fresh.ops.length === 2 && JSON.stringify(fresh.ops).includes("Centro Nuevo") && !JSON.stringify(fresh.ops).includes("SPA"), "de un Excel, sólo los que no están por nombre ni por celular, con su historial", fresh);
+const round = await bookOf(patchWorkbook(template, p.excelCells(blank, p.opsOf(book))));
+const facts = (from: typeof book) => JSON.stringify([from.prospects.map(({ row: _row, ...rest }) => rest), from.history.map(({ row: _row, ...rest }) => rest)]);
+ok(facts(round) === facts(book), "pasar todo a otro lado y volver no pierde nada", [facts(round), facts(book)]);
+const google = p.readSheet({ source: "sheet", url: "", tabs: [{ type: "Psicología", prospects: [{ ...business("Centro"), status: "", nextStep: "", nextDate: "26/12/2026" }, { ...business(""), status: "", nextStep: "", nextDate: "" }] }, { type: "Odontología", prospects: [{ ...business("centro"), status: "Cliente", nextStep: "", nextDate: "" }] }], history: [] });
+ok(google.prospects.length === 2 && google.prospects[0].type === "Psicología" && google.prospects[0].status === "Por contactar" && google.prospects[0].nextDate === "2026-12-26", "la hoja de Google: la especialidad es la pestaña", google.prospects);
+ok(p.repeatedNames(google).join() === "centro" && p.repeatedNames(book).length === 0, "avisa el que está dos veces");
+ok(failsWith(() => p.excelCells(google, []), /ya no están en un Excel/), "los cambios de la hoja no van a un Excel");
 
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
