@@ -78,6 +78,8 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { to: "/admin/billing", label: "Cobros", icon: WalletCards },
       { to: "/admin/plans", label: "Planes", icon: CreditCard },
       { to: "/admin/categories", label: "Categorías", icon: Tags },
+      // Los negocios a quienes ofrecer Agenda360 (spec 075).
+      { to: "/admin/prospects", label: "Prospectos", icon: Contact },
     ],
   },
   {
