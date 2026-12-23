@@ -98,6 +98,8 @@ import type {
   PushDevice,
   WhatsAppMessage,
   WhatsAppStatus,
+  WhatsAppTeamChat,
+  WhatsAppTeamConversation,
   WhatsAppTeamStatus,
   WhatsAppSummary,
 } from "@/types";
@@ -423,6 +425,8 @@ export const apiRepository: DataRepository = {
     getWhatsAppTeamStatus: () => api.get<WhatsAppTeamStatus>("/admin/whatsapp-team"),
     linkWhatsAppTeam: (phone) => api.post<WhatsAppTeamStatus>("/admin/whatsapp-team/link", { phone }),
     unlinkWhatsAppTeam: () => api.post<WhatsAppTeamStatus>("/admin/whatsapp-team/unlink"),
+    listWhatsAppTeamChats: () => api.get<WhatsAppTeamChat[]>("/admin/whatsapp-team/chats"),
+    getWhatsAppTeamChat: (professionalId) => api.get<WhatsAppTeamConversation>(`/admin/whatsapp-team/chats/${id(professionalId)}`),
     setPaymentReminders: (businessId, input) => api.put<Business>(`/admin/businesses/${id(businessId)}/payment-reminders`, input),
     setReferredBy: (businessId, referredBy) =>
       api.put<AdminBusinessReferrals>(`/admin/businesses/${id(businessId)}/referred-by`, { referredBy }),

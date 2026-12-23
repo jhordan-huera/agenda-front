@@ -85,6 +85,8 @@ const routes: RouteObject[] = [
           { path: "plans", lazy: lazyPage(() => import("@/pages/admin/admin-plans-page")) },
           { path: "categories", lazy: lazyPage(() => import("@/pages/admin/admin-categories-page")) },
           { path: "activity", lazy: lazyPage(() => import("@/pages/admin/admin-activity-page")) },
+          // Los mensajes del WhatsApp del equipo, como un chat (spec 074).
+          { path: "whatsapp", lazy: lazyPage(() => import("@/pages/admin/admin-whatsapp-page")) },
           { path: "settings", lazy: lazyPage(() => import("@/pages/admin/admin-settings-page")) },
           { path: "notices", lazy: lazyPage(() => import("@/pages/admin/admin-notices-page")) },
         ],

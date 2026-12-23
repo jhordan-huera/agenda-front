@@ -163,6 +163,8 @@ import type {
   PanelNoticePage,
   WhatsAppMessage,
   WhatsAppStatus,
+  WhatsAppTeamChat,
+  WhatsAppTeamConversation,
   WhatsAppTeamStatus,
   WhatsAppSummary,
 } from "@/types";
@@ -677,6 +679,9 @@ export interface PlatformAdminRepository {
   linkWhatsAppTeam(phone: string): Promise<WhatsAppTeamStatus>;
   /** Desvincula el chip (o cancela un pedido que no empezó). */
   unlinkWhatsAppTeam(): Promise<WhatsAppTeamStatus>;
+  /** Los mensajes del WhatsApp del equipo como un chat (spec 074): cada profesional con su último mensaje. */
+  listWhatsAppTeamChats(): Promise<WhatsAppTeamChat[]>;
+  getWhatsAppTeamChat(professionalId: string): Promise<WhatsAppTeamConversation>;
   /**
    * «Pedir el comprobante de pago» (spec 039). Sólo el super admin: el interruptor y, con él encendido, los
    * días de los recordatorios (siempre antes de la cita).

@@ -10,6 +10,7 @@ import {
   Gift,
   History,
   LayoutDashboard,
+  MessageCircle,
   Settings,
   Tags,
   UserCog,
@@ -84,6 +85,8 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/admin/users", label: "Usuarios", icon: UserCog },
       { to: "/admin/activity", label: "Actividad", icon: History },
+      // Lo que envía el WhatsApp del equipo, como un chat (spec 074).
+      { to: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
       { to: "/admin/settings", label: "Configuración", icon: Settings },
     ],
   },
