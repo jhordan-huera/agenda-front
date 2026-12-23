@@ -50,7 +50,8 @@ const NOTICE_LABELS: Record<string, string> = {
 export function messageLabel({ kind, notice }: Pick<WhatsAppTeamMessage, "kind" | "notice">): string {
   if (kind === "agenda") return "Agenda del día";
   if (kind === "reminder") return "Recordatorio de 1 hora antes";
-  if (kind === "reply") return "Respuesta automática";
+  if (kind === "closing") return notice === "header" ? "Cierre del día" : "Cierre del día: ¿asistió?";
+  if (kind === "reply") return notice === "closing" ? "Respuesta del cierre del día" : "Respuesta automática";
   if (kind === "received") return notice === "media" ? "Envió un archivo" : "Mensaje";
   return NOTICE_LABELS[notice ?? ""] ?? "Aviso de la agenda";
 }

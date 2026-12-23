@@ -37,7 +37,7 @@ export function WhatsAppTeamBusinessCard({ business }: { business: Business }) {
     >
       <SwitchField
         label="Enviar los avisos de la agenda por WhatsApp"
-        description="Las reservas y los cambios (como por Telegram), la agenda de la mañana y un recordatorio 1 hora antes de cada cita. Van al celular del usuario de cada agenda o, si no tiene, al teléfono del negocio. Salen en la pasada del cron: hasta 10 minutos después."
+        description="Las reservas y los cambios (como por Telegram), la agenda de la mañana, un recordatorio 1 hora antes de cada cita y, al terminar su día, las citas sin marcar con botones para decir si el paciente asistió. Van al celular del usuario de cada agenda o, si no tiene, al teléfono del negocio. Salen en la pasada del cron: hasta 10 minutos después."
         checked={values.enabled}
         onCheckedChange={(checked) => setField("enabled", checked)}
       />
