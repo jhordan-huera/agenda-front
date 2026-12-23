@@ -171,6 +171,14 @@ export const useAdminPlanRequests = () =>
 
 export const useAdminUsers = () => useQuery({ queryKey: queryKeys.admin.users, queryFn: () => data.admin.listUsers() });
 
+/** La ficha de una cuenta (spec 072); sólo con la ficha abierta. Desactivar o cambiar la contraseña la recarga. */
+export const useAdminUser = (userId: string | null) =>
+  useQuery({
+    queryKey: queryKeys.admin.user(userId ?? ""),
+    queryFn: () => data.admin.getUser(userId!),
+    enabled: Boolean(userId),
+  });
+
 export const usePlatformAdmins = () =>
   useQuery({ queryKey: queryKeys.admin.platformAdmins, queryFn: () => data.admin.listPlatformAdmins() });
 

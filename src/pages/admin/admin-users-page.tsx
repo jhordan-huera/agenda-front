@@ -14,6 +14,7 @@ import { StatGrid } from "@/features/admin/stat-cards";
 import { useSetPasswordDialog } from "@/features/admin/use-set-password-dialog";
 import { useViewPreference } from "@/features/admin/use-view-preference";
 import { UserCard } from "@/features/admin/user-card";
+import { UserDetailDialog } from "@/features/admin/user-detail-dialog";
 import { UsersTable } from "@/features/admin/users-table";
 import { ViewToggle } from "@/features/admin/view-toggle";
 import { useAdminUsers, useSetUserActive } from "@/hooks/queries/use-admin";
@@ -60,6 +61,8 @@ export default function AdminUsersPage() {
   // Se conserva el usuario al cerrar para que el texto no cambie durante la animación.
   const [toggleDialog, setToggleDialog] = useState<{ open: boolean; row: AdminUserSummary | null }>({ open: false, row: null });
   const toggling = toggleDialog.row;
+  // La ficha (spec 072), igual: se conserva la cuenta al cerrar. Con la lista recargada, su versión nueva.
+  const [detailDialog, setDetailDialog] = useState<{ open: boolean; row: AdminUserSummary | null }>({ open: false, row: null });
 
   const all = users.data ?? [];
   const term = normalizeSearch(search.trim());
@@ -76,6 +79,8 @@ export default function AdminUsersPage() {
     setPassword.request({ id: row.user.id, name, email: row.user.email, phone: row.user.phone });
   };
   const requestToggle = (row: AdminUserSummary) => setToggleDialog({ open: true, row });
+  const openDetail = (row: AdminUserSummary) => setDetailDialog({ open: true, row });
+  const detailRow = all.find((row) => row.user.id === detailDialog.row?.user.id) ?? detailDialog.row;
 
   return (
     <div className="space-y-6">
@@ -149,18 +154,30 @@ export default function AdminUsersPage() {
           <ul className={view === "lista" ? "grid grid-cols-1 gap-4 md:hidden" : "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"}>
             {rows.map((row) => (
               <li key={row.user.id}>
-                <UserCard row={row} onPassword={() => requestPassword(row)} onToggle={() => requestToggle(row)} />
+                <UserCard
+                  row={row}
+                  onOpen={() => openDetail(row)}
+                  onPassword={() => requestPassword(row)}
+                  onToggle={() => requestToggle(row)}
+                />
               </li>
             ))}
           </ul>
           {view === "lista" && (
             <div className="hidden md:block">
-              <UsersTable rows={rows} onPassword={requestPassword} onToggle={requestToggle} />
+              <UsersTable rows={rows} onOpen={openDetail} onPassword={requestPassword} onToggle={requestToggle} />
             </div>
           )}
         </>
       )}
 
+      <UserDetailDialog
+        row={detailRow}
+        open={detailDialog.open}
+        onOpenChange={(open) => setDetailDialog((current) => ({ ...current, open }))}
+        onPassword={requestPassword}
+        onToggle={requestToggle}
+      />
       {setPassword.dialog}
       <ConfirmDialog
         open={toggleDialog.open}
