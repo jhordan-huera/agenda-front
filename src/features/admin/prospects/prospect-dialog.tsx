@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ExternalLink, MessageCircle, Phone, Plus } from "@/components/icons";
+import { ExternalLink, MessageCircle, Plus } from "@/components/icons";
 import { FormField } from "@/components/shared/form-field";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import type { ISODate } from "@/types";
-import { editProspect, firstMessage, historyOf, NOTE_KINDS, noteAbout, STATUSES, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
+import { CopyPhone } from "./copy-phone";
+import { PriorityField } from "./priority-field";
+import { editProspect, firstMessage, historyOf, nextFor, NOTE_KINDS, noteAbout, STATUSES, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
 import { prospectsErrorText, useSaveProspects } from "./use-prospects";
 
 interface ProspectDialogProps {
@@ -34,9 +36,7 @@ export function ProspectDialog({ book, prospect, open, onOpenChange, today, send
           <DialogTitle className="text-lg leading-tight font-semibold break-words">{prospect.name}</DialogTitle>
           <DialogDescription>{[prospect.type, prospect.zone].filter(Boolean).join(" · ") || "Sin tipo ni zona"}</DialogDescription>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <Phone className="size-4 text-muted-foreground" aria-hidden /> {prospect.phone || "Sin celular"}
-            </span>
+            <CopyPhone prospect={prospect} />
             {/^https?:\/\//i.test(prospect.website) && (
               <a href={prospect.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary hover:underline">
                 <ExternalLink className="size-4" aria-hidden /> Su página
@@ -46,7 +46,7 @@ export function ProspectDialog({ book, prospect, open, onOpenChange, today, send
         </div>
         {/* Con otro contenido en el Excel (se guardó o se recargó), los campos vuelven a empezar de lo guardado. */}
         <Contact key={`contacto-${prospect.name}`} prospect={prospect} today={today} sender={sender} />
-        <Tracking key={[prospect.name, prospect.status, prospect.nextStep, prospect.nextDate, prospect.notes].join("|")} prospect={prospect} today={today} />
+        <Tracking key={[prospect.name, prospect.status, prospect.nextStep, prospect.nextDate, prospect.priority, prospect.notes].join("|")} prospect={prospect} today={today} />
         <History book={book} name={prospect.name} />
       </DialogContent>
     </Dialog>
@@ -147,9 +147,19 @@ function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODa
 
 function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
   const save = useSaveProspects();
-  const [values, setValues] = useState({ status: prospect.status, nextStep: prospect.nextStep, nextDate: prospect.nextDate ?? "", notes: prospect.notes });
+  const [values, setValues] = useState({ status: prospect.status, nextStep: prospect.nextStep, nextDate: prospect.nextDate ?? "", priority: prospect.priority, notes: prospect.notes });
   const set = (change: Partial<typeof values>) => setValues((current) => ({ ...current, ...change }));
-  const dirty = values.status !== prospect.status || values.nextStep !== prospect.nextStep || values.nextDate !== (prospect.nextDate ?? "") || values.notes !== prospect.notes;
+  // Al cambiar el estado, lo que sigue y su fecha salen solos; se pueden cambiar antes de guardar.
+  const setStatus = (status: string) => {
+    const next = nextFor(status, { nextStep: values.nextStep.trim(), nextDate: values.nextDate || null }, today);
+    set({ status, nextStep: next.nextStep, nextDate: next.nextDate ?? "" });
+  };
+  const dirty =
+    values.status !== prospect.status ||
+    values.nextStep !== prospect.nextStep ||
+    values.nextDate !== (prospect.nextDate ?? "") ||
+    values.priority !== prospect.priority ||
+    values.notes !== prospect.notes;
   // Un estado escrito a mano en el Excel sigue en la lista mientras lo tenga.
   const statuses = (STATUSES as readonly string[]).includes(prospect.status) ? STATUSES : [prospect.status, ...STATUSES];
 
@@ -166,7 +176,7 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <FormField label="Estado">
           {(field) => (
-            <Select value={values.status} onValueChange={(status) => set({ status })}>
+            <Select value={values.status} onValueChange={setStatus}>
               <SelectTrigger {...field} className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -180,10 +190,11 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
             </Select>
           )}
         </FormField>
-        <FormField label="Cuándo">{(field) => <Input {...field} type="date" value={values.nextDate} onChange={(event) => set({ nextDate: event.target.value })} />}</FormField>
-        <FormField label="Próximo paso" className="sm:col-span-2">
-          {(field) => <Input {...field} maxLength={200} placeholder="Volver a escribirle, mostrarle la agenda…" value={values.nextStep} onChange={(event) => set({ nextStep: event.target.value })} />}
+        <PriorityField value={values.priority} onChange={(priority) => set({ priority })} />
+        <FormField label="Próximo paso">
+          {(field) => <Input {...field} maxLength={200} placeholder="Volver a escribirle" value={values.nextStep} onChange={(event) => set({ nextStep: event.target.value })} />}
         </FormField>
+        <FormField label="Cuándo">{(field) => <Input {...field} type="date" value={values.nextDate} onChange={(event) => set({ nextDate: event.target.value })} />}</FormField>
         <FormField label="Notas" className="sm:col-span-2">
           {(field) => <Textarea {...field} rows={3} maxLength={1000} value={values.notes} onChange={(event) => set({ notes: event.target.value })} />}
         </FormField>

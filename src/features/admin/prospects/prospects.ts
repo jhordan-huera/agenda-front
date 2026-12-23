@@ -1,6 +1,10 @@
 import type { SpreadsheetSheet } from "@/features/clients/import/read-spreadsheet";
 import { normalizeSearch } from "@/lib/format";
+import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
+import { addDaysISO, getDayOfWeek } from "@/lib/time";
+import { toWhatsAppNumber } from "@/lib/whatsapp";
 import type { ISODate, ProspectOp, ProspectsSheet, ProspectValues } from "@/types";
+import { joinNotes, notesWithReason, priorityRank, splitNotes, type Priority } from "./priority";
 import type { CellChange, CellValue } from "./workbook";
 
 /**
@@ -17,6 +21,13 @@ export const NOTE_KINDS = ["Respondió", "Llamada", "Demostración", "Nota"] as 
 const WROTE = "Le escribí";
 /** Ya no hay nada que hacer con ellos: van al final y sus fechas no avisan. */
 const CLOSED = new Set<string>(["Cliente", "No le interesa"]);
+/** Lo que sigue en cada estado y en cuántos días: se pone solo y se puede cambiar (spec 076, 2026-12-23). */
+const FOLLOW_UPS = new Map([
+  ["Contactado", { nextStep: "Volver a escribirle", days: 3 }],
+  ["Respondió", { nextStep: "Contestarle", days: 0 }],
+  ["Interesado", { nextStep: "Mostrarle la agenda", days: 1 }],
+]);
+const AUTOMATIC_STEPS = new Set([...FOLLOW_UPS.values()].map((followUp) => followUp.nextStep));
 
 const PROSPECT_HEADERS = {
   name: "Negocio",
@@ -47,8 +58,17 @@ export interface Prospect {
   nextStep: string;
   /** null: sin fecha, o escrita de una forma que no se entiende. */
   nextDate: ISODate | null;
+  /** Está al inicio de las notas de la celda; `notes` va sin ella. */
+  priority: Priority | null;
   notes: string;
+  /**
+   * El próximo paso y su fecha salieron solos (del estado y del último contacto) y se guardan con el próximo cambio: aquí, lo que
+   * hay escrito de verdad. null: se ve lo que está escrito.
+   */
+  stored: NextStep | null;
 }
+
+type NextStep = { nextStep: string; nextDate: ISODate | null };
 
 export interface HistoryEntry {
   row: number;
@@ -97,6 +117,44 @@ export function dateFromCell(text: string): ISODate | null {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
 }
 
+/** Dentro de unos días; si cae domingo, el lunes. */
+function inDays(from: ISODate, days: number): ISODate {
+  const date = addDaysISO(from, days);
+  return days > 0 && getDayOfWeek(date) === 0 ? addDaysISO(date, 1) : date;
+}
+
+/**
+ * Lo que sigue al pasar a un estado. Lo que escribió alguien no se pisa: sólo se le pone fecha si no tiene o si ya pasó. Con un
+ * cliente, quien no se interesa o quien falta contactar, lo automático se quita.
+ */
+export function nextFor(status: string, before: NextStep, today: ISODate): NextStep {
+  const own = before.nextStep ? !AUTOMATIC_STEPS.has(before.nextStep) : before.nextDate !== null;
+  const followUp = FOLLOW_UPS.get(status);
+  if (!followUp) return own || !(CLOSED.has(status) || status === STATUSES[0]) ? before : { nextStep: "", nextDate: null };
+  if (own && before.nextDate !== null && before.nextDate >= today) return before;
+  return { nextStep: own && before.nextStep ? before.nextStep : followUp.nextStep, nextDate: inDays(today, followUp.days) };
+}
+
+/** Lo escrito, si el próximo paso puede salir solo: no hay ninguno, y la fecha está vacía o se entiende. */
+const openStep = (nextStep: string, date: string): NextStep | null => (nextStep || (date && !dateFromCell(date)) ? null : { nextStep, nextDate: dateFromCell(date) });
+
+/**
+ * A los ya contactados sin próximo paso (o que otra persona cambió en la hoja) les sale solo, contado desde su última anotación. Una
+ * fecha sin próximo paso que no pasa de esa anotación es el día en que se les escribió, no lo que sigue.
+ */
+function withNextSteps(prospects: Prospect[], history: HistoryEntry[]): Prospect[] {
+  const last = new Map<string, ISODate>();
+  for (const entry of history) {
+    const [name, date] = [key(entry.name), dateFromCell(entry.date)];
+    if (date && date > (last.get(name) ?? "")) last.set(name, date);
+  }
+  return prospects.map((prospect) => {
+    const from = last.get(key(prospect.name));
+    const open = prospect.stored && from && FOLLOW_UPS.has(prospect.status) && (prospect.nextDate === null || prospect.nextDate <= from);
+    return open ? { ...prospect, ...nextFor(prospect.status, { nextStep: "", nextDate: null }, from) } : { ...prospect, stored: null };
+  });
+}
+
 /** Lee las dos hojas por los títulos de sus columnas (en cualquier orden, y con columnas de más). */
 export function readBook(sheets: SpreadsheetSheet[]): ProspectsBook {
   const [first, second] = [sheetNamed(sheets, PROSPECTS_SHEET), sheetNamed(sheets, HISTORY_SHEET)];
@@ -124,7 +182,8 @@ export function readBook(sheets: SpreadsheetSheet[]): ProspectsBook {
       status: at("status") || STATUSES[0],
       nextStep: at("nextStep"),
       nextDate: dateFromCell(at("nextDate")),
-      notes: at("notes"),
+      ...splitNotes(at("notes")),
+      stored: openStep(at("nextStep"), at("nextDate")),
     });
   });
   second.rows.forEach((cells, index) => {
@@ -134,7 +193,7 @@ export function readBook(sheets: SpreadsheetSheet[]): ProspectsBook {
     next.history = entry.row + 1;
     history.push(entry);
   });
-  return { prospects, history, excel: { columns, next } };
+  return { prospects: withNextSteps(prospects, history), history, excel: { columns, next } };
 }
 
 /** La hoja de Google: cada pestaña es una especialidad. Las filas sin nombre todavía no son de nadie: se saltan. */
@@ -143,9 +202,20 @@ export function readSheet(sheet: ProspectsSheet): ProspectsBook {
   const prospects = sheet.tabs.flatMap(({ type, prospects: rows }) =>
     rows
       .filter((values) => values.name)
-      .map((values): Prospect => ({ ...values, row: ++row, type, status: values.status || STATUSES[0], nextDate: dateFromCell(values.nextDate ?? "") })),
+      .map(
+        (values): Prospect => ({
+          ...values,
+          row: ++row,
+          type,
+          status: values.status || STATUSES[0],
+          nextDate: dateFromCell(values.nextDate ?? ""),
+          ...splitNotes(values.notes),
+          stored: openStep(values.nextStep, values.nextDate ?? ""),
+        }),
+      ),
   );
-  return { prospects, history: sheet.history.map((entry, index) => ({ ...entry, row: index })), excel: null };
+  const history = sheet.history.map((entry, index) => ({ ...entry, row: index }));
+  return { prospects: withNextSteps(prospects, history), history, excel: null };
 }
 
 /** Los que están más de una vez (en la hoja de Google no se puede impedir): un cambio desde aquí va al primero. */
@@ -169,10 +239,17 @@ export function historyOf(book: ProspectsBook, name: string): HistoryEntry[] {
 /** Su próximo paso es hoy o ya pasó. */
 export const isDue = (prospect: Prospect, today: ISODate) => prospect.nextDate !== null && prospect.nextDate <= today && !CLOSED.has(prospect.status);
 
-/** Primero los que tocan, después los que tienen fecha, los demás como están en el Excel y al final los cerrados. */
-export function sortProspects(prospects: Prospect[]): Prospect[] {
-  const group = (prospect: Prospect) => (CLOSED.has(prospect.status) ? 2 : prospect.nextDate ? 0 : 1);
-  return [...prospects].sort((a, b) => group(a) - group(b) || (group(a) === 0 ? a.nextDate!.localeCompare(b.nextDate!) : 0) || a.row - b.row);
+const GROUPS = ["Para hoy", "Más adelante", "Sin próximo paso", "Cerrados"] as const;
+
+/**
+ * La lista por partes, sólo las que tienen a alguien: los que tocan, los que tienen fecha, los demás y los cerrados. Dentro de cada
+ * una, por fecha, por prioridad y como están en el Excel.
+ */
+export function groupProspects(prospects: Prospect[], today: ISODate): { title: (typeof GROUPS)[number]; prospects: Prospect[] }[] {
+  const groupOf = (prospect: Prospect) => (CLOSED.has(prospect.status) ? 3 : isDue(prospect, today) ? 0 : prospect.nextDate ? 1 : 2);
+  const dateOf = (prospect: Prospect) => (CLOSED.has(prospect.status) ? "" : (prospect.nextDate ?? ""));
+  const sorted = [...prospects].sort((a, b) => dateOf(a).localeCompare(dateOf(b)) || priorityRank(a.priority) - priorityRank(b.priority) || a.row - b.row);
+  return GROUPS.map((title, index) => ({ title, prospects: sorted.filter((prospect) => groupOf(prospect) === index) })).filter((group) => group.prospects.length > 0);
 }
 
 export type ProspectFilter = "all" | "due" | (string & {});
@@ -191,7 +268,27 @@ export function filtersFor(prospects: Prospect[], today: ISODate): { value: Pros
 export function matches(prospect: Prospect, filter: ProspectFilter, search: string, today: ISODate): boolean {
   if (filter === "due" ? !isDue(prospect, today) : filter !== "all" && prospect.status !== filter) return false;
   const term = key(search);
-  return !term || [prospect.name, prospect.zone, prospect.type].some((text) => key(text).includes(term));
+  return !term || [prospect.name, prospect.zone, prospect.type].some((text) => key(text).includes(term)) || hasPhone(prospect, search);
+}
+
+/** El número sin el 0 ni el 593: «099 123 4569», «+593 99 123 4569» y «+593 099 123 4569» son el mismo. */
+const national = (phone: string) => phone.replace(/\D/g, "").replace(/^(00)?593/, "").replace(/^0/, "");
+
+/** Lo buscado es su celular, entero o una parte (3 números o más), escrito como en el Excel o como sale en WhatsApp. */
+function hasPhone(prospect: Prospect, search: string): boolean {
+  const digits = search.replace(/\D/g, "").replace(/^00/, "");
+  if (digits.length < 3 || !/^[\d\s()+./-]+$/.test(search.trim())) return false;
+  return prospect.phone.split(/[/,;|]/).some((phone) => {
+    const number = national(phone);
+    return number !== "" && [`0${number}`, `593${number}`, `5930${number}`].some((written) => written.includes(digits));
+  });
+}
+
+/** Como sale en WhatsApp («+593 99 123 4569»), para buscarlo ahí. Lo que no es un solo número, tal cual. */
+export function phoneInWhatsApp(phone: string): string {
+  const number = toWhatsAppNumber(phone, DEFAULT_TIMEZONE);
+  if (!number || number.length > 15) return phone.trim();
+  return `+${number.replace(/^593(\d{2})(\d{3})(\d{4})$/, "593 $1 $2 $3")}`;
 }
 
 /** Las especialidades, con cuántos, de la que más tiene a la que menos. */
@@ -211,7 +308,7 @@ export const isOfType = (prospect: Prospect, type: string | null) => type === nu
 /* ----------------------------------------------------------------------- De una acción a sus cambios -- */
 
 const log = (date: ISODate, name: string, what: string, detail: string): ProspectOp => ({ op: "log", date, name, what, detail });
-const set = ({ type, name }: Prospect, values: Extract<ProspectOp, { op: "set" }>["values"]): ProspectOp => ({ op: "set", type, name, values });
+const set = ({ type, name }: Prospect, values: WrittenValues): ProspectOp => ({ op: "set", type, name, values });
 
 /** El negocio como está ahora (otra persona pudo cambiarlo). */
 function current(book: ProspectsBook, name: string): Prospect {
@@ -220,41 +317,59 @@ function current(book: ProspectsBook, name: string): Prospect {
   return found;
 }
 
-export type ProspectEdit = Pick<Prospect, "status" | "nextStep" | "nextDate" | "notes">;
+export type ProspectEdit = Pick<Prospect, "status" | "nextStep" | "nextDate" | "priority" | "notes">;
+type WrittenValues = Extract<ProspectOp, { op: "set" }>["values"];
+
+/** Lo distinto de lo que está escrito: un próximo paso que salió solo todavía no lo está. */
+function changed(prospect: Prospect, { priority = prospect.priority, notes = prospect.notes, ...edit }: Partial<ProspectEdit>): WrittenValues {
+  const written = { ...prospect, ...prospect.stored, notes: joinNotes(prospect.priority, prospect.notes) };
+  const next: WrittenValues = { ...edit, notes: joinNotes(priority, notes) };
+  return Object.fromEntries((Object.keys(next) as (keyof WrittenValues)[]).filter((field) => next[field] !== written[field]).map((field) => [field, next[field]]));
+}
+
+/** Un contacto: lo anota y pone el estado y lo que sigue. Con un cliente o quien no se interesa, sólo lo anota. */
+function contacted(prospect: Prospect, entry: ProspectOp, status: string, followUp: string, today: ISODate): ProspectOp[] {
+  if (CLOSED.has(prospect.status)) return [entry];
+  const values = changed(prospect, { status, ...nextFor(followUp, prospect, today) });
+  return [entry, ...(Object.keys(values).length ? [set(prospect, values)] : [])];
+}
 
 /** Sólo los datos distintos. Un cambio de estado también queda en el historial. */
 export function editProspect(book: ProspectsBook, name: string, edit: ProspectEdit, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
-  const values: Partial<ProspectEdit> = Object.fromEntries((Object.keys(edit) as (keyof ProspectEdit)[]).filter((field) => edit[field] !== prospect[field]).map((field) => [field, edit[field]]));
+  const values = changed(prospect, edit);
   if (Object.keys(values).length === 0) return [];
   return [set(prospect, values), ...(values.status === undefined ? [] : [log(today, prospect.name, "Nota", `Estado: ${prospect.status} → ${edit.status}`)])];
 }
 
-/** «Le escribí» con el mensaje y, si estaba por contactar, pasa a «Contactado». */
+/** «Le escribí» con el mensaje; si estaba por contactar, pasa a «Contactado». Sigue volver a escribirle en unos días. */
 export function wroteTo(book: ProspectsBook, name: string, message: string, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
-  return [log(today, prospect.name, WROTE, message.replace(/\s+/g, " ").trim()), ...(prospect.status === STATUSES[0] ? [set(prospect, { status: STATUSES[1] })] : [])];
+  const status = prospect.status === STATUSES[0] ? STATUSES[1] : prospect.status;
+  return contacted(prospect, log(today, prospect.name, WROTE, message.replace(/\s+/g, " ").trim()), status, "Contactado", today);
 }
 
-/** Una anotación. Si respondió y estaba sin respuesta, el estado pasa a «Respondió». */
+/** Una anotación. Si respondió, toca contestarle, y si estaba sin respuesta, el estado pasa a «Respondió». Una «Nota» no cambia nada más. */
 export function noteAbout(book: ProspectsBook, name: string, what: string, detail: string, today: ISODate): ProspectOp[] {
   const prospect = current(book, name);
+  const entry = log(today, prospect.name, what, detail.trim());
+  if (what === "Nota") return [entry];
   const answered = what === "Respondió" && (prospect.status === STATUSES[0] || prospect.status === STATUSES[1]);
-  return [log(today, prospect.name, what, detail.trim()), ...(answered ? [set(prospect, { status: "Respondió" })] : [])];
+  return contacted(prospect, entry, answered ? "Respondió" : prospect.status, what === "Respondió" ? "Respondió" : "Contactado", today);
 }
 
-export type NewProspect = Pick<Prospect, "name" | "type" | "zone" | "phone" | "website" | "notes">;
+export type NewProspect = Pick<Prospect, "name" | "type" | "zone" | "phone" | "website" | "priority" | "notes">;
 /** La pestaña de quien no tiene especialidad. */
 const NO_TYPE = "Otros";
 
-const addOp = ({ type, name, zone, phone, website, status, nextStep, nextDate, notes }: Omit<Prospect, "row">): ProspectOp => {
-  const values: ProspectValues = { name, zone, phone, website, status, nextStep, nextDate, notes };
+const addOp = ({ type, name, zone, phone, website, status, nextStep, nextDate, priority, notes }: Omit<Prospect, "row" | "stored">): ProspectOp => {
+  const values: ProspectValues = { name, zone, phone, website, status, nextStep, nextDate, notes: joinNotes(priority, notes) };
   return { op: "add", type: type.trim() || NO_TYPE, values };
 };
 
 export function addProspect(book: ProspectsBook, input: NewProspect): ProspectOp[] {
   if (book.prospects.some((prospect) => key(prospect.name) === key(input.name))) throw new ProspectsError(`«${input.name}» ya está en la lista.`);
-  const trimmed = Object.fromEntries(Object.entries(input).map(([field, value]) => [field, value.trim()])) as NewProspect;
+  const trimmed = Object.fromEntries(Object.entries(input).map(([field, value]) => [field, value?.trim() ?? null])) as NewProspect;
   // Como ya se escribe esa especialidad: «odontologia» no abre otra pestaña.
   const type = typesOf(book.prospects).find((known) => key(known.type) === key(trimmed.type))?.type ?? trimmed.type;
   return [addOp({ ...trimmed, type, status: STATUSES[0], nextStep: "", nextDate: null })];
@@ -263,13 +378,27 @@ export function addProspect(book: ProspectsBook, input: NewProspect): ProspectOp
 /** Los últimos 9 dígitos: «099 123 4567» y «+593 99 123 4567» son el mismo. */
 const phoneKey = (phone: string) => phone.replace(/\D/g, "").slice(-9);
 
-/** Los del Excel que no están en la lista, ni por nombre ni por celular, con su historial. */
-export function newFrom(book: ProspectsBook, uploaded: ProspectsBook): { ops: ProspectOp[]; count: number } {
+/**
+ * Los del Excel que no están en la lista, ni por nombre ni por celular, con su historial (`count`). A los que ya están y no tienen
+ * prioridad se les pone la del Excel (`prioritized`): su nota se conserva y lo demás no se toca.
+ */
+export function newFrom(book: ProspectsBook, uploaded: ProspectsBook): { ops: ProspectOp[]; count: number; prioritized: number } {
   const names = new Set(book.prospects.map((prospect) => key(prospect.name)));
   const phones = new Set(book.prospects.map((prospect) => phoneKey(prospect.phone)).filter(Boolean));
   const fresh = uploaded.prospects.filter((prospect) => !names.has(key(prospect.name)) && !phones.has(phoneKey(prospect.phone)));
   const added = new Set(fresh.map((prospect) => key(prospect.name)));
-  return { ops: opsOf({ ...uploaded, prospects: fresh, history: uploaded.history.filter((entry) => added.has(key(entry.name))) }), count: fresh.length };
+  const ranked = uploaded.prospects.filter((prospect) => prospect.priority);
+  const byName = new Map(ranked.map((prospect) => [key(prospect.name), prospect]));
+  const byPhone = new Map(ranked.filter((prospect) => phoneKey(prospect.phone)).map((prospect) => [phoneKey(prospect.phone), prospect]));
+  const seen = new Set<string>();
+  const priorities = book.prospects.flatMap((prospect) => {
+    const name = key(prospect.name);
+    const found = prospect.priority || seen.has(name) ? undefined : (byName.get(name) ?? byPhone.get(phoneKey(prospect.phone)));
+    seen.add(name);
+    return found ? [set(prospect, { notes: joinNotes(found.priority, notesWithReason(prospect.notes, found.notes)) })] : [];
+  });
+  const ops = opsOf({ ...uploaded, prospects: fresh, history: uploaded.history.filter((entry) => added.has(key(entry.name))) });
+  return { ops: [...ops, ...priorities], count: fresh.length, prioritized: priorities.length };
 }
 
 /** Todo un libro como cambios: para pasarlo a la hoja de Google, o de la hoja a un Excel. */
