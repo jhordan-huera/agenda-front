@@ -95,7 +95,7 @@ export function BasicInfoStep({ values, onChange, errors }: StepProps) {
   return (
     <div className="grid gap-5">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <FormField label="Teléfono" error={errors.phone} optional>
+        <FormField label="Teléfono" error={errors.phone}>
           {(field) => (
             <Input
               {...field}

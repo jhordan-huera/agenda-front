@@ -11,7 +11,7 @@ import { getErrorMessage } from "@/lib/data";
 import { businessOwnerSchema, type BusinessOwnerInput } from "@/lib/validations/admin";
 import { validate, type FieldErrors } from "@/lib/validations/validate";
 
-const EMPTY: BusinessOwnerInput = { firstName: "", lastName: "", email: "", password: "" };
+const EMPTY: BusinessOwnerInput = { firstName: "", lastName: "", email: "", phone: "", password: "" };
 
 /** Propietario de un negocio creado sin él (con la contraseña que elige el super admin). */
 export function AddOwnerDialog({
@@ -84,6 +84,9 @@ function AddOwnerForm({ businessId, businessName, onDone }: { businessId: string
       </div>
       <FormField label="Email" error={errors.email} hint="Si ya tiene una cuenta sin negocio, se le asigna este negocio.">
         {(field) => <Input {...field} type="email" value={values.email} onChange={(e) => set("email", e.target.value)} />}
+      </FormField>
+      <FormField label="Teléfono" error={errors.phone} hint="Si su cuenta ya tenía uno, se conserva el suyo.">
+        {(field) => <Input {...field} type="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} />}
       </FormField>
       <FormField label="Contraseña" error={errors.password} hint="Mínimo 8 caracteres. Apúntala: el usuario no puede cambiarla.">
         {(field) => (

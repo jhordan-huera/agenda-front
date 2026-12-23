@@ -16,7 +16,7 @@ import type { BusinessRole } from "@/types";
 
 type AssignableRole = Exclude<BusinessRole, "owner">;
 
-const EMPTY: AdminMemberInput = { firstName: "", lastName: "", email: "", role: "staff", password: "" };
+const EMPTY: AdminMemberInput = { firstName: "", lastName: "", email: "", phone: "", role: "staff", password: "" };
 
 /** Alta de un miembro del equipo de un negocio por el super admin (con la contraseña que elige). */
 export function AddMemberDialog({
@@ -105,6 +105,9 @@ function AddMemberForm({
       </div>
       <FormField label="Email" error={errors.email}>
         {(field) => <Input {...field} type="email" value={values.email} onChange={(e) => set("email", e.target.value)} />}
+      </FormField>
+      <FormField label="Teléfono" error={errors.phone}>
+        {(field) => <Input {...field} type="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} />}
       </FormField>
       <FormField label="Rol" error={errors.role} hint={ROLE_DESCRIPTIONS[values.role]}>
         {(field) => (

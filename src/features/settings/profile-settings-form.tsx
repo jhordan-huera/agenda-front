@@ -83,7 +83,7 @@ export function ProfileSettingsForm({ user }: { user: User }) {
             <Input {...field} type="email" autoComplete="email" value={values.email} onChange={(e) => setField("email", e.target.value)} />
           )}
         </FormField>
-        <FormField label="Teléfono" error={errors.phone} optional>
+        <FormField label="Teléfono" error={errors.phone}>
           {(field) => (
             <Input {...field} type="tel" autoComplete="tel" value={values.phone} onChange={(e) => setField("phone", e.target.value)} />
           )}
