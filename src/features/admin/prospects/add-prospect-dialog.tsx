@@ -11,7 +11,7 @@ import { prospectsErrorText, useSaveProspects } from "./use-prospects";
 
 const EMPTY: NewProspect = { name: "", type: "", zone: "", phone: "", website: "", notes: "" };
 
-/** Un negocio nuevo: una fila más en el Excel (spec 075). `types`: los que ya se usan, para no escribirlos distinto. */
+/** Un negocio nuevo (spec 075). `types`: las especialidades que ya se usan; en la hoja de Google, una nueva abre su pestaña. */
 export function AddProspectDialog({ open, onOpenChange, types }: { open: boolean; onOpenChange: (open: boolean) => void; types: string[] }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,7 +39,7 @@ function AddProspectForm({ types, onDone }: { types: string[]; onDone: () => voi
       { change: (book) => addProspect(book, values) },
       {
         onSuccess: () => {
-          toast.success("Agregado al Excel");
+          toast.success("Agregado");
           onDone();
         },
         onError: (failure) => setError(prospectsErrorText(failure)),
@@ -51,13 +51,13 @@ function AddProspectForm({ types, onDone }: { types: string[]; onDone: () => voi
     <form onSubmit={submit} noValidate className="grid gap-4">
       <DialogHeader>
         <DialogTitle>Agregar negocio</DialogTitle>
-        <DialogDescription>Queda «Por contactar», en una fila nueva del Excel.</DialogDescription>
+        <DialogDescription>Queda «Por contactar» en tu lista.</DialogDescription>
       </DialogHeader>
       <FormField label="Negocio" error={error}>
         {(control) => <Input {...control} autoFocus maxLength={120} {...field("name")} />}
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Tipo" optional>
+        <FormField label="Especialidad" optional>
           {(control) => <Input {...control} list="tipos-de-negocio" maxLength={60} placeholder="Odontología" {...field("type")} />}
         </FormField>
         <FormField label="Celular" optional>

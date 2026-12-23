@@ -1,27 +1,33 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, Plus, Search } from "@/components/icons";
+import { CircleAlert, Download, ExternalLink, FileSpreadsheet, MoreHorizontal, Plus, Search, Unplug, Upload } from "@/components/icons";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterChips } from "@/features/admin/filter-chips";
 import { AddProspectDialog } from "@/features/admin/prospects/add-prospect-dialog";
+import { ConnectSheetDialog } from "@/features/admin/prospects/connect-sheet-dialog";
 import { ProspectDialog } from "@/features/admin/prospects/prospect-dialog";
 import { ProspectList } from "@/features/admin/prospects/prospect-list";
-import { filtersFor, matches, sortProspects, type ProspectFilter } from "@/features/admin/prospects/prospects";
-import { UploadProspects } from "@/features/admin/prospects/upload-prospects";
-import { prospectsBlob, prospectsErrorText, templateBytes, useProspects, useSaveProspects } from "@/features/admin/prospects/use-prospects";
+import { filtersFor, isOfType, matches, repeatedNames, sortProspects, typesOf, type ProspectFilter } from "@/features/admin/prospects/prospects";
+import { prospectsBlob, prospectsErrorText, templateBytes, useProspects, useSaveProspects, workbookOf } from "@/features/admin/prospects/use-prospects";
+import { useUploadProspects } from "@/features/admin/prospects/use-upload-prospects";
 import { saveFile } from "@/features/data-export/download-data";
 import { useCurrentUser } from "@/hooks/queries/use-account";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getZonedNow } from "@/lib/time";
 
+const ALL_TYPES = "";
+
 /**
- * /admin → Prospectos (spec 075): los negocios a quienes ofrecer Agenda360, con su estado y su historial. Todo vive en un
- * Excel del almacenamiento privado, que se puede descargar, cambiar y volver a subir; no hay ninguna tabla.
+ * /admin → Prospectos: los negocios a quienes ofrecer Agenda360, con su estado y su historial. Viven en un Excel del
+ * almacenamiento privado (spec 075) o en una hoja de Google que cambian varias personas, con una pestaña por especialidad
+ * (spec 076). Ninguno pasa por la base de datos.
  */
 export default function AdminProspectsPage() {
   const prospects = useProspects();
@@ -29,25 +35,40 @@ export default function AdminProspectsPage() {
   const { data: user } = useCurrentUser();
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<ProspectFilter>("all");
+  const [chosenType, setChosenType] = useState<string>(ALL_TYPES);
   const [adding, setAdding] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [detail, setDetail] = useState<{ open: boolean; name: string | null }>({ open: false, name: null });
 
+  const stored = prospects.data ?? null;
+  const upload = useUploadProspects(stored);
   const today = getZonedNow(DEFAULT_TIMEZONE).date;
-  const book = prospects.data?.book ?? null;
+  const book = stored?.book ?? null;
   const all = book?.prospects ?? [];
-  const filters = filtersFor(
-    all.filter((prospect) => matches(prospect, "all", search, today)),
-    today,
-  );
-  // Si el último de un estado pasó a otro, su filtro ya no está: vuelve a «Todos».
+  const found = all.filter((prospect) => matches(prospect, "all", search, today));
+  const types = typesOf(all);
+  // Si el último de una especialidad o de un estado pasó a otro, su filtro ya no está: vuelve a «Todos».
+  const type = types.some((option) => option.type === chosenType) ? chosenType : ALL_TYPES;
+  const ofType = found.filter((prospect) => isOfType(prospect, type || null));
+  const filters = filtersFor(ofType, today);
   const filter = filters.some((option) => option.value === chosen) ? chosen : "all";
-  const shown = sortProspects(all.filter((prospect) => matches(prospect, filter, search, today)));
-  // La ficha sigue al negocio por su nombre: con el Excel guardado, muestra lo nuevo.
+  const shown = sortProspects(ofType.filter((prospect) => matches(prospect, filter, search, today)));
+  // La ficha sigue al negocio por su nombre: con lo guardado, muestra lo nuevo.
   const current = all.find((prospect) => prospect.name === detail.name) ?? null;
+  const repeated = book ? repeatedNames(book) : [];
 
   const startEmpty = async () => {
     try {
       await save.mutateAsync({ file: await templateBytes() });
+    } catch (error) {
+      toast.error(prospectsErrorText(error));
+    }
+  };
+  const download = async () => {
+    if (!stored) return;
+    try {
+      saveFile(prospectsBlob(stored.source === "excel" ? stored.bytes : await workbookOf(stored.book)), `Prospectos Agenda360 ${today}.xlsx`);
     } catch (error) {
       toast.error(prospectsErrorText(error));
     }
@@ -58,14 +79,41 @@ export default function AdminProspectsPage() {
       <PageTitle title="Prospectos" />
       <PageHeader
         title="Prospectos"
-        description="A quién ofrecer Agenda360. Se guarda en un Excel."
+        description={stored?.source === "sheet" ? "A quién ofrecer Agenda360. En tu hoja de Google." : "A quién ofrecer Agenda360. Se guarda en un Excel."}
         actions={
-          prospects.data && (
+          stored && (
             <>
-              <Button variant="outline" onClick={() => saveFile(prospectsBlob(prospects.data!.bytes), `Prospectos Agenda360 ${today}.xlsx`)}>
-                <Download /> Descargar Excel
-              </Button>
-              <UploadProspects variant="outline" current={book} />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" aria-label="Más opciones" disabled={upload.saving}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuItem onSelect={() => void download()}>
+                    <Download /> Descargar Excel
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={upload.pick}>
+                    <Upload /> {stored.source === "sheet" ? "Agregar desde un Excel" : "Subir Excel"}
+                  </DropdownMenuItem>
+                  {stored.source === "sheet" && (
+                    <DropdownMenuItem variant="destructive" onSelect={() => setDisconnecting(true)}>
+                      <Unplug /> Desconectar la hoja
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {stored.source === "sheet" ? (
+                <Button variant="outline" asChild>
+                  <a href={stored.url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink /> Abrir la hoja
+                  </a>
+                </Button>
+              ) : (
+                <Button variant="outline" onClick={() => setConnecting(true)}>
+                  <FileSpreadsheet /> Conectar Google Sheets
+                </Button>
+              )}
               <Button onClick={() => setAdding(true)}>
                 <Plus /> Agregar negocio
               </Button>
@@ -76,12 +124,22 @@ export default function AdminProspectsPage() {
 
       {prospects.isPending ? (
         <Skeleton className="h-80 rounded-xl" />
-      ) : prospects.isError ? (
+      ) : prospects.isError && !stored ? (
         <EmptyState
           icon={FileSpreadsheet}
           title="No se pudieron abrir los prospectos"
           description={prospectsErrorText(prospects.error)}
-          action={<Button onClick={() => prospects.refetch()}>Reintentar</Button>}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => prospects.refetch()}>Reintentar</Button>
+              <Button variant="outline" onClick={() => setConnecting(true)}>
+                Volver a conectar la hoja
+              </Button>
+              <Button variant="outline" onClick={() => setDisconnecting(true)}>
+                Desconectarla
+              </Button>
+            </div>
+          }
         />
       ) : !book ? (
         <EmptyState
@@ -90,7 +148,9 @@ export default function AdminProspectsPage() {
           description="El de Descargas, «Prospectos Agenda360», o empieza con uno vacío que tiene las mismas columnas."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <UploadProspects current={null} />
+              <Button disabled={upload.saving} onClick={upload.pick}>
+                <Upload /> Subir Excel
+              </Button>
               <Button variant="outline" disabled={save.isPending} onClick={startEmpty}>
                 Empezar con uno vacío
               </Button>
@@ -100,8 +160,8 @@ export default function AdminProspectsPage() {
       ) : all.length === 0 ? (
         <EmptyState
           icon={FileSpreadsheet}
-          title="El Excel todavía no tiene negocios"
-          description="Agrega el primero aquí, o llénalo en Excel y súbelo."
+          title="Todavía no hay negocios"
+          description="Agrega el primero, o súbelos desde un Excel."
           action={
             <Button onClick={() => setAdding(true)}>
               <Plus /> Agregar negocio
@@ -110,18 +170,37 @@ export default function AdminProspectsPage() {
         />
       ) : (
         <>
+          {(prospects.isError || repeated.length > 0) && (
+            <p role="status" className="flex items-start gap-2 text-sm text-destructive">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {prospects.isError
+                ? `Lo que ves puede no ser lo último: ${prospectsErrorText(prospects.error)}`
+                : `Está más de una vez en la hoja: ${repeated.slice(0, 3).join(", ")}${repeated.length > 3 ? "…" : ""}. Deja una sola fila de cada uno.`}
+            </p>
+          )}
           <div className="space-y-3">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
                 type="search"
                 aria-label="Buscar prospectos"
-                placeholder="Buscar por nombre, zona o tipo…"
+                placeholder="Buscar por nombre, zona o especialidad…"
                 className="h-9 bg-background pl-9"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
             </div>
+            {types.length > 1 && (
+              <FilterChips
+                label="Especialidad"
+                value={type}
+                onChange={setChosenType}
+                options={[
+                  { value: ALL_TYPES, label: "Todas", count: found.length },
+                  ...types.map((option) => ({ value: option.type, label: option.type, count: found.filter((prospect) => isOfType(prospect, option.type)).length })),
+                ]}
+              />
+            )}
             <FilterChips label="Estado" value={filter} onChange={setChosen} options={filters} />
           </div>
           {shown.length ? (
@@ -132,6 +211,7 @@ export default function AdminProspectsPage() {
         </>
       )}
 
+      {upload.element}
       {book && (
         <ProspectDialog
           book={book}
@@ -142,7 +222,29 @@ export default function AdminProspectsPage() {
           sender={user?.firstName ?? "el equipo"}
         />
       )}
-      <AddProspectDialog open={adding} onOpenChange={setAdding} types={[...new Set(all.map((prospect) => prospect.type).filter(Boolean))]} />
+      <AddProspectDialog open={adding} onOpenChange={setAdding} types={types.map((option) => option.type)} />
+      <ConnectSheetDialog open={connecting} onOpenChange={setConnecting} count={all.length} />
+      <ConfirmDialog
+        open={disconnecting}
+        onOpenChange={setDisconnecting}
+        title="¿Desconectar la hoja de Google?"
+        description={
+          stored
+            ? "Lo que tiene ahora queda en el Excel del sistema, y la hoja sigue en tu cuenta sin cambios. Lo que cambien ahí después ya no se verá aquí."
+            : "La hoja sigue en tu cuenta sin cambios. Aquí vuelve el último Excel del sistema, sin lo que se cambió en la hoja."
+        }
+        confirmLabel="Desconectar"
+        destructive
+        onConfirm={async () => {
+          try {
+            await save.mutateAsync({ disconnect: true });
+            toast.success("Hoja desconectada");
+          } catch (error) {
+            toast.error(prospectsErrorText(error));
+            throw error;
+          }
+        }}
+      />
     </div>
   );
 }
