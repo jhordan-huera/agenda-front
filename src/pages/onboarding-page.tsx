@@ -7,6 +7,7 @@ import { Logo } from "@/components/shared/logo";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import { NewPasswordScreen } from "@/features/auth/new-password-screen";
+import { RequiredPhoneScreen } from "@/features/auth/required-phone-screen";
 import { useSession } from "@/features/auth/use-session";
 import { useInstallableApp } from "@/features/install/use-installable-app";
 import { OnboardingWizard } from "@/features/onboarding/onboarding-wizard";
@@ -31,6 +32,8 @@ export default function OnboardingPage() {
   if (status !== "authenticated" || home !== "/onboarding") return <FullPageLoader />;
   // Con una contraseña temporal, primero la contraseña nueva (spec 054).
   if (session?.passwordChangeRequired) return <NewPasswordScreen />;
+  // Después, su teléfono si la cuenta no lo tiene (spec 073); el del negocio lo pide el onboarding.
+  if (session?.phoneRequired) return <RequiredPhoneScreen />;
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/40">

@@ -149,7 +149,7 @@ export function PlatformTeamCard() {
   );
 }
 
-const EMPTY: PlatformAdminInput = { firstName: "", lastName: "", email: "", password: "" };
+const EMPTY: PlatformAdminInput = { firstName: "", lastName: "", email: "", phone: "", password: "" };
 
 function AddPlatformAdminDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
@@ -210,6 +210,9 @@ function AddPlatformAdminForm({ onDone }: { onDone: () => void }) {
       </div>
       <FormField label="Email" error={errors.email} hint="Una cuenta aparte: no puede ser el email de un negocio.">
         {(field) => <Input {...field} type="email" value={values.email} onChange={(e) => set("email", e.target.value)} />}
+      </FormField>
+      <FormField label="Teléfono" error={errors.phone}>
+        {(field) => <Input {...field} type="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} />}
       </FormField>
       <FormField label="Contraseña" error={errors.password} hint="Mínimo 8 caracteres. Al entrar tendrá que activar la verificación en dos pasos (es obligatoria).">
         {(field) => (

@@ -12,6 +12,7 @@ import { AdminSidebar } from "./admin-sidebar";
 import { AppShell } from "./app-shell";
 import { TwoFactorRequiredScreen } from "./two-factor-required-screen";
 import { NewPasswordScreen } from "@/features/auth/new-password-screen";
+import { RequiredPhoneScreen } from "@/features/auth/required-phone-screen";
 
 /**
  * Layout del panel de plataforma (/admin). Sólo el super admin entra; el resto vuelve
@@ -35,6 +36,8 @@ export default function AdminLayout() {
   // Con una contraseña temporal, primero la contraseña nueva (spec 054); después, si falta, la verificación en dos pasos.
   if (session.passwordChangeRequired) return <NewPasswordScreen />;
   if (session.twoFactorSetupRequired) return <TwoFactorRequiredScreen />;
+  // Y el teléfono, si su cuenta no lo tiene (spec 073).
+  if (session.phoneRequired) return <RequiredPhoneScreen />;
   // Los colores que eligió este super admin para su panel (spec 007); sin ellos, los de Agenda360.
   return (
     <BrandThemeProvider colors={session.panelColors} remember="admin">
