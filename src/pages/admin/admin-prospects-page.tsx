@@ -15,7 +15,7 @@ import { PRIORITIES, PRIORITY_LABELS } from "@/features/admin/prospects/priority
 import { ALL, ProspectFilters } from "@/features/admin/prospects/prospect-filters";
 import { ProspectList } from "@/features/admin/prospects/prospect-list";
 import { filtersFor, isOfType, matches, repeatedNames, typesOf, type Prospect, type ProspectFilter } from "@/features/admin/prospects/prospects";
-import { prospectsBlob, prospectsErrorText, templateBytes, useProspects, useSaveProspects, workbookOf } from "@/features/admin/prospects/use-prospects";
+import { prospectsBlob, prospectsErrorText, templateBytes, useProspects, useSaveProspects, useWarnWhileSaving, workbookOf } from "@/features/admin/prospects/use-prospects";
 import { useUploadProspects } from "@/features/admin/prospects/use-upload-prospects";
 import { saveFile } from "@/features/data-export/download-data";
 import { useCurrentUser } from "@/hooks/queries/use-account";
@@ -34,6 +34,7 @@ const isOfPriority = (prospect: Prospect, value: string) => value === ALL || (pr
 export default function AdminProspectsPage() {
   const prospects = useProspects();
   const save = useSaveProspects();
+  useWarnWhileSaving();
   const { data: user } = useCurrentUser();
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<ProspectFilter>(ALL);
@@ -235,7 +236,7 @@ export default function AdminProspectsPage() {
           sender={user?.firstName ?? "el equipo"}
         />
       )}
-      <AddProspectDialog open={adding} onOpenChange={setAdding} types={types.map((option) => option.type)} />
+      <AddProspectDialog open={adding} onOpenChange={setAdding} book={book} types={types.map((option) => option.type)} />
       <ConnectSheetDialog open={connecting} onOpenChange={setConnecting} count={all.length} />
       <ConfirmDialog
         open={disconnecting}

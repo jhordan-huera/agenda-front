@@ -1,9 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MutationObserver, useIsMutating, useMutation, useQuery, useQueryClient, type MutationObserverOptions, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { readSpreadsheet } from "@/features/clients/import/read-spreadsheet";
 import { queryKeys } from "@/hooks/queries/query-keys";
 import { data, DataError } from "@/lib/data";
 import type { ProspectOp, ProspectsSheet } from "@/types";
-import { excelCells, opsOf, readBook, readSheet, type ProspectsBook } from "./prospects";
+import { applyOps, excelCells, opsOf, readBook, readSheet, type ProspectsBook } from "./prospects";
 import templateUrl from "./plantilla-prospectos.xlsx?url";
 
 /** Los prospectos como están: en el Excel del sistema (sus bytes y la versión de la que se parte al guardar) o en la hoja. */
@@ -41,11 +43,15 @@ const storedSheet = (sheet: ProspectsSheet): StoredProspects => ({ source: "shee
 const SHEET_REFRESH_MS = 45_000;
 
 /** Los prospectos. Un Excel que ya no se entiende llega como error, con lo que hay que corregir. */
-export const useProspects = () =>
-  useQuery({
+export function useProspects() {
+  const queryClient = useQueryClient();
+  return useQuery({
     queryKey: queryKeys.admin.prospects,
     queryFn: async (): Promise<StoredProspects | null> => {
       const found = await data.admin.getProspects();
+      // Con cambios en camino, lo leído puede ser de antes: vale lo que hay en pantalla hasta que la hoja conteste.
+      const shown = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
+      if (shown && waitingOps(queryClient).length > 0) return shown;
       if (!found) return null;
       if (found.source === "sheet") return storedSheet(found);
       const bytes = fromBase64(found.content);
@@ -53,27 +59,61 @@ export const useProspects = () =>
     },
     refetchInterval: (query) => (query.state.data?.source === "sheet" ? SHEET_REFRESH_MS : false),
   });
+}
 
 type Save =
-  | { change: (book: ProspectsBook) => ProspectOp[] }
+  /** Con la hoja de Google se ve al momento y se guarda detrás; el aviso sale solo. `wait`: muchos de una vez, espera la respuesta. */
+  | { change: (book: ProspectsBook) => ProspectOp[]; wait?: true }
   /** Un Excel entero en lugar del que hay. */
   | { file: Uint8Array<ArrayBuffer> }
   | { connect: string }
   | { disconnect: true };
 
-/**
- * Guarda, de uno en uno: unos cambios (`change` los calcula con lo que hay ahora), un archivo entero, o conectar y desconectar
- * la hoja de Google. Un Excel se vuelve a leer antes de enviarlo: si no se entiende, no se guarda. Si alguien guardó antes, se
- * recarga la lista.
- */
-export function useSaveProspects() {
-  const queryClient = useQueryClient();
+const SAVING = ["admin", "prospects-save"];
+const TOAST = "prospects-save";
+/** Los cambios que ya se ven y la hoja todavía no confirma, y lo último que confirmó: si algo falla, se vuelve a eso. */
+const planned = new WeakMap<Save, ProspectOp[]>();
+const confirmed = new WeakMap<QueryClient, StoredProspects>();
+
+function waitingOps(queryClient: QueryClient, except?: Save): ProspectOp[][] {
+  const saves = queryClient.getMutationCache().findAll({ mutationKey: SAVING, status: "pending" });
+  return saves.flatMap(({ state }) => {
+    const ops = state.variables === except ? undefined : planned.get(state.variables as Save);
+    return ops ? [ops] : [];
+  });
+}
+
+/** Lo confirmado, con lo que sigue en camino encima. */
+function show(queryClient: QueryClient, stored: StoredProspects, except: Save) {
+  const shown: StoredProspects = stored.source === "sheet" ? { ...stored, book: waitingOps(queryClient, except).reduce(applyOps, stored.book) } : stored;
+  queryClient.setQueryData(queryKeys.admin.prospects, shown);
+}
+
+/** Google tarda unos segundos en contestar: el aviso de abajo dice si sigue guardando, si ya está o si falló. */
+const isQuick = (input: Save) => "change" in input && !input.wait;
+
+function saveOptions(queryClient: QueryClient): MutationObserverOptions<StoredProspects, Error, Save> {
   const storeExcel = async (bytes: Uint8Array<ArrayBuffer>, base: string | null): Promise<StoredProspects> => {
     const book = await readProspectsBook(bytes);
     const { version } = await data.admin.saveProspects({ base, content: toBase64(bytes) });
     return { source: "excel", version, bytes, book };
   };
-  return useMutation({
+  const stop = () => queryClient.cancelQueries({ queryKey: queryKeys.admin.prospects });
+  return {
+    mutationKey: SAVING,
+    onMutate: async (input) => {
+      if (!("change" in input) || input.wait) return;
+      planned.delete(input);
+      toast.loading("Guardando…", { id: TOAST, action: undefined });
+      await stop();
+      const stored = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
+      if (stored?.source !== "sheet") return;
+      const ops = input.change(stored.book);
+      if (waitingOps(queryClient, input).length === 0) confirmed.set(queryClient, stored);
+      planned.set(input, ops);
+      const shown: StoredProspects = { ...stored, book: applyOps(stored.book, ops) };
+      queryClient.setQueryData(queryKeys.admin.prospects, shown);
+    },
     mutationFn: async (input: Save): Promise<StoredProspects> => {
       const stored = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects) ?? null;
       if ("connect" in input) return storedSheet(await data.admin.connectProspectsSheet({ url: input.connect, ops: stored ? opsOf(stored.book) : [] }));
@@ -89,20 +129,53 @@ export function useSaveProspects() {
         return { source: "excel", version: excel.version, bytes: old, book: await readProspectsBook(old) };
       }
       if ("file" in input) return storeExcel(input.file, stored?.source === "excel" ? stored.version : null);
+      const ops = planned.get(input);
+      if (ops) return ops.length ? storedSheet(await data.admin.changeProspectsSheet(ops)) : confirmed.get(queryClient)!;
       if (!stored) throw new DataError("conflict", "Todavía no hay prospectos.");
-      const ops = input.change(stored.book);
-      if (ops.length === 0) return stored;
-      if (stored.source === "sheet") return storedSheet(await data.admin.changeProspectsSheet(ops));
+      const changes = input.change(stored.book);
+      if (changes.length === 0) return stored;
+      if (stored.source === "sheet") return storedSheet(await data.admin.changeProspectsSheet(changes));
       const { patchWorkbook } = await import("./workbook");
-      return storeExcel(patchWorkbook(stored.bytes, excelCells(stored.book, ops)), stored.version);
+      return storeExcel(patchWorkbook(stored.bytes, excelCells(stored.book, changes)), stored.version);
     },
     // El segundo parte de lo que dejó el primero.
     scope: { id: "prospects" },
-    onSuccess: (stored) => queryClient.setQueryData(queryKeys.admin.prospects, stored),
-    onError: (error) => {
-      if (error instanceof DataError && error.code === "conflict") void queryClient.invalidateQueries({ queryKey: queryKeys.admin.prospects });
+    onSuccess: async (stored, input) => {
+      await stop();
+      confirmed.set(queryClient, stored);
+      show(queryClient, stored, input);
+      if (isQuick(input) && waitingOps(queryClient, input).length === 0) toast.success("Guardado", { id: TOAST, action: undefined, duration: 2_500 });
     },
-  });
+    onError: (error, input) => {
+      const last = planned.has(input) ? confirmed.get(queryClient) : undefined;
+      if (last) show(queryClient, last, input);
+      // Pudo guardarse aunque no contestara a tiempo: se vuelve a leer.
+      if ((last || (error instanceof DataError && error.code === "conflict")) && waitingOps(queryClient, input).length === 0) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.admin.prospects });
+      }
+      if (!isQuick(input)) return;
+      const retry = () => void new MutationObserver(queryClient, saveOptions(queryClient)).mutate(input).catch(() => undefined);
+      toast.error("No se guardó el cambio", { id: TOAST, description: prospectsErrorText(error), duration: 20_000, className: "pointer-events-auto", action: { label: "Reintentar", onClick: retry } });
+    },
+  };
+}
+
+/**
+ * Guarda, de uno en uno: unos cambios (`change` los calcula con lo que hay ahora), un archivo entero, o conectar y desconectar
+ * la hoja de Google. Con la hoja, un cambio se ve al momento y se guarda detrás; si falla, la lista vuelve a lo último guardado y
+ * el aviso deja reintentar. Un Excel se vuelve a leer antes de enviarlo: si no se entiende, no se guarda.
+ */
+export const useSaveProspects = () => useMutation(saveOptions(useQueryClient()));
+
+/** Mientras algo se guarda detrás, el navegador pregunta antes de cerrar la página. */
+export function useWarnWhileSaving() {
+  const saving = useIsMutating({ mutationKey: SAVING }) > 0;
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saving]);
 }
 
 /** El mensaje de un error de aquí: los del Excel y los de la hoja ya dicen qué corregir. */
