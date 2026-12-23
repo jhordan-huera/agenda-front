@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { WhatsAppTeamState, WhatsAppTeamStatus } from "@/types";
+import { teamErrorText } from "./whatsapp-team-errors";
 
 const STATES: Record<WhatsAppTeamState, { label: string; icon: AppIcon; className: string }> = {
   unlinked: { label: "Sin vincular", icon: CircleDashed, className: "text-muted-foreground" },
@@ -25,14 +26,8 @@ const STATES: Record<WhatsAppTeamState, { label: string; icon: AppIcon; classNam
   logged_out: { label: "Se desvinculó", icon: Unplug, className: "text-destructive" },
 };
 
-/** Por qué terminó mal lo último, en palabras. */
-const ERRORS: Record<string, string> = {
-  codigo_vencido: "El código venció sin escribirse en el celular. Pídelo otra vez.",
-  sin_conexion: "WhatsApp no respondió en la última pasada. Se vuelve a intentar sola.",
-  sesion_cerrada: "WhatsApp cerró la sesión (o se quitó desde «Dispositivos vinculados»). Vuelve a vincularlo; los avisos esperan.",
-  no_termino: "La vinculación no terminó. Pídela otra vez.",
-  error: "La última pasada falló. Se vuelve a intentar sola.",
-};
+/** Con el número bloqueado, el chip sigue «vinculado» para la API: aquí manda el bloqueo. */
+const BLOCKED_STATE = { label: "Bloqueado por WhatsApp", icon: CircleAlert, className: "text-destructive" };
 
 /**
  * «WhatsApp del equipo» (spec 071), en /admin → Configuración: el chip aparte desde el que salen los avisos de la agenda
@@ -68,9 +63,9 @@ export function WhatsAppTeamCard() {
 }
 
 function WhatsAppTeamDetails({ status }: { status: WhatsAppTeamStatus }) {
-  const state = STATES[status.state];
+  const state = status.lastError === "bloqueado" ? BLOCKED_STATE : STATES[status.state];
   const Icon = state.icon;
-  const error = status.lastError ? (ERRORS[status.lastError] ?? ERRORS.error) : null;
+  const error = teamErrorText(status.lastError);
   const canLink = status.state === "unlinked" || status.state === "logged_out";
   return (
     <div className="space-y-4">
