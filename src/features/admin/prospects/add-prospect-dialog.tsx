@@ -47,7 +47,7 @@ function AddProspectForm({ book, types, onDone }: { book: ProspectsBook | null; 
     <form onSubmit={submit} noValidate className="grid gap-4">
       <DialogHeader>
         <DialogTitle>Agregar negocio</DialogTitle>
-        <DialogDescription>Queda «Por contactar» en tu lista.</DialogDescription>
+        <DialogDescription>{book ? `Queda «${book.options.initialStatus}» en tu lista.` : "Queda en tu lista."}</DialogDescription>
       </DialogHeader>
       <FormField label="Negocio" error={error}>
         {(control) => <Input {...control} autoFocus maxLength={120} {...field("name")} />}
@@ -69,7 +69,7 @@ function AddProspectForm({ book, types, onDone }: { book: ProspectsBook | null; 
         <FormField label="Zona" optional>
           {(control) => <Input {...control} maxLength={120} {...field("zone")} />}
         </FormField>
-        <PriorityField value={values.priority} onChange={(priority) => setValues((current) => ({ ...current, priority }))} />
+        <PriorityField priorities={book?.options.priorities ?? []} value={values.priority} onChange={(priority) => setValues((current) => ({ ...current, priority }))} />
       </div>
       <FormField label="Página" optional>
         {(control) => <Input {...control} type="url" maxLength={300} placeholder="https://" {...field("website")} />}

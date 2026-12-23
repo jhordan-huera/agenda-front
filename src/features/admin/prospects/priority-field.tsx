@@ -1,22 +1,21 @@
 import { FormField } from "@/components/shared/form-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PRIORITIES, PRIORITY_LABELS, type Priority } from "./priority";
 
 const NONE = "none";
 
-/** Elegir la prioridad: en la ficha y al agregar un negocio. */
-export function PriorityField({ value, onChange }: { value: Priority | null; onChange: (value: Priority | null) => void }) {
+/** Elegir la prioridad: en la ficha y al agregar un negocio. `priorities`: las configuradas (spec 078). */
+export function PriorityField({ priorities, value, onChange }: { priorities: string[]; value: string | null; onChange: (value: string | null) => void }) {
   return (
     <FormField label="Prioridad">
       {(field) => (
-        <Select value={value ?? NONE} onValueChange={(next) => onChange(next === NONE ? null : (next as Priority))}>
+        <Select value={value ?? NONE} onValueChange={(next) => onChange(next === NONE ? null : next)}>
           <SelectTrigger {...field} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {PRIORITIES.map((priority) => (
+            {priorities.map((priority) => (
               <SelectItem key={priority} value={priority}>
-                {PRIORITY_LABELS[priority]}
+                {priority}
               </SelectItem>
             ))}
             <SelectItem value={NONE}>Sin prioridad</SelectItem>

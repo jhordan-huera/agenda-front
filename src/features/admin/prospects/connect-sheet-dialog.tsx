@@ -1,13 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Check, Copy, ExternalLink } from "@/components/icons";
+import { ExternalLink } from "@/components/icons";
 import { FormField } from "@/components/shared/form-field";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { data } from "@/lib/data";
+import { CopySheetCode, Step } from "./sheet-code";
 import { prospectsErrorText, useSaveProspects } from "./use-prospects";
 
 /** Conectar una hoja de Google (spec 076): los cuatro pasos, con el código para pegar. `count`: lo que se pasa a la hoja. */
@@ -19,37 +18,11 @@ export function ConnectSheetDialog({ open, onOpenChange, count }: { open: boolea
   );
 }
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
-  return (
-    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3">
-      <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
-        {number}
-      </span>
-      <div className="space-y-2 pt-0.5 text-sm">
-        <p className="font-medium">{title}</p>
-        {children}
-      </div>
-    </li>
-  );
-}
-
 function Steps({ count, onDone }: { count: number; onDone: () => void }) {
   const save = useSaveProspects();
-  // Se pide al abrir: el botón lo copia al momento (hay navegadores que no dejan copiar después de esperar).
-  const code = useQuery({ queryKey: ["admin", "prospects-sheet-code"], queryFn: () => data.admin.getProspectsSheetCode(), gcTime: 0, staleTime: Infinity, retry: false });
-  const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string>();
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code.data!.code);
-      setCopied(true);
-      toast.success("Código copiado");
-    } catch {
-      toast.error("No se pudo copiar. Inténtalo desde Chrome o Safari.");
-    }
-  };
   const connect = (event: FormEvent) => {
     event.preventDefault();
     if (!url.trim()) return setError("Pega el enlace de la aplicación web");
@@ -84,10 +57,7 @@ function Steps({ count, onDone }: { count: number; onDone: () => void }) {
         </Step>
         <Step number={2} title="Pega el código en la hoja">
           <p className="text-muted-foreground">En la hoja: Extensiones → Apps Script. Borra lo que aparezca, pega el código y guárdalo. No lo compartas: tiene la clave de tu conexión.</p>
-          <Button type="button" variant="outline" size="sm" disabled={!code.data} onClick={copy}>
-            {copied ? <Check /> : <Copy />} {copied ? "Copiado" : "Copiar el código"}
-          </Button>
-          {code.isError && <p className="text-destructive">{prospectsErrorText(code.error)}</p>}
+          <CopySheetCode />
         </Step>
         <Step number={3} title="Publícalo como aplicación web">
           <ul className="list-disc space-y-1 pl-4 text-muted-foreground">

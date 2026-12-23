@@ -27,9 +27,10 @@ registerHooks({
     return nextResolve(pathToFileURL(found).href, context);
   },
 });
-const { columnName, patchWorkbook, WorkbookError } = await import("../src/features/admin/prospects/workbook.ts");
+const { columnName, patchWorkbook, withLists, WorkbookError } = await import("../src/features/admin/prospects/workbook.ts");
 const p = await import("../src/features/admin/prospects/prospects.ts");
 const { joinNotes, splitNotes } = await import("../src/features/admin/prospects/priority.ts");
+const d = await import("../src/features/admin/prospects/options-draft.ts");
 const { readSpreadsheet } = await import("../src/features/clients/import/read-spreadsheet.ts");
 
 let failures = 0;
@@ -49,9 +50,40 @@ const failsWith = (run: () => unknown, text: RegExp) => {
   }
 };
 const TODAY = "2026-12-24";
-const template = new Uint8Array(readFileSync(path.join(SRC, "features/admin/prospects/plantilla-prospectos.xlsx")));
+/** Una configuración de prueba (spec 078): el código no trae ninguna. */
+const state = (name: string, color: string | null, followUp: { step: string; days: number } | null = null, over = {}) => ({ name, color, highlighted: false, closed: false, followUp, ...over });
+const PITCH = (who: string, people: string) => `Hola, {nombre}. Soy {remitente}, de Agenda360, una agenda en línea para ${who}.\n\nSus ${people} reservan solos.`;
+const OPTIONS: import("../src/types/index.ts").ProspectOptions = {
+  statuses: [
+    state("Por contactar", null),
+    state("Contactado", "#dbeafe", { step: "Volver a escribirle", days: 3 }),
+    state("No respondió", "#ffedd5", { step: "Escribirle por última vez", days: 7 }),
+    state("Respondió", "#fef3c7", { step: "Contestarle", days: 0 }),
+    state("Interesado", "#fde68a", { step: "Mostrarle la agenda", days: 1 }, { highlighted: true }),
+    state("Cliente", "#d1fae5", null, { highlighted: true, closed: true }),
+    state("No le interesa", "#e5e7eb", null, { closed: true }),
+  ],
+  initialStatus: "Por contactar",
+  wrote: { name: "Le escribí", status: "Contactado" },
+  noteKinds: [
+    { name: "Respondió", status: "Respondió" },
+    { name: "No respondió", status: "No respondió" },
+    { name: "Llamada", status: "Contactado" },
+    { name: "Nota", status: null },
+  ],
+  priorities: ["Alta", "Media", "Baja"],
+  messages: [
+    { name: "Odontología", words: ["odonto", "dent"], text: PITCH("consultorios dentales", "pacientes") },
+    { name: "Spa y estética", words: ["spa", "Estétic"], text: PITCH("spas", "clientes") },
+    { name: "Medicina", words: ["medic"], text: PITCH("consultorios", "pacientes") },
+    { name: "Las demás", words: [], text: PITCH("negocios que atienden con cita", "clientes") },
+  ],
+};
+const LISTS = { statuses: OPTIONS.statuses, kinds: [OPTIONS.wrote.name, ...OPTIONS.noteKinds.map((kind) => kind.name)] };
+const plain = new Uint8Array(readFileSync(path.join(SRC, "features/admin/prospects/plantilla-prospectos.xlsx")));
+const template = withLists(plain, LISTS);
 const sheetsOf = async (bytes: Uint8Array) => (await readSpreadsheet(new File([new Uint8Array(bytes)], "p.xlsx"))).sheets;
-const bookOf = async (bytes: Uint8Array) => p.readBook(await sheetsOf(bytes));
+const bookOf = async (bytes: Uint8Array) => p.readBook(await sheetsOf(bytes), OPTIONS);
 const partOf = (bytes: Uint8Array, name: string) => strFromU8(unzipSync(bytes)[name] ?? new Uint8Array());
 const business = (name: string, over = {}) => ({ name, type: "Odontología", zone: "Quito", phone: "099 000 0001", website: "https://ejemplo.com", priority: null, notes: "", ...over });
 /** El mismo, como lo recibe la hoja: sin la prioridad aparte. */
@@ -120,7 +152,7 @@ const sheets = await sheetsOf(bytes);
 const change = (edit: (copy: typeof sheets) => void) => {
   const copy = structuredClone(sheets);
   edit(copy);
-  return () => p.readBook(copy);
+  return () => p.readBook(copy, OPTIONS);
 };
 ok(failsWith(change((s) => void s.splice(1, 1)), /falta la hoja «Historial»/), "sin la hoja del historial");
 ok(failsWith(change((s) => (s[0].rows[0][5] = "Situación")), /«Estado» en la primera fila/), "sin la columna del estado");
@@ -130,21 +162,21 @@ ok(!failsWith(change((s) => s[0].rows.forEach((row) => row.reverse())), /./), "l
 ok(failsWith(() => patchWorkbook(strToU8("no es un zip"), []), /Ábrelo en Excel/) && WorkbookError.prototype instanceof Error, "lo que no es un libro");
 
 console.log("El orden, los filtros y lo que se perdería");
-const row = (name: string, status: string, nextDate: string | null, at: number) => ({ row: at, name, type: "", zone: "", phone: "", website: "", status, nextStep: "", nextDate, priority: null as "alta" | "media" | "baja" | null, notes: "", stored: null });
+const row = (name: string, status: string, nextDate: string | null, at: number) => ({ row: at, name, type: "", zone: "", phone: "", website: "", status, nextStep: "", nextDate, priority: null as string | null, notes: "", stored: null });
 const people = [row("a", "Cliente", "2026-12-01", 2), row("b", "Contactado", null, 3), row("c", "Interesado", "2026-12-30", 4), row("d", "Contactado", "2026-12-20", 5), row("e", "En pausa", null, 6)];
-const groupsOf = (list: typeof people) => p.groupProspects(list, TODAY).map((group) => `${group.title}: ${group.prospects.map((x) => x.name).join("")}`).join(", ");
+const groupsOf = (list: typeof people) => p.groupProspects(list, TODAY, OPTIONS).map((group) => `${group.title}: ${group.prospects.map((x) => x.name).join("")}`).join(", ");
 ok(groupsOf(people) === "Para hoy: d, Más adelante: c, Sin próximo paso: be, Cerrados: a", "los que tocan primero y los cerrados al final", groupsOf(people));
-ok(p.filtersFor(people, TODAY).map((f) => `${f.label} ${f.count}`).join(", ") === "Todos 5, Para hoy 1, Contactado 2, Interesado 1, Cliente 1, En pausa 1", "los filtros, con un estado escrito a mano", p.filtersFor(people, TODAY));
+ok(p.filtersFor(people, TODAY, OPTIONS).map((f) => `${f.label} ${f.count}`).join(", ") === "Todos 5, Para hoy 1, Contactado 2, Interesado 1, Cliente 1, En pausa 1", "los filtros, con un estado escrito a mano", p.filtersFor(people, TODAY, OPTIONS));
 ok(p.dateFromCell("31/02/2026") === null && p.dateFromCell("1/2/2026") === "2026-02-01" && p.dateFromCell("mañana") === null, "una fecha que no existe no vale");
 const blank = await bookOf(template);
 const lost = p.lostBy(book, await bookOf(patchWorkbook(template, p.excelCells(blank, p.addProspect(blank, business("Spa Prueba"))))));
 ok(lost.prospects.length === 1 && lost.prospects[0].startsWith("Consultorio") && lost.history === 3, "al subir uno viejo, dice qué falta", lost);
 const same = p.lostBy(book, book);
 ok(same.prospects.length === 0 && same.history === 0, "y con el mismo, nada");
-const message = p.firstMessage(book.prospects[0], "Jhordan");
-ok(message.startsWith("Hola, Consultorio Ñandú & Hijos <1>. Soy Jhordan, de Agenda360, una agenda en línea") && message.includes("Sus pacientes") && p.firstMessage(book.prospects[1], "Jhordan").includes("Sus clientes"), "el primer mensaje cambia con el tipo de negocio", message);
+const message = p.firstMessage(OPTIONS, book.prospects[0], "Jhordan");
+ok(message.startsWith("Hola, Consultorio Ñandú & Hijos <1>. Soy Jhordan, de Agenda360, una agenda en línea") && message.includes("Sus pacientes") && p.firstMessage(OPTIONS, book.prospects[1], "Jhordan").includes("Sus clientes"), "el primer mensaje cambia con el tipo de negocio", message);
 
-ok(p.firstMessage({ ...book.prospects[0], name: "Dra. Ana Pérez, odontóloga" }, "Jhordan").startsWith("Hola, Dra. Ana Pérez. Soy Jhordan"), "saluda por el nombre, sin la especialidad");
+ok(p.firstMessage(OPTIONS, { ...book.prospects[0], name: "Dra. Ana Pérez, odontóloga" }, "Jhordan").startsWith("Hola, Dra. Ana Pérez. Soy Jhordan"), "saluda por el nombre, sin la especialidad");
 
 console.log("Por especialidad y con la hoja de Google (spec 076)");
 ok(p.typesOf(book.prospects).map((t) => `${t.type} ${t.count}`).join() === "Odontología 1,Spa y estética 1" && p.isOfType(book.prospects[0], "odontologia") && !p.isOfType(book.prospects[1], "Odontología"), "las especialidades, sin importar tildes", p.typesOf(book.prospects));
@@ -157,7 +189,7 @@ ok(fresh.count === 1 && fresh.ops.length === 2 && JSON.stringify(fresh.ops).incl
 const round = await bookOf(patchWorkbook(template, p.excelCells(blank, p.opsOf(book))));
 const facts = (from: typeof book) => JSON.stringify([from.prospects.map(({ row: _row, ...rest }) => rest), from.history.map(({ row: _row, ...rest }) => rest)]);
 ok(facts(round) === facts(book), "pasar todo a otro lado y volver no pierde nada", [facts(round), facts(book)]);
-const google = p.readSheet({ source: "sheet", url: "", tabs: [{ type: "Psicología", prospects: [{ ...cellsOf("Centro"), status: "", nextStep: "", nextDate: "26/12/2026" }, { ...cellsOf(""), status: "", nextStep: "", nextDate: "" }] }, { type: "Odontología", prospects: [{ ...cellsOf("centro"), status: "Cliente", nextStep: "", nextDate: "" }] }], history: [] });
+const google = p.readSheet({ source: "sheet", url: "", tabs: [{ type: "Psicología", prospects: [{ ...cellsOf("Centro"), status: "", nextStep: "", nextDate: "26/12/2026" }, { ...cellsOf(""), status: "", nextStep: "", nextDate: "" }] }, { type: "Odontología", prospects: [{ ...cellsOf("centro"), status: "Cliente", nextStep: "", nextDate: "" }] }], history: [] }, OPTIONS);
 ok(google.prospects.length === 2 && google.prospects[0].type === "Psicología" && google.prospects[0].status === "Por contactar" && google.prospects[0].nextDate === "2026-12-26", "la hoja de Google: la especialidad es la pestaña", google.prospects);
 ok(p.repeatedNames(google).join() === "centro" && p.repeatedNames(book).length === 0, "avisa el que está dos veces");
 ok(failsWith(() => p.excelCells(google, []), /ya no están en un Excel/), "los cambios de la hoja no van a un Excel");
@@ -165,7 +197,7 @@ ok(failsWith(() => p.excelCells(google, []), /ya no están en un Excel/), "los c
 console.log("Lo que sigue y su fecha salen solos");
 let auto = await bookOf(template);
 const step = (over = {}) => ({ status: "", nextStep: "", nextDate: null, ...over });
-const one = (status: string, over = {}) => p.readSheet({ source: "sheet", url: "", tabs: [{ type: "Spa", prospects: [{ ...cellsOf("Uno"), ...step({ status, ...over }) } as never] }], history: [{ date: "21/12/2026", name: "Uno", what: "Le escribí", detail: "" }, { date: "18/12/2026", name: "UNO", what: "Nota", detail: "" }] });
+const one = (status: string, over = {}) => p.readSheet({ source: "sheet", url: "", tabs: [{ type: "Spa", prospects: [{ ...cellsOf("Uno"), ...step({ status, ...over }) } as never] }], history: [{ date: "21/12/2026", name: "Uno", what: "Le escribí", detail: "" }, { date: "18/12/2026", name: "UNO", what: "Nota", detail: "" }] }, OPTIONS);
 const valuesOf = (ops: ReturnType<typeof p.wroteTo>) => JSON.stringify(ops.flatMap((op) => (op.op === "set" ? [op.values] : [])));
 bytes = template;
 book = auto;
@@ -178,13 +210,13 @@ ok(book.prospects[0].nextDate === "2026-12-31", "al escribirle otra vez, la fech
 await apply(p.noteAbout(book, "Uno", "Respondió", "Pregunta el precio", "2026-12-29"));
 ok(book.prospects[0].status === "Respondió" && book.prospects[0].nextStep === "Contestarle" && book.prospects[0].nextDate === "2026-12-29", "si respondió: contestarle hoy", book.prospects[0]);
 ok(valuesOf(p.noteAbout(book, "Uno", "Nota", "Dos sillones", "2026-12-30")) === "[]", "una «Nota» no lo cambia");
-ok(JSON.stringify(p.nextFor("Interesado", book.prospects[0], "2026-12-29")).includes('"Mostrarle la agenda","nextDate":"2026-12-30"'), "interesado: mostrarle la agenda mañana");
-ok(p.nextFor("No le interesa", book.prospects[0], TODAY).nextDate === null && p.nextFor("Cliente", book.prospects[0], TODAY).nextStep === "", "cliente o no le interesa: se quita");
+ok(JSON.stringify(p.nextFor(OPTIONS, "Interesado", book.prospects[0], "2026-12-29")).includes('"Mostrarle la agenda","nextDate":"2026-12-30"'), "interesado: mostrarle la agenda mañana");
+ok(p.nextFor(OPTIONS, "No le interesa", book.prospects[0], TODAY).nextDate === null && p.nextFor(OPTIONS, "Cliente", book.prospects[0], TODAY).nextStep === "", "cliente o no le interesa: se quita");
 const mine = { nextStep: "Visitarla", nextDate: "2027-01-10" };
-ok(p.nextFor("Contactado", mine, TODAY) === mine && p.nextFor("Cliente", mine, TODAY) === mine, "lo que puso alguien no se pisa");
-ok(JSON.stringify(p.nextFor("Contactado", { nextStep: "Visitarla", nextDate: null }, TODAY)) === JSON.stringify({ nextStep: "Visitarla", nextDate: "2026-12-28" }), "si le falta la fecha, se le pone");
+ok(p.nextFor(OPTIONS, "Contactado", mine, TODAY) === mine && p.nextFor(OPTIONS, "Cliente", mine, TODAY) === mine, "lo que puso alguien no se pisa");
+ok(JSON.stringify(p.nextFor(OPTIONS, "Contactado", { nextStep: "Visitarla", nextDate: null }, TODAY)) === JSON.stringify({ nextStep: "Visitarla", nextDate: "2026-12-28" }), "si le falta la fecha, se le pone");
 auto = one("Contactado");
-ok(auto.prospects[0].stored && auto.prospects[0].nextDate === "2026-12-24" && p.isDue(auto.prospects[0], TODAY), "a los ya contactados les sale desde su última anotación, y entran en «Para hoy»", auto.prospects[0]);
+ok(auto.prospects[0].stored && auto.prospects[0].nextDate === "2026-12-24" && p.isDue(auto.prospects[0], TODAY, OPTIONS), "a los ya contactados les sale desde su última anotación, y entran en «Para hoy»", auto.prospects[0]);
 ok(valuesOf(p.editProspect(auto, "Uno", { status: "Contactado", nextStep: "Volver a escribirle", nextDate: "2026-12-24", notes: "x" }, TODAY)) === JSON.stringify([{ nextStep: "Volver a escribirle", nextDate: "2026-12-24", notes: "x" }]), "y se guarda con el próximo cambio");
 ok(p.wroteTo(one("Cliente"), "Uno", "Hola", TODAY).length === 1 && one("Cliente").prospects[0].nextDate === null, "a un cliente sólo se le anota");
 ok(one("Contactado", { nextDate: "la otra semana" }).prospects[0].nextDate === null, "una fecha que no se entiende no se pisa");
@@ -200,7 +232,7 @@ ok(valuesOf(p.editProspect(sameDay, "Uno", { status: "Contactado", nextStep: "",
 
 console.log("Buscar por número");
 const numbered = (phone: string) => ({ ...people[1], phone });
-const finds = (phone: string, search: string) => p.matches(numbered(phone), "all", search, TODAY);
+const finds = (phone: string, search: string) => p.matches(numbered(phone), "all", search, TODAY, OPTIONS);
 ok(["0995866505", "099 586 6505", "+593 99 586 6505", "+593995866505", "00593 99 586 6505", "586 6505", "99-586", "+593 99"].every((search) => finds("099 586 6505", search)), "escrito de cualquier forma, o una parte");
 ok(["0995866505", "+593 99 586 6505", "586 6505"].every((search) => finds("+593 99 586 6505", search) && finds("593995866505", search)), "aunque en la lista esté con el 593");
 ok(finds("02 234 5678 / 099 586 6505", "0995866505"), "con dos números en la celda");
@@ -208,24 +240,24 @@ ok(!finds("099 586 6505", "0995866506") && !finds("099 586 6505", "09") && !find
 ok(p.phoneInWhatsApp("099 586 6505") === "+593 99 586 6505" && p.phoneInWhatsApp("0995866505") === "+593 99 586 6505" && p.phoneInWhatsApp("02 234 5678") === "+59322345678", "se copia como sale en WhatsApp", p.phoneInWhatsApp("02 234 5678"));
 
 console.log("La prioridad");
-ok(JSON.stringify(splitNotes("Prioridad alta: agenda por WhatsApp. Dos sedes.")) === JSON.stringify({ priority: "alta", notes: "agenda por WhatsApp. Dos sedes." }), "se separa de la nota");
-ok(splitNotes("PRIORIDAD  Media agenda").priority === "media" && splitNotes("Prioridad baja.").notes === "" && splitNotes("Es prioridad alta").priority === null && splitNotes("Prioridad altamente").priority === null, "escrita de otra forma, sola, o cuando no lo es");
-ok(joinNotes("alta", "Dos sedes") === "Prioridad alta: Dos sedes" && joinNotes("baja", "") === "Prioridad baja." && joinNotes(null, "x") === "x" && joinNotes("alta", "Prioridad baja: x") === "Prioridad alta: x", "y se vuelve a escribir al inicio");
+ok(JSON.stringify(splitNotes("Prioridad alta: agenda por WhatsApp. Dos sedes.", OPTIONS.priorities)) === JSON.stringify({ priority: "Alta", notes: "agenda por WhatsApp. Dos sedes." }), "se separa de la nota");
+ok(splitNotes("PRIORIDAD  Media agenda", OPTIONS.priorities).priority === "Media" && splitNotes("Prioridad baja.", OPTIONS.priorities).notes === "" && splitNotes("Es prioridad alta", OPTIONS.priorities).priority === null && splitNotes("Prioridad altamente", OPTIONS.priorities).priority === null, "escrita de otra forma, sola, o cuando no lo es");
+ok(joinNotes("Alta", "Dos sedes", OPTIONS.priorities) === "Prioridad alta: Dos sedes" && joinNotes("Baja", "", OPTIONS.priorities) === "Prioridad baja." && joinNotes(null, "x", OPTIONS.priorities) === "x" && joinNotes("Alta", "Prioridad baja: x", OPTIONS.priorities) === "Prioridad alta: x", "y se vuelve a escribir al inicio");
 bytes = template;
 book = await bookOf(template);
 await apply(p.addProspect(book, business("Uno", { notes: "Dos sedes" })));
-await apply(p.addProspect(book, business("Dos", { priority: "media", phone: "0990000002", notes: "Con web" })));
-ok(book.prospects[1].priority === "media" && book.prospects[1].notes === "Con web", "al agregar", book.prospects[1]);
-await apply(p.editProspect(book, "Uno", { status: "Por contactar", nextStep: "", nextDate: null, priority: "alta", notes: "Dos sedes" }, TODAY));
-ok(book.prospects[0].priority === "alta" && book.prospects[0].notes === "Dos sedes" && book.history.length === 0, "en la ficha, sin tocar la nota", book.prospects[0]);
+await apply(p.addProspect(book, business("Dos", { priority: "Media", phone: "0990000002", notes: "Con web" })));
+ok(book.prospects[1].priority === "Media" && book.prospects[1].notes === "Con web", "al agregar", book.prospects[1]);
+await apply(p.editProspect(book, "Uno", { status: "Por contactar", nextStep: "", nextDate: null, priority: "Alta", notes: "Dos sedes" }, TODAY));
+ok(book.prospects[0].priority === "Alta" && book.prospects[0].notes === "Dos sedes" && book.history.length === 0, "en la ficha, sin tocar la nota", book.prospects[0]);
 ok(valuesOf(p.editProspect(book, "Uno", { status: "Por contactar", nextStep: "", nextDate: null, priority: null, notes: "Dos sedes" }, TODAY)) === JSON.stringify([{ notes: "Dos sedes" }]), "quitarla deja sólo la nota");
 ok(valuesOf(p.wroteTo(book, "Uno", "Hola", TODAY)) === JSON.stringify([{ status: "Contactado", nextStep: "Volver a escribirle", nextDate: "2026-12-28" }]), "escribirle no la reescribe");
-const ranked = [people[1], { ...people[1], name: "m", priority: "media" as const, row: 9 }, { ...people[1], name: "z", priority: "alta" as const, row: 10 }];
+const ranked = [people[1], { ...people[1], name: "m", priority: "Media", row: 9 }, { ...people[1], name: "z", priority: "Alta", row: 10 }];
 ok(groupsOf(ranked) === "Sin próximo paso: zmb", "sin fecha, primero la alta", groupsOf(ranked));
 
 console.log("Las prioridades de un Excel");
-const list = await bookOf(patchWorkbook(template, p.excelCells(blank, [...p.addProspect(blank, business("Uno", { notes: "Agenda por WhatsApp." })), ...p.addProspect(blank, business("Dos", { phone: "0990000002", notes: "Lo atendió Ana" })), ...p.addProspect(blank, business("Tres", { phone: "0990000003", priority: "baja", notes: "Ya tiene" })), ...p.addProspect(blank, business("Cuatro", { phone: "0990000004" }))])));
-const ranks = await bookOf(patchWorkbook(template, p.excelCells(blank, [...p.addProspect(blank, business("UNO", { priority: "alta", notes: "agenda a mano. Agenda por WhatsApp." })), ...p.addProspect(blank, business("Dos en WhatsApp", { phone: "+593 99 000 0002", priority: "media", notes: "varias agendas. Agenda en línea." })), ...p.addProspect(blank, business("Tres", { phone: "0990000003", priority: "alta" })), ...p.addProspect(blank, business("Cuatro", { phone: "0990000004", notes: "sin prioridad" }))])));
+const list = await bookOf(patchWorkbook(template, p.excelCells(blank, [...p.addProspect(blank, business("Uno", { notes: "Agenda por WhatsApp." })), ...p.addProspect(blank, business("Dos", { phone: "0990000002", notes: "Lo atendió Ana" })), ...p.addProspect(blank, business("Tres", { phone: "0990000003", priority: "Baja", notes: "Ya tiene" })), ...p.addProspect(blank, business("Cuatro", { phone: "0990000004" }))])));
+const ranks = await bookOf(patchWorkbook(template, p.excelCells(blank, [...p.addProspect(blank, business("UNO", { priority: "Alta", notes: "agenda a mano. Agenda por WhatsApp." })), ...p.addProspect(blank, business("Dos en WhatsApp", { phone: "+593 99 000 0002", priority: "Media", notes: "varias agendas. Agenda en línea." })), ...p.addProspect(blank, business("Tres", { phone: "0990000003", priority: "Alta" })), ...p.addProspect(blank, business("Cuatro", { phone: "0990000004", notes: "sin prioridad" }))])));
 const given = p.newFrom(list, ranks);
 ok(given.count === 0 && given.prioritized === 2 && given.ops.length === 2, "sólo a los que ya están y no tienen, por nombre o por celular", given);
 ok(valuesOf(given.ops) === JSON.stringify([{ notes: "Prioridad alta: agenda a mano. Agenda por WhatsApp." }, { notes: "Prioridad media: varias agendas. Lo atendió Ana" }]), "la nota se conserva, sin repetirla", valuesOf(given.ops));
@@ -253,29 +285,82 @@ let real: Sheet = {
   ],
   history: [{ date: "21/12/2026", name: "Dos", what: "Le escribí", detail: "" }],
 } as Sheet;
-let shown = p.readSheet(real);
+let shown = p.readSheet(real, OPTIONS);
 const bare = (from: typeof shown) => JSON.stringify([[...from.prospects].sort((x, y) => x.name.localeCompare(y.name)).map(({ row: _row, ...rest }) => Object.entries(rest).sort()), from.history.map(({ row: _row, ...rest }) => rest)]);
 const steps: [string, (from: typeof shown) => Ops][] = [
   ["escribirle", (from) => p.wroteTo(from, "Uno", "Hola", TODAY)],
   ["anotar que respondió", (from) => p.noteAbout(from, "Dos", "Respondió", "Pregunta el precio", TODAY)],
   ["una nota a quien tiene una fecha rara", (from) => p.noteAbout(from, "Tres", "Nota", "Dos sillones", TODAY)],
-  ["cambiar estado, prioridad y notas", (from) => p.editProspect(from, "Cuatro", { status: "No le interesa", nextStep: "", nextDate: null, priority: "baja", notes: "Ya tiene" }, TODAY)],
-  ["agregar uno, y escribirle", (from) => p.addProspect(from, { ...business("Cinco"), type: "Veterinaria", priority: "media" })],
+  ["cambiar estado, prioridad y notas", (from) => p.editProspect(from, "Cuatro", { status: "No le interesa", nextStep: "", nextDate: null, priority: "Baja", notes: "Ya tiene" }, TODAY)],
+  ["agregar uno, y escribirle", (from) => p.addProspect(from, { ...business("Cinco"), type: "Veterinaria", priority: "Media" })],
   ["otra vez al nuevo", (from) => p.wroteTo(from, "Cinco", "Hola", TODAY)],
 ];
 for (const [label, change] of steps) {
   const ops = change(shown);
   shown = p.applyOps(shown, ops);
   real = inGoogle(real, ops);
-  ok(bare(shown) === bare(p.readSheet(real)), `${label}: se ve igual que lo que devuelve la hoja`, [bare(shown), bare(p.readSheet(real))]);
+  ok(bare(shown) === bare(p.readSheet(real, OPTIONS)), `${label}: se ve igual que lo que devuelve la hoja`, [bare(shown), bare(p.readSheet(real, OPTIONS))]);
 }
 ok(shown.prospects.length === 5 && new Set(shown.prospects.map((one) => one.row)).size === 5, "cada uno con su lugar en la lista");
 
 console.log("El primer mensaje");
-for (const [type, word] of [["Odontología", "consultorios dentales"], ["Psicología", "psicólogos"], ["Fisioterapia", "fisioterapeutas"], ["Spa y estética", "spas"], ["Medicina general", "consultorios"], ["Especialidades médicas", "consultorios"], ["Nutrición", "consultorios"], ["Veterinaria", "negocios que atienden con cita"]]) {
-  const text = p.firstMessage({ ...shown.prospects[0], type }, "Jhordan");
-  ok(text.includes(`una agenda en línea para ${word}`) && text.split("•").length === 4 && text.includes("un correo para confirmar") && text.length < 800, `${type}: qué es, cómo ayuda y qué se le propone`, text);
+const firstTo = (type: string, name = "Uno") => p.firstMessage(OPTIONS, { ...shown.prospects[0], type, name }, "Jhordan");
+for (const [type, word] of [["Odontología", "consultorios dentales"], ["Clínica DENTAL", "consultorios dentales"], ["Spa y estética", "spas"], ["Estetica facial", "spas"], ["Especialidades médicas", "consultorios."], ["Veterinaria", "negocios que atienden con cita"], ["", "negocios que atienden con cita"]]) {
+  ok(firstTo(type).includes(`una agenda en línea para ${word}`), `${type || "sin especialidad"}: el suyo`, firstTo(type));
 }
+ok(firstTo("Otra", "$& {remitente}, x").startsWith("Hola, $& {remitente}. Soy Jhordan,"), "un nombre raro no se mezcla con el texto", firstTo("Otra", "$& {remitente}, x"));
+
+console.log("«No respondió» y lo que se configura (spec 078)");
+type Book = typeof shown;
+type Options = typeof OPTIONS;
+const bookWith = (options: Options, ...rows: object[]): Book => p.readSheet({ source: "sheet", url: "", outdated: false, tabs: [{ type: "Spa", prospects: rows.map((row, at) => written(`N${at + 1}`, row)) }], history: [] } as Sheet, options);
+const after = (from: Book, ops: Ops) => p.applyOps(from, ops).prospects.map((one) => [one.status, one.nextStep, one.nextDate].join("|"));
+const waiting = bookWith(OPTIONS, { status: "Contactado", nextStep: "Volver a escribirle", nextDate: "24/12/2026" });
+ok(after(waiting, p.noteAbout(waiting, "N1", "No respondió", "Dos mensajes", TODAY))[0] === "No respondió|Escribirle por última vez|2026-12-31", "al anotarlo cambia el estado y toca en 7 días", after(waiting, p.noteAbout(waiting, "N1", "No respondió", "Dos mensajes", TODAY)));
+const silent = bookWith(OPTIONS, { status: "No respondió", nextStep: "Escribirle por última vez", nextDate: "24/12/2026" });
+ok(after(silent, p.wroteTo(silent, "N1", "Hola", TODAY))[0] === "No respondió|Volver a escribirle|2026-12-28", "si le escribe otra vez, sigue en «No respondió» y la fecha se corre", after(silent, p.wroteTo(silent, "N1", "Hola", TODAY)));
+ok(after(silent, p.noteAbout(silent, "N1", "Respondió", "Sí", TODAY))[0] === "Respondió|Contestarle|2026-12-24", "si al fin responde, avanza");
+const keen = bookWith(OPTIONS, { status: "Interesado" });
+ok(after(keen, p.noteAbout(keen, "N1", "No respondió", "No contesta", TODAY))[0] === "Interesado|Escribirle por última vez|2026-12-31", "a un interesado no lo devuelve atrás");
+const own = structuredClone(OPTIONS);
+own.statuses = [state("Nuevo", null), state("Le mandé", null, { step: "Llamar", days: 1 }), state("Fin", null, null, { closed: true })];
+Object.assign(own, { initialStatus: "Nuevo", wrote: { name: "Le mandé mensaje", status: "Le mandé" }, noteKinds: [{ name: "Vino", status: "Fin" }], priorities: ["Muy alta", "Alta"] });
+const custom = bookWith(own, { status: "" }, { status: "Contactado", nextStep: "Volver a escribirle", nextDate: "20/12/2026" }, { status: "Fin", nextDate: "20/12/2026" }, { notes: "Prioridad muy alta: x" });
+ok(custom.prospects[0].status === "Nuevo" && custom.prospects[3].priority === "Muy alta" && custom.prospects[3].notes === "x", "con otros estados y prioridades, vale lo configurado", custom.prospects);
+ok(after(custom, p.wroteTo(custom, "N1", "Hola", TODAY))[0] === "Le mandé|Llamar|2026-12-25" && p.wroteTo(custom, "N1", "Hola", TODAY)[0].op === "log" && (p.wroteTo(custom, "N1", "Hola", TODAY)[0] as { what: string }).what === "Le mandé mensaje", "lo que se anota al escribirle, su estado y su próximo paso");
+ok(after(custom, p.noteAbout(custom, "N1", "Vino", "", TODAY))[0] === "Fin||", "una anotación puede cerrar");
+ok(after(custom, p.wroteTo(custom, "N2", "Hola", TODAY))[1].startsWith("Contactado|"), "un estado que ya no está en la lista se queda como está");
+ok(p.groupProspects(custom.prospects, TODAY, own).map((group) => `${group.title} ${group.prospects.length}`).join() === "Para hoy 1,Sin próximo paso 2,Cerrados 1", "sólo cierra el que dice que cierra", p.groupProspects(custom.prospects, TODAY, own));
+
+console.log("Cambiar la configuración");
+const draft = d.draftOf(OPTIONS);
+ok(JSON.stringify(d.optionsOf(draft)) === JSON.stringify(OPTIONS), "abrirla y guardarla no cambia nada", d.optionsOf(draft));
+const full = bookWith(OPTIONS, { status: "No respondió", nextStep: "Escribirle por última vez", nextDate: "30/12/2026", notes: "Prioridad alta: atiende sola." }, { status: "Cliente", notes: "Sin prioridad" }, { status: "Contactado", nextStep: "Visitarla", nextDate: "30/12/2026" });
+ok(d.renameOps(full, draft).length === 0, "sin nombres nuevos no se toca ningún negocio");
+const other = structuredClone(draft);
+Object.assign(other.statuses[2], { name: " Sin respuesta ", step: "Último intento" });
+other.priorities[0].name = "Urgente";
+const changedOptions = d.optionsOf(other);
+ok(changedOptions.statuses[2].name === "Sin respuesta" && changedOptions.noteKinds[1].status === "Sin respuesta", "al cambiarle el nombre a un estado, sus anotaciones lo siguen", changedOptions.noteKinds);
+const renames = d.renameOps(full, other);
+ok(JSON.stringify(renames) === JSON.stringify([{ op: "set", type: "Spa", name: "N1", values: { status: "Sin respuesta", nextStep: "Último intento", notes: "Prioridad urgente: atiende sola." } }]), "cambia sólo en quien lo tiene, y lo que escribió alguien sigue", renames);
+const reread = p.readSheet({ source: "sheet", url: "", outdated: false, tabs: [{ type: "Spa", prospects: [written("N1", { status: "No respondió", nextStep: "Escribirle por última vez", nextDate: "30/12/2026", notes: "Prioridad alta: atiende sola." })] }], history: [] } as Sheet, changedOptions);
+ok(JSON.stringify(d.renameOps(reread, other)) === JSON.stringify(renames), "y si se cortó a mitad, volver a guardar lo termina");
+ok(d.usesOfStatus(full, draft.statuses[2]) === 1 && d.usesOfStatus(full, draft.statuses[3]) === 0 && d.usesOfPriority(full, "Alta") === 1, "dice cuántos lo tienen antes de quitarlo");
+ok(d.optionsOf(d.withoutStatus(draft, draft.statuses[2].id)).noteKinds[1].status === null, "al quitar un estado, su anotación deja de cambiarlo");
+ok(d.moved(draft.priorities, draft.priorities[2].id, -1).map((one) => one.name).join() === "Alta,Baja,Media" && d.moved(draft.priorities, draft.priorities[0].id, -1) === draft.priorities, "subir y bajar");
+ok(d.problemOf(draft) === null && /palabras/.test(d.problemOf({ ...draft, messages: [d.newMessage("Hola"), ...draft.messages] }) ?? ""), "un mensaje sin palabras avisa");
+
+console.log("Las listas del Excel");
+const listsOf = (bytes: Uint8Array) => [...`${partOf(bytes, "xl/worksheets/sheet1.xml")}${partOf(bytes, "xl/worksheets/sheet2.xml")}`.matchAll(/<formula1>"([^<]*)"<\/formula1>/g)].map((found) => found[1]);
+ok(listsOf(template).join(" / ") === "Por contactar,Contactado,No respondió,Respondió,Interesado,Cliente,No le interesa / Le escribí,Respondió,No respondió,Llamada,Nota", "las celdas ofrecen lo configurado", listsOf(template));
+const colorsOf = (bytes: Uint8Array) => [(partOf(bytes, "xl/worksheets/sheet1.xml").match(/<cfRule /g) ?? []).length, /<dxfs count="(\d+)"/.exec(partOf(bytes, "xl/styles.xml"))?.[1]].join();
+ok(colorsOf(template) === "6,6" && partOf(template, "xl/styles.xml").includes('rgb="FFFFEDD5"'), "con su color", colorsOf(template));
+const odd = withLists(plain, { statuses: [{ name: "A & <B>", color: null }, { name: "C", color: null }], kinds: ["$1"] });
+ok(listsOf(odd).join(" / ") === "A &amp; &lt;B&gt;,C / $1" && colorsOf(odd) === "0,0" && (await bookOf(odd)).prospects.length === 0, "con símbolos y sin colores, el libro sigue sirviendo", listsOf(odd));
+ok(!/Contactado|Interesado|Respondió/.test(["1", "2", "3"].map((sheet) => partOf(plain, `xl/worksheets/sheet${sheet}.xml`)).join()), "la plantilla no trae ningún estado escrito");
+const code = ["prospects", "priority", "options-draft", "workbook", "use-prospects"].map((name) => readFileSync(path.join(SRC, `features/admin/prospects/${name}.ts`), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")).join();
+ok(OPTIONS.statuses.every(({ name }) => !code.includes(`"${name}"`)) && !/"(alta|media|baja|Le escribí)"/i.test(code), "y el código tampoco");
 
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
