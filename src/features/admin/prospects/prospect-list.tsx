@@ -3,9 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
 import { addDaysISO } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import type { ISODate } from "@/types";
+import type { ISODate, ProspectOptions } from "@/types";
 import { CopyPhone } from "./copy-phone";
-import type { Priority } from "./priority";
 import { groupProspects, isDue, type Prospect } from "./prospects";
 
 /** «Hoy», «Mañana», «Atrasado: 20 dic» o «26 dic». */
@@ -18,15 +17,16 @@ function whenText(date: ISODate, today: ISODate): string {
 
 interface ProspectListProps {
   prospects: Prospect[];
+  options: ProspectOptions;
   today: ISODate;
   onOpen: (prospect: Prospect) => void;
 }
 
 /** Los negocios (specs 075 y 076) por lo que toca hacer: los de hoy, los que tienen fecha, los demás y los cerrados. */
-export function ProspectList({ prospects, today, onOpen }: ProspectListProps) {
+export function ProspectList({ prospects, options, today, onOpen }: ProspectListProps) {
   return (
     <div className="@container overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
-      {groupProspects(prospects, today).map((group) => (
+      {groupProspects(prospects, today, options).map((group) => (
         <section key={group.title} aria-label={group.title} className="border-b last:border-b-0">
           <h2 className="flex items-center justify-between gap-3 border-b bg-muted/60 px-4 py-2 text-xs font-semibold text-muted-foreground">
             {group.title}
@@ -37,7 +37,7 @@ export function ProspectList({ prospects, today, onOpen }: ProspectListProps) {
           </h2>
           <ul className="divide-y">
             {group.prospects.map((prospect) => (
-              <ProspectRow key={prospect.row} prospect={prospect} today={today} onOpen={onOpen} />
+              <ProspectRow key={prospect.row} prospect={prospect} options={options} today={today} onOpen={onOpen} />
             ))}
           </ul>
         </section>
@@ -47,9 +47,10 @@ export function ProspectList({ prospects, today, onOpen }: ProspectListProps) {
 }
 
 /** Toda la fila abre la ficha: el botón es el nombre, estirado por debajo del celular, que se copia. */
-function ProspectRow({ prospect, today, onOpen }: { prospect: Prospect; today: ISODate; onOpen: (prospect: Prospect) => void }) {
+function ProspectRow({ prospect, options, today, onOpen }: { prospect: Prospect; options: ProspectOptions; today: ISODate; onOpen: (prospect: Prospect) => void }) {
   const when = prospect.nextDate && whenText(prospect.nextDate, today);
-  const due = isDue(prospect, today);
+  const due = isDue(prospect, today, options);
+  const highlighted = options.statuses.some((status) => status.highlighted && status.name === prospect.status);
   return (
     <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/40 @3xl:grid-cols-[minmax(0,1.5fr)_9.5rem_8rem_minmax(0,1fr)] @3xl:py-2.5">
       <div className="min-w-0 @max-3xl:col-span-2">
@@ -64,8 +65,8 @@ function ProspectRow({ prospect, today, onOpen }: { prospect: Prospect; today: I
       </div>
       <CopyPhone prospect={prospect} className="relative z-10" />
       <div className="flex flex-col items-end gap-1 @3xl:items-start">
-        <PriorityMark priority={prospect.priority} />
-        <Badge variant={prospect.status === "Interesado" || prospect.status === "Cliente" ? "default" : "secondary"}>{prospect.status}</Badge>
+        <PriorityMark priority={prospect.priority} priorities={options.priorities} />
+        <Badge variant={highlighted ? "default" : "secondary"}>{prospect.status}</Badge>
       </div>
       {prospect.nextStep || when ? (
         <p className={cn("flex min-w-0 items-start gap-1.5 text-sm @max-3xl:col-span-2", due ? "font-medium" : "text-muted-foreground")}>
@@ -83,12 +84,12 @@ function ProspectRow({ prospect, today, onOpen }: { prospect: Prospect; today: I
   );
 }
 
-/** Quién es más probable que compre: la alta resalta, la baja apenas se ve. */
-function PriorityMark({ priority }: { priority: Priority | null }) {
+/** Quién es más probable que compre: la primera de la lista resalta, la última apenas se ve. */
+function PriorityMark({ priority, priorities }: { priority: string | null; priorities: string[] }) {
   if (!priority) return null;
   return (
-    <span className={cn("text-xs", priority === "alta" ? "font-semibold text-primary" : priority === "media" ? "font-medium text-foreground" : "text-muted-foreground")}>
-      Prioridad {priority}
+    <span className={cn("text-xs", priority === priorities[0] ? "font-semibold text-primary" : priority === priorities.at(-1) ? "text-muted-foreground" : "font-medium text-foreground")}>
+      Prioridad {priority.toLowerCase()}
     </span>
   );
 }

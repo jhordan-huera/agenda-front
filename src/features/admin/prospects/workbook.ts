@@ -132,12 +132,10 @@ function patchSheet(xml: string, changes: CellChange[]): { xml: string; removedF
   return { xml: patched.replace(/(<dimension\b[^>]*\bref=")[^"]*"/, `$1${used}"`), removedFormula };
 }
 
-/** El mismo libro con esas celdas cambiadas. */
-export function patchWorkbook(book: Uint8Array, changes: CellChange[]): Uint8Array<ArrayBuffer> {
-  let files: Record<string, Uint8Array>;
+function openBook(book: Uint8Array): Record<string, Uint8Array> {
   try {
     let open = 0;
-    files = unzipSync(book, {
+    return unzipSync(book, {
       filter: (file) => {
         open += file.originalSize;
         if (open > MAX_OPEN_BYTES) throw new WorkbookError(UNREADABLE);
@@ -147,6 +145,40 @@ export function patchWorkbook(book: Uint8Array, changes: CellChange[]): Uint8Arr
   } catch {
     throw new WorkbookError(UNREADABLE);
   }
+}
+
+/** Lo que se elige en las celdas de la plantilla: los estados, con su color, y lo que se anota en el historial. */
+export interface BookLists {
+  statuses: { name: string; color: string | null }[];
+  kinds: string[];
+}
+
+/**
+ * La plantilla con las listas de ahora (spec 078): trae el lugar de cada una, sin ningún valor. Sólo vale para la plantilla: en un
+ * Excel del dueño las listas pueden estar en otro sitio.
+ */
+export function withLists(template: Uint8Array, { statuses, kinds }: BookLists): Uint8Array<ArrayBuffer> {
+  const files = openBook(template);
+  const paths = sheetPaths(files);
+  const edit = (path: string | undefined, change: (xml: string) => string) => {
+    if (!path || !files[path]) throw new WorkbookError(UNREADABLE);
+    files[path] = strToU8(change(strFromU8(files[path])));
+  };
+  const listed = (names: string[]) => (xml: string) => xml.replace(/<formula1>"[^<]*"<\/formula1>/, () => `<formula1>"${encode(names.join())}"</formula1>`);
+  const colored = statuses.filter((status) => status.color);
+  const rules = colored.map(({ name }, at) => `<cfRule type="cellIs" priority="${at + 1}" operator="equal" dxfId="${at}"><formula>"${encode(name)}"</formula></cfRule>`);
+  const fills = colored.map(({ color }) => `<dxf><fill><patternFill patternType="solid"><bgColor rgb="FF${color!.slice(1).toUpperCase()}"/></patternFill></fill></dxf>`);
+  edit(paths.get("Prospectos"), (xml) =>
+    listed(statuses.map((status) => status.name))(xml).replace(/(<conditionalFormatting\b[^>]*>)[\s\S]*?<\/conditionalFormatting>/, (_, open: string) => (rules.length ? `${open}${rules.join("")}</conditionalFormatting>` : "")),
+  );
+  edit(paths.get("Historial"), listed(kinds));
+  edit("xl/styles.xml", (xml) => xml.replace(/<dxfs\b[^>]*>[\s\S]*?<\/dxfs>/, () => `<dxfs count="${fills.length}">${fills.join("")}</dxfs>`));
+  return zipSync(files) as Uint8Array<ArrayBuffer>;
+}
+
+/** El mismo libro con esas celdas cambiadas. */
+export function patchWorkbook(book: Uint8Array, changes: CellChange[]): Uint8Array<ArrayBuffer> {
+  const files = openBook(book);
   const paths = sheetPaths(files);
   let removedFormula = false;
   for (const sheet of new Set(changes.map((change) => change.sheet))) {
