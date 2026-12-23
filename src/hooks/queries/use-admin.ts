@@ -342,6 +342,47 @@ export function useSetWhatsAppReminders() {
 export const useWhatsAppStatus = () =>
   useQuery({ queryKey: queryKeys.admin.whatsapp, queryFn: () => data.admin.getWhatsAppStatus(), staleTime: 60_000 });
 
+/** Los avisos por WhatsApp al equipo en un negocio (spec 071), como los recordatorios por WhatsApp. */
+export function useSetWhatsAppTeam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ businessId, enabled }: { businessId: string; enabled: boolean }) => data.admin.setWhatsAppTeam(businessId, enabled),
+    onSuccess: (business) => {
+      onBusinessSettingSaved(queryClient, business);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.whatsappTeam });
+    },
+  });
+}
+
+/** Mientras se espera al cron (el código, vincular o desvincular), el estado se consulta cada 5 segundos. */
+const WAITING_STATES = new Set(["link_requested", "pairing", "unlink_requested"]);
+
+/** El chip del WhatsApp del equipo (spec 071): lo cambia la pasada del cron (cada 10 minutos). */
+export const useWhatsAppTeamStatus = () =>
+  useQuery({
+    queryKey: queryKeys.admin.whatsappTeam,
+    queryFn: () => data.admin.getWhatsAppTeamStatus(),
+    staleTime: 30_000,
+    refetchInterval: (query) => (WAITING_STATES.has(query.state.data?.state ?? "") ? 5_000 : false),
+  });
+
+/** Pedir que se vincule el chip, o desvincularlo: la respuesta es el estado nuevo. */
+export function useLinkWhatsAppTeam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (phone: string) => data.admin.linkWhatsAppTeam(phone),
+    onSuccess: (status) => queryClient.setQueryData(queryKeys.admin.whatsappTeam, status),
+  });
+}
+
+export function useUnlinkWhatsAppTeam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => data.admin.unlinkWhatsAppTeam(),
+    onSuccess: (status) => queryClient.setQueryData(queryKeys.admin.whatsappTeam, status),
+  });
+}
+
 /** «Pedir el comprobante de pago» de un negocio (spec 039), como las citas con varios pacientes. */
 export function useSetPaymentReminders() {
   const queryClient = useQueryClient();
