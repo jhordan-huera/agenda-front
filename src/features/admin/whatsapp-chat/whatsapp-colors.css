@@ -1,0 +1,47 @@
+/*
+ * El chat del WhatsApp del equipo con los colores de WhatsApp (spec 074, pedido del dueño del 2026-12-23). Sólo dentro del
+ * recuadro: el menú y el resto de la página siguen con los del panel. Los grises, el azul de los enlaces y el rojo van un poco
+ * más marcados que en WhatsApp para que se lean (4,5:1: `npm run check:whatsapp-chat`).
+ */
+.whatsapp-chat {
+  --chat-wall: #efeae2;
+  --chat-out: #d9fdd3;
+  --chat-in: #ffffff;
+  --chat-bar: #f0f2f5;
+  --card: #ffffff;
+  --card-foreground: #111b21;
+  --foreground: #111b21;
+  --muted: #f0f2f5;
+  --muted-foreground: #54656f;
+  --accent: #d1f4cc;
+  --accent-foreground: #0b6156;
+  --primary: #026a99;
+  --destructive: #b3261e;
+  --border: #dde2e5;
+  --input: #dde2e5;
+  --field: #f0f2f5;
+  --ring: #008069;
+  color: var(--foreground);
+}
+
+@media screen {
+  .dark .whatsapp-chat {
+    --chat-wall: #0b141a;
+    --chat-out: #005c4b;
+    --chat-in: #202c33;
+    --chat-bar: #202c33;
+    --card: #111b21;
+    --card-foreground: #e9edef;
+    --foreground: #e9edef;
+    --muted: #2a3942;
+    --muted-foreground: #b9c6cc;
+    --accent: #103b33;
+    --accent-foreground: #7fe0c6;
+    --primary: #8fd6f7;
+    --destructive: #ffc2ba;
+    --border: #2a3942;
+    --input: #2a3942;
+    --field: #202c33;
+    --ring: #00a884;
+  }
+}

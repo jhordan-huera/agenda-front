@@ -10,10 +10,12 @@ import { ChatList } from "@/features/admin/whatsapp-chat/chat-list";
 import { ChatView } from "@/features/admin/whatsapp-chat/chat-view";
 import { useWhatsAppTeamChats, useWhatsAppTeamStatus } from "@/hooks/queries/use-admin";
 import { cn } from "@/lib/utils";
+import "@/features/admin/whatsapp-chat/whatsapp-colors.css";
 
 /**
  * /admin → WhatsApp (spec 074): lo que envía el chip del equipo a cada profesional y lo que responde, como un chat. En el
- * computador, la lista y la conversación; en el celular, primero la lista y `?chat=<agenda>` abre una.
+ * computador, la lista y la conversación; en el celular, primero la lista y `?chat=<agenda>` abre una. El recuadro lleva los
+ * colores de WhatsApp (whatsapp-colors.css).
  */
 export default function AdminWhatsAppPage() {
   const chats = useWhatsAppTeamChats();
@@ -63,7 +65,7 @@ export default function AdminWhatsAppPage() {
           }
         />
       ) : (
-        <div className="grid min-h-0 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="whatsapp-chat grid min-h-0 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
           <section className={cn("min-h-0 flex-col md:flex md:border-r", requested ? "hidden" : "flex")} aria-label="Chats">
             <ChatList chats={all} selected={current.professionalId} onSelect={open} />
           </section>

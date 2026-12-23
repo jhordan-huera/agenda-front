@@ -2,10 +2,12 @@
  * El chat del WhatsApp del equipo (spec 074): `npm run check:whatsapp-chat`.
  *
  * chat-text.ts: las negritas y cursivas de WhatsApp, los enlaces enteros (con sus «_»), el nombre de cada mensaje, por qué
- * no salió y la línea de la lista. Sale con código 1 si algo falla.
+ * no salió y la línea de la lista. whatsapp-colors.css: cada texto sobre su fondo, a 4,5:1 en claro y en oscuro. Sale con código 1 si algo falla.
  */
+import { readFileSync } from "node:fs";
 import type { WhatsAppTeamMessage } from "../src/types/index.ts";
 import { messageLabel, missingText, previewText, reasonText, textParts } from "../src/features/admin/whatsapp-chat/chat-text.ts";
+import { contrastRatio } from "../src/lib/brand-theme.ts";
 
 let failures = 0;
 const ok = (condition: unknown, label: string, extra?: unknown) => {
@@ -48,6 +50,22 @@ ok(previewText(message({ status: "failed", reason: "sin_whatsapp" })) === "No en
 ok(reasonText("algo_nuevo") === "la cita cambió antes de enviarlo" && reasonText("baja") === "pidió BAJA", "un motivo desconocido tiene su frase");
 ok(messageLabel({ kind: "agenda", notice: null }) === "Agenda del día" && messageLabel({ kind: "notice", notice: "x" }) === "Aviso de la agenda", "el nombre de cada mensaje");
 ok(missingText(message({ kind: "received", direction: "in", notice: "media", status: "received" })).includes("No se guarda"), "un archivo recibido dice que no se guarda");
+
+console.log("Los colores de WhatsApp");
+const css = readFileSync(new globalThis.URL("../src/features/admin/whatsapp-chat/whatsapp-colors.css", import.meta.url), "utf8");
+const blocks = [...css.matchAll(/\.whatsapp-chat \{([^}]*)\}/g)].map((block) => Object.fromEntries([...block[1].matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]])));
+ok(blocks.length === 2 && same(Object.keys(blocks[0]).sort(), Object.keys(blocks[1]).sort()), "los mismos colores en claro y en oscuro");
+const PAIRS: [string, string[]][] = [
+  ["foreground", ["chat-in", "chat-out", "chat-bar", "card", "muted", "field"]],
+  ["muted-foreground", ["chat-in", "chat-out", "chat-bar", "card", "muted", "field"]],
+  ["primary", ["chat-in", "chat-out"]],
+  ["destructive", ["chat-out", "card", "muted"]],
+  ["accent-foreground", ["accent"]],
+];
+blocks.forEach((colors, i) => {
+  const low = PAIRS.flatMap(([text, backs]) => backs.map((back) => ({ text, back, ratio: Number(contrastRatio(colors[text], colors[back]).toFixed(2)) }))).filter((pair) => !(pair.ratio >= 4.5));
+  ok(low.length === 0, `${i ? "oscuro" : "claro"}: cada texto se lee sobre su fondo`, low);
+});
 
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
 process.exitCode = failures ? 1 : 0;
