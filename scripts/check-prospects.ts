@@ -142,7 +142,9 @@ ok(lost.prospects.length === 1 && lost.prospects[0].startsWith("Consultorio") &&
 const same = p.lostBy(book, book);
 ok(same.prospects.length === 0 && same.history === 0, "y con el mismo, nada");
 const message = p.firstMessage(book.prospects[0], "Jhordan");
-ok(message.startsWith("Hola, Consultorio Ñandú & Hijos <1>. Soy Jhordan, de Agenda360.") && message.includes("sus pacientes") && p.firstMessage(book.prospects[1], "Jhordan").includes("sus clientes"), "el primer mensaje cambia con el tipo de negocio", message);
+ok(message.startsWith("Hola, Consultorio Ñandú & Hijos <1>. Soy Jhordan, de Agenda360, una agenda en línea") && message.includes("Sus pacientes") && p.firstMessage(book.prospects[1], "Jhordan").includes("Sus clientes"), "el primer mensaje cambia con el tipo de negocio", message);
+
+ok(p.firstMessage({ ...book.prospects[0], name: "Dra. Ana Pérez, odontóloga" }, "Jhordan").startsWith("Hola, Dra. Ana Pérez. Soy Jhordan"), "saluda por el nombre, sin la especialidad");
 
 console.log("Por especialidad y con la hoja de Google (spec 076)");
 ok(p.typesOf(book.prospects).map((t) => `${t.type} ${t.count}`).join() === "Odontología 1,Spa y estética 1" && p.isOfType(book.prospects[0], "odontologia") && !p.isOfType(book.prospects[1], "Odontología"), "las especialidades, sin importar tildes", p.typesOf(book.prospects));
@@ -227,6 +229,53 @@ const ranks = await bookOf(patchWorkbook(template, p.excelCells(blank, [...p.add
 const given = p.newFrom(list, ranks);
 ok(given.count === 0 && given.prioritized === 2 && given.ops.length === 2, "sólo a los que ya están y no tienen, por nombre o por celular", given);
 ok(valuesOf(given.ops) === JSON.stringify([{ notes: "Prioridad alta: agenda a mano. Agenda por WhatsApp." }, { notes: "Prioridad media: varias agendas. Lo atendió Ana" }]), "la nota se conserva, sin repetirla", valuesOf(given.ops));
+
+console.log("Lo que se ve antes de que conteste la hoja");
+type Sheet = Parameters<typeof p.readSheet>[0];
+type Ops = Parameters<typeof p.applyOps>[1];
+/** Lo que hace la hoja con unos cambios, sobre lo que está escrito en ella. */
+const inGoogle = (from: Sheet, ops: Ops): Sheet => {
+  const after = structuredClone(from);
+  for (const op of ops) {
+    if (op.op === "log") after.history.push({ date: op.date.split("-").reverse().join("/"), name: op.name, what: op.what, detail: op.detail });
+    else if (op.op === "set") Object.assign(after.tabs.flatMap((tab) => tab.prospects).find((one) => one.name === op.name)!, op.values);
+    else (after.tabs.find((tab) => tab.type === op.type) ?? after.tabs[after.tabs.push({ type: op.type, prospects: [] }) - 1]).prospects.push({ ...op.values });
+  }
+  return after;
+};
+const written = (name: string, over = {}) => ({ name, zone: "", phone: "", website: "", status: "Por contactar", nextStep: "", nextDate: null, notes: "", ...over });
+let real: Sheet = {
+  source: "sheet",
+  url: "",
+  tabs: [
+    { type: "Odontología", prospects: [written("Uno", { notes: "Prioridad alta: atiende sola." }), written("Dos", { status: "Contactado" }), written("Tres", { status: "Contactado", nextDate: "la otra semana" })] },
+    { type: "Spa", prospects: [written("Cuatro", { status: "Interesado", nextStep: "Visitarla", nextDate: "2027-01-10" })] },
+  ],
+  history: [{ date: "21/12/2026", name: "Dos", what: "Le escribí", detail: "" }],
+} as Sheet;
+let shown = p.readSheet(real);
+const bare = (from: typeof shown) => JSON.stringify([[...from.prospects].sort((x, y) => x.name.localeCompare(y.name)).map(({ row: _row, ...rest }) => Object.entries(rest).sort()), from.history.map(({ row: _row, ...rest }) => rest)]);
+const steps: [string, (from: typeof shown) => Ops][] = [
+  ["escribirle", (from) => p.wroteTo(from, "Uno", "Hola", TODAY)],
+  ["anotar que respondió", (from) => p.noteAbout(from, "Dos", "Respondió", "Pregunta el precio", TODAY)],
+  ["una nota a quien tiene una fecha rara", (from) => p.noteAbout(from, "Tres", "Nota", "Dos sillones", TODAY)],
+  ["cambiar estado, prioridad y notas", (from) => p.editProspect(from, "Cuatro", { status: "No le interesa", nextStep: "", nextDate: null, priority: "baja", notes: "Ya tiene" }, TODAY)],
+  ["agregar uno, y escribirle", (from) => p.addProspect(from, { ...business("Cinco"), type: "Veterinaria", priority: "media" })],
+  ["otra vez al nuevo", (from) => p.wroteTo(from, "Cinco", "Hola", TODAY)],
+];
+for (const [label, change] of steps) {
+  const ops = change(shown);
+  shown = p.applyOps(shown, ops);
+  real = inGoogle(real, ops);
+  ok(bare(shown) === bare(p.readSheet(real)), `${label}: se ve igual que lo que devuelve la hoja`, [bare(shown), bare(p.readSheet(real))]);
+}
+ok(shown.prospects.length === 5 && new Set(shown.prospects.map((one) => one.row)).size === 5, "cada uno con su lugar en la lista");
+
+console.log("El primer mensaje");
+for (const [type, word] of [["Odontología", "consultorios dentales"], ["Psicología", "psicólogos"], ["Fisioterapia", "fisioterapeutas"], ["Spa y estética", "spas"], ["Medicina general", "consultorios"], ["Especialidades médicas", "consultorios"], ["Nutrición", "consultorios"], ["Veterinaria", "negocios que atienden con cita"]]) {
+  const text = p.firstMessage({ ...shown.prospects[0], type }, "Jhordan");
+  ok(text.includes(`una agenda en línea para ${word}`) && text.split("•").length === 4 && text.includes("un correo para confirmar") && text.length < 800, `${type}: qué es, cómo ayuda y qué se le propone`, text);
+}
 
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");

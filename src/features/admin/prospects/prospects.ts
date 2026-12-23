@@ -433,6 +433,44 @@ export function excelCells(book: ProspectsBook, ops: ProspectOp[]): CellChange[]
   });
 }
 
+/** La lista con unos cambios que la hoja de Google todavía no contesta: para verlos al momento. */
+export function applyOps(book: ProspectsBook, ops: ProspectOp[]): ProspectsBook {
+  const prospects = [...book.prospects];
+  const history = [...book.history];
+  const touched = new Set<number>();
+  const find = (name: string, type?: string) => {
+    const exact = prospects.findIndex((prospect) => key(prospect.name) === key(name) && (type === undefined || key(prospect.type) === key(type)));
+    return exact >= 0 || type === undefined ? exact : prospects.findIndex((prospect) => key(prospect.name) === key(name));
+  };
+  const nextRow = (rows: { row: number }[]) => rows.reduce((last, { row }) => Math.max(last, row), 0) + 1;
+  // Como están escritos, sin el próximo paso que sale solo: al final se vuelve a calcular.
+  const written = (at: number) => {
+    if (!touched.has(at)) prospects[at] = { ...prospects[at], ...prospects[at].stored };
+    touched.add(at);
+    return prospects[at];
+  };
+  for (const op of ops) {
+    if (op.op === "log") {
+      const [year, month, day] = op.date.split("-");
+      history.push({ row: nextRow(history), date: `${day}/${month}/${year}`, name: op.name, what: op.what, detail: op.detail });
+      const at = find(op.name);
+      if (at >= 0) written(at);
+    } else if (op.op === "set") {
+      const at = find(op.name, op.type);
+      if (at < 0) continue;
+      const { notes, ...values } = op.values;
+      const next = { ...written(at), ...values, ...(notes === undefined ? {} : splitNotes(notes)) };
+      const steps = "status" in values || "nextStep" in values || "nextDate" in values;
+      prospects[at] = steps ? { ...next, stored: openStep(next.nextStep, next.nextDate ?? "") } : next;
+    } else if (find(op.values.name) < 0) {
+      const { notes, ...values } = op.values;
+      touched.add(prospects.length);
+      prospects.push({ ...values, ...splitNotes(notes), row: nextRow(prospects), type: op.type, stored: openStep(values.nextStep, values.nextDate ?? "") });
+    }
+  }
+  return { ...book, prospects: prospects.map((prospect, at) => (touched.has(at) ? withNextSteps([prospect], history)[0] : prospect)), history };
+}
+
 /** Lo que tiene el Excel del sistema y no el que se va a subir: se perdería al reemplazarlo. */
 export function lostBy(book: ProspectsBook, uploaded: ProspectsBook): { prospects: string[]; history: number } {
   const names = new Set(uploaded.prospects.map((prospect) => key(prospect.name)));
@@ -446,19 +484,61 @@ export function lostBy(book: ProspectsBook, uploaded: ProspectsBook): { prospect
   return { prospects: book.prospects.filter((prospect) => !names.has(key(prospect.name))).map((prospect) => prospect.name), history: history.length };
 }
 
-/** El primer mensaje, según el tipo de negocio. Se puede cambiar antes de abrir WhatsApp. */
+/** Cómo se le habla a cada especialidad: a quiénes sirve, quiénes reservan, dónde atiende y lo que más le ayuda. */
+const PITCHES: { type: RegExp; who: string; people: string; place: string; benefit: string }[] = [
+  {
+    type: /odonto|dent/,
+    who: "consultorios dentales",
+    people: "pacientes",
+    place: "su consultorio",
+    benefit: "Usted tiene su agenda y la historia clínica de cada paciente, con odontograma, en un solo lugar.",
+  },
+  {
+    type: /psico/,
+    who: "psicólogos",
+    people: "pacientes",
+    place: "su consulta",
+    benefit: "Las sesiones de cada semana quedan agendadas de una sola vez, y sus notas de sesión son privadas.",
+  },
+  {
+    type: /fisio/,
+    who: "fisioterapeutas",
+    people: "pacientes",
+    place: "su consulta",
+    benefit: "El plan de sesiones queda agendado de una sola vez, y la evolución de cada paciente, en un solo lugar.",
+  },
+  {
+    type: /spa|estetic|bellez|unas|peluquer|barber/,
+    who: "spas y centros de estética",
+    people: "clientes",
+    place: "su negocio",
+    benefit: "Usted ve sus citas del día y el historial de cada cliente, desde el celular o el computador.",
+  },
+  {
+    type: /nutri|medic|salud|clinic/,
+    who: "consultorios",
+    people: "pacientes",
+    place: "su consulta",
+    benefit: "Usted tiene su agenda y la historia clínica de cada paciente en un solo lugar.",
+  },
+];
+const ANY_PITCH = { who: "negocios que atienden con cita", people: "clientes", place: "su negocio", benefit: "Usted ve sus citas del día y el historial de cada cliente, desde el celular o el computador." };
+
+/**
+ * El primer mensaje, según la especialidad: qué es, cómo ayuda y qué se le propone. Sólo dice lo que el sistema hace. A «Dra. Ana
+ * Pérez, odontóloga» se le saluda sin la especialidad. Se puede cambiar antes de abrir WhatsApp.
+ */
 export function firstMessage(prospect: Prospect, sender: string): string {
-  const type = key(prospect.type);
-  const [who, people] = /odonto|dent/.test(type)
-    ? ["consultorios dentales", "sus pacientes"]
-    : /spa|estetic|bellez|unas|peluquer|barber/.test(type)
-      ? ["spas y centros de estética", "sus clientes"]
-      : /psico|fisio|nutri|medic|salud|clinic/.test(type)
-        ? ["consultorios", "sus pacientes"]
-        : ["negocios como el suyo", "sus clientes"];
-  return (
-    `Hola, ${prospect.name}. Soy ${sender}, de Agenda360.\n\n` +
-    `Ayudamos a ${who} a que ${people} reserven solos en línea y confirmen si van, para no tener que contestar cada mensaje.\n\n` +
-    "¿Le explico por aquí cómo funcionaría en el suyo?"
-  );
+  const pitch = PITCHES.find(({ type }) => type.test(key(prospect.type))) ?? ANY_PITCH;
+  return [
+    `Hola, ${prospect.name.split(",")[0].trim()}. Soy ${sender}, de Agenda360, una agenda en línea para ${pitch.who}.`,
+    [
+      "Así le ayuda:",
+      `• Sus ${pitch.people} reservan solos desde un enlace, a cualquier hora, y sólo ven sus horas libres.`,
+      "• Antes de la cita les llega un correo para confirmar si van. Si no pueden, cancelan a tiempo y la hora queda libre.",
+      `• ${pitch.benefit}`,
+    ].join("\n"),
+    "Usted deja de contestar mensaje por mensaje para dar una cita.",
+    `Puede empezar gratis, sin tarjeta. ¿Le muestro cómo quedaría en ${pitch.place}? Son 10 minutos.`,
+  ].join("\n\n");
 }

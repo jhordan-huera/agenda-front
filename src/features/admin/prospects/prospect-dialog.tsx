@@ -1,5 +1,4 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { toast } from "sonner";
 import { ExternalLink, MessageCircle, Plus } from "@/components/icons";
 import { FormField } from "@/components/shared/form-field";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -14,7 +13,7 @@ import type { ISODate } from "@/types";
 import { CopyPhone } from "./copy-phone";
 import { PriorityField } from "./priority-field";
 import { editProspect, firstMessage, historyOf, nextFor, NOTE_KINDS, noteAbout, STATUSES, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
-import { prospectsErrorText, useSaveProspects } from "./use-prospects";
+import { useSaveProspects } from "./use-prospects";
 
 interface ProspectDialogProps {
   book: ProspectsBook;
@@ -31,7 +30,14 @@ export function ProspectDialog({ book, prospect, open, onOpenChange, today, send
   if (!prospect) return null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] gap-0 overflow-y-auto p-0 sm:max-w-lg" overlayClassName="bg-black/30 supports-backdrop-filter:backdrop-blur-sm dark:bg-black/60">
+      <DialogContent
+        className="max-h-[90dvh] gap-0 overflow-y-auto p-0 sm:max-w-lg"
+        overlayClassName="bg-black/30 supports-backdrop-filter:backdrop-blur-sm dark:bg-black/60"
+        // Tocar el aviso de abajo («Reintentar») no cierra la ficha.
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]")) event.preventDefault();
+        }}
+      >
         <div className="space-y-1.5 px-5 pt-5 pr-12 pb-4">
           <DialogTitle className="text-lg leading-tight font-semibold break-words">{prospect.name}</DialogTitle>
           <DialogDescription>{[prospect.type, prospect.zone].filter(Boolean).join(" · ") || "Sin tipo ni zona"}</DialogDescription>
@@ -72,24 +78,13 @@ function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODa
 
   const sent = () => {
     setPanel(null);
-    save.mutate(
-      { change: (book) => wroteTo(book, prospect.name, message, today) },
-      { onSuccess: () => toast.success("Quedó anotado en su historial"), onError: (error) => toast.error(prospectsErrorText(error)) },
-    );
+    save.mutate({ change: (book) => wroteTo(book, prospect.name, message, today) });
   };
   const addNote = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate(
-      { change: (book) => noteAbout(book, prospect.name, kind, detail, today) },
-      {
-        onSuccess: () => {
-          toast.success("Anotado");
-          setDetail("");
-          setPanel(null);
-        },
-        onError: (error) => toast.error(prospectsErrorText(error)),
-      },
-    );
+    save.mutate({ change: (book) => noteAbout(book, prospect.name, kind, detail, today) });
+    setDetail("");
+    setPanel(null);
   };
 
   return (
@@ -108,7 +103,7 @@ function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODa
       {panel === "message" && url && (
         <div className="space-y-3">
           <FormField label="Mensaje" hint="Se abre tu WhatsApp con este texto y lo envías tú. Aquí queda anotado.">
-            {(field) => <Textarea {...field} rows={8} value={message} onChange={(event) => setMessage(event.target.value)} />}
+            {(field) => <Textarea {...field} rows={12} value={message} onChange={(event) => setMessage(event.target.value)} />}
           </FormField>
           <Button asChild>
             <a href={url} target="_blank" rel="noopener noreferrer" onClick={sent}>
@@ -136,9 +131,9 @@ function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODa
             )}
           </FormField>
           <FormField label="Detalle">{(field) => <Textarea {...field} rows={3} maxLength={500} value={detail} onChange={(event) => setDetail(event.target.value)} />}</FormField>
-          <SubmitButton loading={save.isPending} loadingText="Guardando…" disabled={!detail.trim()}>
+          <Button type="submit" disabled={!detail.trim()}>
             Anotar
-          </SubmitButton>
+          </Button>
         </form>
       )}
     </Section>
@@ -165,10 +160,8 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate(
-      { change: (book) => editProspect(book, prospect.name, { ...values, nextStep: values.nextStep.trim(), notes: values.notes.trim(), nextDate: values.nextDate || null }, today) },
-      { onSuccess: () => toast.success("Guardado"), onError: (error) => toast.error(prospectsErrorText(error)) },
-    );
+    const edit = { ...values, nextStep: values.nextStep.trim(), notes: values.notes.trim(), nextDate: values.nextDate || null };
+    save.mutate({ change: (book) => editProspect(book, prospect.name, edit, today) });
   };
 
   return (
