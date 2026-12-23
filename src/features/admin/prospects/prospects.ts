@@ -446,7 +446,7 @@ export function lostBy(book: ProspectsBook, uploaded: ProspectsBook): { prospect
   return { prospects: book.prospects.filter((prospect) => !names.has(key(prospect.name))).map((prospect) => prospect.name), history: history.length };
 }
 
-/** El primer mensaje, según el tipo de negocio. Se puede cambiar antes de abrir WhatsApp. */
+/** El primer mensaje, según el tipo de negocio. A «Dra. Ana Pérez, odontóloga» se le saluda sin la especialidad. Se puede cambiar antes de abrir WhatsApp. */
 export function firstMessage(prospect: Prospect, sender: string): string {
   const type = key(prospect.type);
   const [who, people] = /odonto|dent/.test(type)
@@ -457,7 +457,7 @@ export function firstMessage(prospect: Prospect, sender: string): string {
         ? ["consultorios", "sus pacientes"]
         : ["negocios como el suyo", "sus clientes"];
   return (
-    `Hola, ${prospect.name}. Soy ${sender}, de Agenda360.\n\n` +
+    `Hola, ${prospect.name.split(",")[0].trim()}. Soy ${sender}, de Agenda360.\n\n` +
     `Ayudamos a ${who} a que ${people} reserven solos en línea y confirmen si van, para no tener que contestar cada mensaje.\n\n` +
     "¿Le explico por aquí cómo funcionaría en el suyo?"
   );

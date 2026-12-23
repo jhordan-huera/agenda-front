@@ -144,6 +144,8 @@ ok(same.prospects.length === 0 && same.history === 0, "y con el mismo, nada");
 const message = p.firstMessage(book.prospects[0], "Jhordan");
 ok(message.startsWith("Hola, Consultorio Ñandú & Hijos <1>. Soy Jhordan, de Agenda360.") && message.includes("sus pacientes") && p.firstMessage(book.prospects[1], "Jhordan").includes("sus clientes"), "el primer mensaje cambia con el tipo de negocio", message);
 
+ok(p.firstMessage({ ...book.prospects[0], name: "Dra. Ana Pérez, odontóloga" }, "Jhordan").startsWith("Hola, Dra. Ana Pérez. Soy Jhordan"), "saluda por el nombre, sin la especialidad");
+
 console.log("Por especialidad y con la hoja de Google (spec 076)");
 ok(p.typesOf(book.prospects).map((t) => `${t.type} ${t.count}`).join() === "Odontología 1,Spa y estética 1" && p.isOfType(book.prospects[0], "odontologia") && !p.isOfType(book.prospects[1], "Odontología"), "las especialidades, sin importar tildes", p.typesOf(book.prospects));
 const added = p.addProspect(book, business("Otro Dental", { type: " odontologia " }))[0];
