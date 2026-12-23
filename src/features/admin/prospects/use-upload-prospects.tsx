@@ -91,7 +91,7 @@ export function useUploadProspects(stored: StoredProspects | null) {
               type="button"
               loading={save.isPending && doing === "add"}
               disabled={save.isPending || !(fresh || prioritized)}
-              onClick={() => run("add", { change: (book) => newFrom(book, chosen!.book).ops }, fresh ? `${businesses(fresh)} más en tu lista` : "Prioridades puestas")}
+              onClick={() => run("add", { change: (book) => newFrom(book, chosen!.book).ops, wait: true }, fresh ? `${businesses(fresh)} más en tu lista` : "Prioridades puestas")}
             >
               {fresh || !prioritized ? `Agregar ${fresh === 1 ? "el nuevo" : `los ${fresh} nuevos`}` : "Poner las prioridades"}
             </SubmitButton>
