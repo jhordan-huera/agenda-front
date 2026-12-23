@@ -163,6 +163,7 @@ import type {
   PanelNoticePage,
   WhatsAppMessage,
   WhatsAppStatus,
+  ProspectsFile,
   WhatsAppTeamChat,
   WhatsAppTeamConversation,
   WhatsAppTeamStatus,
@@ -679,6 +680,10 @@ export interface PlatformAdminRepository {
   linkWhatsAppTeam(phone: string): Promise<WhatsAppTeamStatus>;
   /** Desvincula el chip (o cancela un pedido que no empezó). */
   unlinkWhatsAppTeam(): Promise<WhatsAppTeamStatus>;
+  /** El Excel de los prospectos (spec 075); null si todavía no hay. */
+  getProspects(): Promise<ProspectsFile | null>;
+  /** Guarda el Excel si nadie guardó otro después de `base`. */
+  saveProspects(input: { base: string | null; content: string }): Promise<{ version: string }>;
   /** Los mensajes del WhatsApp del equipo como un chat (spec 074): cada profesional con su último mensaje. */
   listWhatsAppTeamChats(): Promise<WhatsAppTeamChat[]>;
   getWhatsAppTeamChat(professionalId: string): Promise<WhatsAppTeamConversation>;

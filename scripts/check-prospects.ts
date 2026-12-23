@@ -1,0 +1,141 @@
+/**
+ * Los prospectos en un Excel (spec 075): `npm run check:prospects`.
+ *
+ * Con la plantilla de verdad: agregar, escribirle, anotar y editar cambian sólo sus celdas y se leen igual después; las otras
+ * hojas, los formatos, las listas y las columnas de más quedan iguales; un libro mal armado dice qué corregir; el orden, los
+ * filtros, lo que se perdería al subir otro y el primer mensaje. Datos inventados. Sale con código 1 si algo falla.
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+
+const SRC = path.resolve(import.meta.dirname, "../src");
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const parent = context.parentURL?.startsWith("file:") ? fileURLToPath(context.parentURL) : "";
+    const base = specifier.startsWith("@/")
+      ? path.join(SRC, specifier.slice(2))
+      : specifier.startsWith(".") && parent.startsWith(SRC) && !/\.[cm]?[jt]sx?$/.test(specifier)
+        ? path.resolve(path.dirname(parent), specifier)
+        : null;
+    if (!base) return nextResolve(specifier, context);
+    const found = [`${base}.ts`, path.join(base, "index.ts")].find((candidate) => existsSync(candidate));
+    if (!found) throw new Error(`${specifier}: no es un .ts de src/.`);
+    return nextResolve(pathToFileURL(found).href, context);
+  },
+});
+const { columnName, patchWorkbook, WorkbookError } = await import("../src/features/admin/prospects/workbook.ts");
+const p = await import("../src/features/admin/prospects/prospects.ts");
+const { readSpreadsheet } = await import("../src/features/clients/import/read-spreadsheet.ts");
+
+let failures = 0;
+const ok = (condition: unknown, label: string, extra?: unknown) => {
+  if (condition) console.log("  ✓", label);
+  else {
+    failures++;
+    console.log("  ✗", label, extra === undefined ? "" : JSON.stringify(extra).slice(0, 500));
+  }
+};
+const failsWith = (run: () => unknown, text: RegExp) => {
+  try {
+    run();
+    return false;
+  } catch (error) {
+    return text.test((error as Error).message);
+  }
+};
+const TODAY = "2026-12-24";
+const template = new Uint8Array(readFileSync(path.join(SRC, "features/admin/prospects/plantilla-prospectos.xlsx")));
+const sheetsOf = async (bytes: Uint8Array) => (await readSpreadsheet(new File([new Uint8Array(bytes)], "p.xlsx"))).sheets;
+const bookOf = async (bytes: Uint8Array) => p.readBook(await sheetsOf(bytes));
+const partOf = (bytes: Uint8Array, name: string) => strFromU8(unzipSync(bytes)[name] ?? new Uint8Array());
+const business = (name: string, over = {}) => ({ name, type: "Odontología", zone: "Quito", phone: "099 000 0001", website: "https://ejemplo.com", notes: "", ...over });
+
+console.log("La plantilla");
+let book = await bookOf(template);
+ok(book.prospects.length === 0 && book.history.length === 0 && book.next.prospects === 2, "vacía, lista para la primera fila", book.next);
+
+console.log("Agregar, escribirle, anotar y editar");
+let bytes = template;
+const apply = async (changes: Parameters<typeof patchWorkbook>[1]) => {
+  bytes = patchWorkbook(bytes, changes);
+  book = await bookOf(bytes);
+};
+await apply(p.addProspect(book, business("Consultorio Ñandú & Hijos <1>")));
+await apply(p.addProspect(book, business("Spa Prueba", { type: "Spa y estética", phone: "0990000002" })));
+ok(book.prospects.length === 2 && book.prospects[0].name === "Consultorio Ñandú & Hijos <1>" && book.prospects[0].status === "Por contactar", "dos negocios, con sus tildes y símbolos", book.prospects);
+ok(book.prospects[0].phone === "099 000 0001", "el celular conserva el 0 y los espacios");
+ok(failsWith(() => p.addProspect(book, business("spa  prueba".replace("  ", " "))), /ya está/), "un nombre repetido no entra");
+await apply(p.wroteTo(book, "Spa Prueba", "Hola.\n\n¿Le explico?", TODAY));
+ok(book.prospects[1].status === "Contactado" && book.history[0].what === "Le escribí" && book.history[0].detail === "Hola. ¿Le explico?", "«Le escribí» y pasa a «Contactado»", book.history);
+ok(book.history[0].date === "24/12/2026", "con la fecha de hoy, como fecha de Excel", book.history[0].date);
+await apply(p.noteAbout(book, "Spa Prueba", "Respondió", "=1+1 pregunta el precio", TODAY));
+ok(book.prospects[1].status === "Respondió" && book.history[1].detail === "=1+1 pregunta el precio", "«Respondió» cambia el estado; un «=» es texto, no una fórmula", book.history[1]);
+await apply(p.editProspect(book, "Spa Prueba", { status: "Interesado", nextStep: "Mostrarle la agenda", nextDate: "2026-12-26", notes: "Dos cabinas" }, TODAY));
+ok(book.prospects[1].status === "Interesado" && book.prospects[1].nextDate === "2026-12-26" && book.prospects[1].notes === "Dos cabinas", "editar cambia estado, próximo paso, fecha y notas", book.prospects[1]);
+ok(p.historyOf(book, "spa prueba")[0].detail === "Estado: Respondió → Interesado" && p.historyOf(book, "Spa Prueba").length === 3, "el cambio de estado queda en su historial, lo más nuevo arriba");
+ok(p.editProspect(book, "Spa Prueba", { ...book.prospects[1] }, TODAY).length === 0, "sin cambios no toca ninguna celda");
+await apply(p.editProspect(book, "Spa Prueba", { ...book.prospects[1], nextDate: null }, TODAY));
+ok(book.prospects[1].nextDate === null, "quitar la fecha la deja vacía");
+
+console.log("Lo demás del Excel queda igual");
+const parts = unzipSync(template);
+ok(Object.keys(parts).every((name) => /sheet[12]\.xml$/.test(name) || partOf(bytes, name) === strFromU8(parts[name])), "los estilos y la «Guía», byte por byte");
+const outside = (xml: string) => xml.replace(/<sheetData>[\s\S]*<\/sheetData>/, "").replace(/<dimension[^>]*>/, "");
+ok(outside(partOf(bytes, "xl/worksheets/sheet1.xml")) === outside(partOf(template, "xl/worksheets/sheet1.xml")), "las listas, los colores, los filtros y los anchos de la hoja");
+ok(/<c r="H3" s="\d+"\/>/.test(partOf(bytes, "xl/worksheets/sheet1.xml")) && /<c r="A2" s="(\d+)" t="date"|<c r="A2" s="\d+"><v>46380<\/v>/.test(partOf(bytes, "xl/worksheets/sheet2.xml")), "cada celda conserva su formato", partOf(bytes, "xl/worksheets/sheet2.xml").slice(900, 1400));
+const extra = patchWorkbook(bytes, [
+  { sheet: "Prospectos", row: 1, column: 10, value: "Instagram" },
+  { sheet: "Prospectos", row: 2, column: 10, value: "@ejemplo" },
+]);
+const edited = patchWorkbook(extra, p.wroteTo(await bookOf(extra), "Consultorio Ñandú & Hijos <1>", "Hola", TODAY));
+ok((await sheetsOf(edited))[0].rows[1][9] === "@ejemplo", "una columna que agregó el dueño sigue ahí");
+const far = patchWorkbook(template, [{ sheet: "Historial", row: 700, column: 1, value: { date: TODAY } }]);
+ok((await sheetsOf(far))[1].rows[699]?.[0] === "24/12/2026", "después de la última fila con formato, toma el de la de arriba", (await sheetsOf(far))[1].rows[699]);
+ok(columnName(1) === "A" && columnName(26) === "Z" && columnName(27) === "AA" && columnName(703) === "AAA", "los nombres de las columnas");
+
+console.log("Un libro guardado por Excel, con textos compartidos y fórmulas");
+const shared = unzipSync(bytes);
+shared["xl/worksheets/sheet1.xml"] = strToU8(
+  strFromU8(shared["xl/worksheets/sheet1.xml"]).replace(/<row r="3"[^>]*>/, (row) => row.replace(">", ' spans="1:9">')).replace(/<c r="I3"[^>]*>[\s\S]*?<\/c>/, '<c r="I3" s="2"><f>1+1</f><v>2</v></c>'),
+);
+shared["xl/calcChain.xml"] = strToU8('<calcChain xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><c r="I3" i="1"/></calcChain>');
+shared["[Content_Types].xml"] = strToU8(strFromU8(shared["[Content_Types].xml"]).replace("</Types>", '<Override PartName="/xl/calcChain.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml"/></Types>'));
+const withFormula = zipSync(shared);
+const formulaBook = await bookOf(withFormula);
+const replaced = patchWorkbook(withFormula, p.editProspect(formulaBook, "Spa Prueba", { ...formulaBook.prospects[1], notes: "sin fórmula" }, TODAY));
+ok((await bookOf(replaced)).prospects[1].notes === "sin fórmula" && !unzipSync(replaced)["xl/calcChain.xml"] && !partOf(replaced, "[Content_Types].xml").includes("calcChain"), "al reemplazar una fórmula, quita su lista de cálculo");
+ok(!/<row r="3"[^>]*spans/.test(partOf(replaced, "xl/worksheets/sheet1.xml")), "y la pista de columnas de la fila que cambió");
+
+console.log("Lo que hay que corregir");
+const sheets = await sheetsOf(bytes);
+const change = (edit: (copy: typeof sheets) => void) => {
+  const copy = structuredClone(sheets);
+  edit(copy);
+  return () => p.readBook(copy);
+};
+ok(failsWith(change((s) => void s.splice(1, 1)), /falta la hoja «Historial»/), "sin la hoja del historial");
+ok(failsWith(change((s) => (s[0].rows[0][5] = "Situación")), /«Estado» en la primera fila/), "sin la columna del estado");
+ok(failsWith(change((s) => (s[0].rows[2][0] = "consultorio nandu & hijos <1>")), /dos veces/), "un negocio repetido, aunque cambien tildes o mayúsculas");
+ok(failsWith(change((s) => (s[0].rows[2][0] = "")), /fila 3 no tiene el nombre/), "una fila sin nombre");
+ok(!failsWith(change((s) => s[0].rows.forEach((row) => row.reverse())), /./), "las columnas en otro orden sí valen");
+ok(failsWith(() => patchWorkbook(strToU8("no es un zip"), []), /Ábrelo en Excel/) && WorkbookError.prototype instanceof Error, "lo que no es un libro");
+
+console.log("El orden, los filtros y lo que se perdería");
+const row = (name: string, status: string, nextDate: string | null, at: number) => ({ row: at, name, type: "", zone: "", phone: "", website: "", status, nextStep: "", nextDate, notes: "" });
+const people = [row("a", "Cliente", "2026-12-01", 2), row("b", "Contactado", null, 3), row("c", "Interesado", "2026-12-30", 4), row("d", "Contactado", "2026-12-20", 5), row("e", "En pausa", null, 6)];
+ok(p.sortProspects(people).map((x) => x.name).join("") === "dcbea", "los que tocan primero y los cerrados al final", p.sortProspects(people).map((x) => x.name));
+ok(p.filtersFor(people, TODAY).map((f) => `${f.label} ${f.count}`).join(", ") === "Todos 5, Para hoy 1, Contactado 2, Interesado 1, Cliente 1, En pausa 1", "los filtros, con un estado escrito a mano", p.filtersFor(people, TODAY));
+ok(p.dateFromCell("31/02/2026") === null && p.dateFromCell("1/2/2026") === "2026-02-01" && p.dateFromCell("mañana") === null, "una fecha que no existe no vale");
+const lost = p.lostBy(book, await bookOf(patchWorkbook(template, p.addProspect(await bookOf(template), business("Spa Prueba")))));
+ok(lost.prospects.length === 1 && lost.prospects[0].startsWith("Consultorio") && lost.history === 3, "al subir uno viejo, dice qué falta", lost);
+const same = p.lostBy(book, book);
+ok(same.prospects.length === 0 && same.history === 0, "y con el mismo, nada");
+const message = p.firstMessage(book.prospects[0], "Jhordan");
+ok(message.startsWith("Hola, Consultorio Ñandú & Hijos <1>. Soy Jhordan, de Agenda360.") && message.includes("sus pacientes") && p.firstMessage(book.prospects[1], "Jhordan").includes("sus clientes"), "el primer mensaje cambia con el tipo de negocio", message);
+
+if (process.argv[2]) writeFileSync(process.argv[2], edited);
+console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
+process.exitCode = failures ? 1 : 0;
