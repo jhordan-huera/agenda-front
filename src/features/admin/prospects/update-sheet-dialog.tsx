@@ -49,7 +49,9 @@ function Steps({ url, onDone }: { url: string | null; onDone: () => void }) {
         </Step>
         <Step number={3} title="Publica la versión nueva">
           <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
-            <li>Implementar → Gestionar implementaciones, y toca el lápiz.</li>
+            <li>
+              Implementar → <strong className="font-medium text-foreground">Administrar las implementaciones</strong> (o Gestionar implementaciones), y toca el lápiz. No uses «Nueva implementación»: sale otro enlace.
+            </li>
             <li>
               En «Versión» elige <strong className="font-medium text-foreground">Nueva versión</strong> y toca Implementar. El enlace sigue igual.
             </li>
