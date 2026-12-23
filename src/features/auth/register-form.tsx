@@ -14,7 +14,7 @@ import { loadAuthSchemas } from "./auth-schemas";
 import { FORM_ALERT } from "./auth-styles";
 import { useSession } from "./use-session";
 
-const INITIAL_VALUES = { firstName: "", lastName: "", email: "", password: "", confirmPassword: "" };
+const INITIAL_VALUES = { firstName: "", lastName: "", email: "", phone: "", password: "", confirmPassword: "" };
 
 export function RegisterForm() {
   const navigate = useNavigate();
@@ -91,6 +91,20 @@ export function RegisterForm() {
             className="h-11"
             value={values.email}
             onChange={update("email")}
+          />
+        )}
+      </FormField>
+      <FormField label="Teléfono" error={errors.phone}>
+        {(field) => (
+          <Input
+            {...field}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="099 123 4567"
+            className="h-11"
+            value={values.phone}
+            onChange={update("phone")}
           />
         )}
       </FormField>

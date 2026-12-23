@@ -13,6 +13,7 @@ import type {
   AdminGrowthDetail,
   AdminPending,
   AdminPlanRequest,
+  AdminUserDetail,
   AdminUserSummary,
   AnalyticsMonths,
   AnalyticsSnapshot,
@@ -97,6 +98,7 @@ import type {
   PushDevice,
   WhatsAppMessage,
   WhatsAppStatus,
+  WhatsAppTeamStatus,
   WhatsAppSummary,
 } from "@/types";
 import { DataError } from "./errors";
@@ -417,6 +419,10 @@ export const apiRepository: DataRepository = {
     setWhatsAppReminders: (businessId, enabled) =>
       api.put<Business>(`/admin/businesses/${id(businessId)}/whatsapp-reminders`, { enabled }),
     getWhatsAppStatus: () => api.get<WhatsAppStatus>("/admin/whatsapp"),
+    setWhatsAppTeam: (businessId, enabled) => api.put<Business>(`/admin/businesses/${id(businessId)}/whatsapp-team`, { enabled }),
+    getWhatsAppTeamStatus: () => api.get<WhatsAppTeamStatus>("/admin/whatsapp-team"),
+    linkWhatsAppTeam: (phone) => api.post<WhatsAppTeamStatus>("/admin/whatsapp-team/link", { phone }),
+    unlinkWhatsAppTeam: () => api.post<WhatsAppTeamStatus>("/admin/whatsapp-team/unlink"),
     setPaymentReminders: (businessId, input) => api.put<Business>(`/admin/businesses/${id(businessId)}/payment-reminders`, input),
     setReferredBy: (businessId, referredBy) =>
       api.put<AdminBusinessReferrals>(`/admin/businesses/${id(businessId)}/referred-by`, { referredBy }),
@@ -431,6 +437,7 @@ export const apiRepository: DataRepository = {
     approvePlanRequest: (requestId) => api.post<void>(`/admin/plan-requests/${id(requestId)}/approve`),
     rejectPlanRequest: (requestId, input) => api.post<void>(`/admin/plan-requests/${id(requestId)}/reject`, input),
     listUsers: () => api.get<AdminUserSummary[]>("/admin/users"),
+    getUser: (userId) => api.get<AdminUserDetail>(`/admin/users/${id(userId)}`),
     setUserActive: (userId, isActive) => api.patch<User>(`/admin/users/${id(userId)}/active`, { isActive }),
     setUserPassword: (userId, input) => api.put<void>(`/admin/users/${id(userId)}/password`, input),
     listPlatformAdmins: () => api.get<PlatformAdmin[]>("/admin/platform-admins"),

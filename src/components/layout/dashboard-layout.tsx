@@ -29,6 +29,7 @@ import { AppShell } from "./app-shell";
 import { SidebarContent } from "./sidebar-content";
 import { SuspendedBusinessScreen } from "./suspended-business-screen";
 import { NewPasswordScreen } from "@/features/auth/new-password-screen";
+import { RequiredPhoneScreen } from "@/features/auth/required-phone-screen";
 
 /** Layout del panel del negocio: protege las rutas y muestra la navegación. */
 export default function DashboardLayout() {
@@ -50,6 +51,8 @@ export default function DashboardLayout() {
   if (status !== "authenticated" || !session?.businessId || needsTwoFactor) return <FullPageLoader />;
   // Con una contraseña temporal, primero la contraseña nueva (spec 054): la API rechaza el resto hasta entonces.
   if (session.passwordChangeRequired) return <NewPasswordScreen />;
+  // Después, el teléfono que falte (spec 073). En modo soporte no: el del super admin se pide en /admin.
+  if ((session.phoneRequired || session.businessPhoneRequired) && !session.support) return <RequiredPhoneScreen />;
   if (session.businessStatus === "suspended" && !session.support) return <SuspendedBusinessScreen />;
   return <DashboardShell />;
 }

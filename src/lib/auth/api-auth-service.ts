@@ -23,6 +23,7 @@ export const apiAuthService: AuthService = {
   requestTemporaryPassword: (input) => api.post<void>("/auth/forgot-password", input),
   newPassword: (input) => api.post<Session>("/auth/new-password", input).then(withThemeMode),
   setThemeMode: (input) => api.put<{ mode: ThemeMode }>("/auth/theme-mode", input),
+  completePhones: (input) => api.put<Session>("/auth/required-phones", input).then(withThemeMode),
   twoFactor: {
     status: () => api.get<TwoFactorStatus>("/auth/two-factor"),
     setup: () => api.post<TwoFactorSetup>("/auth/two-factor/setup"),

@@ -8,6 +8,7 @@ import type {
   TwoFactorDisableInput,
   TwoFactorLoginInput,
 } from "@/lib/validations/auth";
+import type { RequiredPhonesInput } from "@/lib/validations/business";
 import type {
   BrandColors,
   BusinessRole,
@@ -58,6 +59,13 @@ export interface Session {
    */
   passwordChangeRequired?: boolean;
   /**
+   * La cuenta no tiene teléfono (spec 073): el panel, /admin y el onboarding sólo muestran «Agrega tu teléfono» hasta
+   * guardarlo. Un backend anterior no lo manda: se toma como false.
+   */
+  phoneRequired?: boolean;
+  /** Sólo al propietario: su negocio no tiene teléfono (spec 073); se agrega en la misma pantalla. */
+  businessPhoneRequired?: boolean;
+  /**
    * Sólo en el frontend: el super admin está gestionando un negocio ("Gestionar negocio").
    * Mientras tanto, businessId/role apuntan a ese negocio con permisos de propietario.
    */
@@ -91,6 +99,8 @@ export interface AuthService {
    * modo otra vez no cambia nada.
    */
   setThemeMode(input: ThemeModeInput): Promise<{ mode: ThemeMode }>;
+  /** «Agrega tu teléfono» (spec 073): guarda los que faltan y devuelve la sesión ya sin las marcas. */
+  completePhones(input: RequiredPhonesInput): Promise<Session>;
   /** Verificación en dos pasos de la propia cuenta (hoy, sólo el super admin, para quien es obligatoria). */
   twoFactor: {
     status(): Promise<TwoFactorStatus>;

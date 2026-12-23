@@ -270,7 +270,7 @@ function CreateBusinessForm({ onDone }: { onDone: () => void }) {
           )}
         </FormField>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="Teléfono" optional error={errors.phone}>
+          <FormField label="Teléfono" error={errors.phone}>
             {(field) => <Input {...field} type="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} />}
           </FormField>
           <FormField

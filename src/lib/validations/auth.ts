@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailField, passwordField, personNameField } from "./fields";
+import { emailField, passwordField, personNameField, requiredPhoneField } from "./fields";
 
 export const loginSchema = z.object({
   email: emailField,
@@ -14,6 +14,8 @@ export const registerSchema = z
     firstName: personNameField("El nombre"),
     lastName: personNameField("El apellido"),
     email: emailField,
+    /** Obligatorio desde la spec 073. */
+    phone: requiredPhoneField,
     password: passwordField,
     confirmPassword: z.string(),
   })

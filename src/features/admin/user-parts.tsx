@@ -1,4 +1,4 @@
-import { KeyRound, MoreHorizontal, ShieldCheck, UserCheck, UserX } from "@/components/icons";
+import { IdCard, KeyRound, MoreHorizontal, ShieldCheck, UserCheck, UserX } from "@/components/icons";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,8 @@ export function UserBusinesses({ row: { user, memberships } }: { row: AdminUserS
   if (memberships.length === 0) return <span className="text-muted-foreground">Sin negocio</span>;
   return memberships.map((m) => (
     <p key={m.businessId} className="truncate">
-      <Link to={`/admin/businesses/${m.businessId}`} className="hover:underline">
+      {/* Encima del botón que cubre la tarjeta (spec 072): el enlace lleva a su negocio, no a la ficha. */}
+      <Link to={`/admin/businesses/${m.businessId}`} className="relative z-10 hover:underline">
         {m.businessName}
       </Link>{" "}
       <span className="text-muted-foreground">· {ROLE_LABELS[m.role]}</span>
@@ -33,16 +34,27 @@ export function UserBusinesses({ row: { user, memberships } }: { row: AdminUserS
   ));
 }
 
-export function UserActions({ row: { user }, onPassword, onToggle }: { row: AdminUserSummary; onPassword: () => void; onToggle: () => void }) {
+interface UserActionsProps {
+  row: AdminUserSummary;
+  onOpen: () => void;
+  onPassword: () => void;
+  onToggle: () => void;
+}
+
+export function UserActions({ row: { user }, onOpen, onPassword, onToggle }: UserActionsProps) {
   if (user.platformRole) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Acciones para ${getFullName(user)}`}>
+        <Button variant="ghost" size="icon-sm" className="relative z-10" aria-label={`Acciones para ${getFullName(user)}`}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem onSelect={onOpen}>
+          <IdCard /> Ver ficha
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onPassword}>
           <KeyRound /> Cambiar contraseña
         </DropdownMenuItem>

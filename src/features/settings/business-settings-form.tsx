@@ -142,7 +142,7 @@ export function BusinessSettingsForm({ business }: { business: Business }) {
       </FormField>
       <BookingLinkField savedSlug={business.slug} pendingChange={values.slug !== business.slug} businessName={business.name} />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <FormField label="Teléfono del negocio" error={errors.phone} optional>
+        <FormField label="Teléfono del negocio" error={errors.phone}>
           {(field) => <Input {...field} type="tel" value={values.phone} onChange={(e) => setField("phone", e.target.value)} />}
         </FormField>
         <FormField label="Email del negocio" error={errors.email} optional>

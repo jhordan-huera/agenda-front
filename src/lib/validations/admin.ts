@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { addMonthsISO, dayOfMonthISO } from "@/lib/time";
 import { brandColorsSchema, businessCategorySchema, slugSchema, timezoneField } from "./business";
-import { dateField, emailField, moneyField, optionalEmailField, optionalText, passwordField, phoneField, requiredText } from "./fields";
+import { dateField, emailField, moneyField, optionalEmailField, optionalText, passwordField, phoneField, requiredPhoneField, requiredText } from "./fields";
 import { bankAccountsSchema } from "./payment";
 import { weeklyScheduleSchema } from "./schedule";
 import { teamInviteSchema } from "./team";
@@ -30,7 +30,7 @@ export const adminBusinessSchema = z.object({
   slug: slugSchema,
   description: optionalText(400),
   timezone: timezoneField,
-  phone: phoneField,
+  phone: requiredPhoneField,
   email: optionalEmailField,
   address: optionalText(200),
   plan: planIdSchema,
@@ -51,6 +51,8 @@ export const businessOwnerSchema = z.object({
   firstName: requiredText("El nombre"),
   lastName: requiredText("El apellido"),
   email: emailField,
+  /** Spec 073. A una cuenta que ya existe sólo se le pone si no tenía. */
+  phone: requiredPhoneField,
   /** Se le envía por email (también si ya tenía una cuenta sin negocio). */
   password: passwordField,
 });
