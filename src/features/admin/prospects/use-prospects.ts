@@ -7,6 +7,7 @@ import { data, DataError } from "@/lib/data";
 import type { ProspectOp, ProspectOptions, ProspectsSheet } from "@/types";
 import { optionsOf, renameOps, type OptionsDraft } from "./options-draft";
 import { applyOps, excelCells, opsOf, readBook, readSheet, type ProspectsBook } from "./prospects";
+import { owesStatuses, statusesSent } from "./stale-sheet";
 import templateUrl from "./plantilla-prospectos.xlsx?url";
 
 /** Los prospectos como están: en el Excel del sistema (sus bytes y la versión de la que se parte al guardar) o en la hoja. */
@@ -62,7 +63,13 @@ export function useProspects() {
       const shown = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
       if (shown && waitingOps(queryClient).length > 0) return shown;
       if (!found) return null;
-      if (found.source === "sheet") return storedSheet(found, options);
+      if (found.source === "sheet") {
+        if (!owesStatuses(found.outdated)) return storedSheet(found, options);
+        // Recién publicado el código nuevo: se le pone la lista de estados. Si no se puede, se intenta en la próxima lectura.
+        const updated = await data.admin.updateProspectsSheetStatuses().catch(() => null);
+        if (updated) statusesSent();
+        return storedSheet(updated ?? found, options);
+      }
       const bytes = fromBase64(found.content);
       return { source: "excel", version: found.version, bytes, book: await readProspectsBook(bytes, options) };
     },

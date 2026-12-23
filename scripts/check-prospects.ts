@@ -362,6 +362,19 @@ ok(!/Contactado|Interesado|Respondió/.test(["1", "2", "3"].map((sheet) => partO
 const code = ["prospects", "priority", "options-draft", "workbook", "use-prospects"].map((name) => readFileSync(path.join(SRC, `features/admin/prospects/${name}.ts`), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")).join();
 ok(OPTIONS.statuses.every(({ name }) => !code.includes(`"${name}"`)) && !/"(alta|media|baja|Le escribí)"/i.test(code), "y el código tampoco");
 
+console.log("La hoja recién actualizada");
+const { owesStatuses, statusesSent } = await import("../src/features/admin/prospects/stale-sheet.ts");
+ok(!owesStatuses(false) && !owesStatuses(true), "sin almacenamiento no se manda nada sola");
+const kept = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value), removeItem: (key: string) => void kept.delete(key) },
+});
+ok(!owesStatuses(false), "una hoja que siempre estuvo al día no se toca");
+ok(!owesStatuses(true) && owesStatuses(false) && owesStatuses(false), "al contestar con el código nuevo le toca la lista, hasta que se le ponga");
+statusesSent();
+ok(!owesStatuses(false), "y una sola vez");
+
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
 process.exitCode = failures ? 1 : 0;
