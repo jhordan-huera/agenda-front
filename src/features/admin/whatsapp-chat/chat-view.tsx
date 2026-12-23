@@ -70,6 +70,15 @@ function Bubble({ message }: { message: WhatsAppTeamMessage }) {
           </>
         )}
       </p>
+      {!!message.buttons?.length && (
+        <ul aria-label="Botones del mensaje" className="-mx-3 mt-2 -mb-2 divide-y divide-foreground/10 border-t border-foreground/10">
+          {message.buttons.map((button) => (
+            <li key={button} className="px-3 py-2 text-center text-sm font-medium text-primary">
+              {button}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

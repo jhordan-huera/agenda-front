@@ -26,6 +26,7 @@ const message = (over: Partial<WhatsAppTeamMessage>): WhatsAppTeamMessage => ({
   text: null,
   status: "sent",
   reason: null,
+  buttons: null,
   at: "2026-12-23T15:00:00.000Z",
   ...over,
 });
@@ -49,6 +50,13 @@ ok(previewText(message({})) === "Nueva reserva online", "uno de antes de guardar
 ok(previewText(message({ status: "failed", reason: "sin_whatsapp" })) === "No enviado: ese número no tiene WhatsApp", "el que falló, con su motivo");
 ok(reasonText("algo_nuevo") === "la cita cambió antes de enviarlo" && reasonText("baja") === "pidió BAJA", "un motivo desconocido tiene su frase");
 ok(messageLabel({ kind: "agenda", notice: null }) === "Agenda del día" && messageLabel({ kind: "notice", notice: "x" }) === "Aviso de la agenda", "el nombre de cada mensaje");
+ok(
+  messageLabel({ kind: "closing", notice: "header" }) === "Cierre del día" &&
+    messageLabel({ kind: "closing", notice: "appointment" }) === "Cierre del día: ¿asistió?" &&
+    messageLabel({ kind: "reply", notice: "closing" }) === "Respuesta del cierre del día" &&
+    messageLabel({ kind: "reply", notice: "baja" }) === "Respuesta automática",
+  "el cierre del día, sus citas y su respuesta (spec 077)",
+);
 ok(missingText(message({ kind: "received", direction: "in", notice: "media", status: "received" })).includes("No se guarda"), "un archivo recibido dice que no se guarda");
 
 console.log("Los colores de WhatsApp");
