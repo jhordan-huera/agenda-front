@@ -1,10 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { plural } from "@/lib/format";
 import { lostBy, newFrom, type ProspectsBook } from "./prospects";
-import { prospectsErrorText, readProspectsBook, useSaveProspects, type StoredProspects } from "./use-prospects";
+import { optionsFor, prospectsErrorText, readProspectsBook, useSaveProspects, type StoredProspects } from "./use-prospects";
 
 /** El tope de la API. */
 const MAX_BYTES = 1024 * 1024;
@@ -18,6 +19,7 @@ const notes = (count: number) => plural(count, "anotación", "anotaciones");
  */
 export function useUploadProspects(stored: StoredProspects | null) {
   const input = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
   const save = useSaveProspects();
   const [chosen, setChosen] = useState<{ bytes: Uint8Array<ArrayBuffer>; book: ProspectsBook } | null>(null);
   const [open, setOpen] = useState(false);
@@ -43,7 +45,7 @@ export function useUploadProspects(stored: StoredProspects | null) {
       if (!/\.xlsx$/i.test(file.name)) throw new Error("Tiene que ser un Excel (.xlsx).");
       if (file.size > MAX_BYTES) throw new Error("El Excel pesa más de 1 MB.");
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const book = await readProspectsBook(bytes);
+      const book = await readProspectsBook(bytes, await optionsFor(queryClient));
       if (!stored) return run("replace", { file: bytes }, "Excel guardado");
       setChosen({ bytes, book });
       setOpen(true);

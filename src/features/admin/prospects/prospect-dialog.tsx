@@ -9,10 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
-import type { ISODate } from "@/types";
+import type { ISODate, ProspectOptions } from "@/types";
 import { CopyPhone } from "./copy-phone";
 import { PriorityField } from "./priority-field";
-import { editProspect, firstMessage, historyOf, nextFor, NOTE_KINDS, noteAbout, STATUSES, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
+import { editProspect, firstMessage, historyOf, nextFor, noteAbout, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
 import { useSaveProspects } from "./use-prospects";
 
 interface ProspectDialogProps {
@@ -51,8 +51,8 @@ export function ProspectDialog({ book, prospect, open, onOpenChange, today, send
           </p>
         </div>
         {/* Con otro contenido en el Excel (se guardó o se recargó), los campos vuelven a empezar de lo guardado. */}
-        <Contact key={`contacto-${prospect.name}`} prospect={prospect} today={today} sender={sender} />
-        <Tracking key={[prospect.name, prospect.status, prospect.nextStep, prospect.nextDate, prospect.priority, prospect.notes].join("|")} prospect={prospect} today={today} />
+        <Contact key={`contacto-${prospect.name}`} prospect={prospect} options={book.options} today={today} sender={sender} />
+        <Tracking key={[prospect.name, prospect.status, prospect.nextStep, prospect.nextDate, prospect.priority, prospect.notes].join("|")} prospect={prospect} options={book.options} today={today} />
         <History book={book} name={prospect.name} />
       </DialogContent>
     </Dialog>
@@ -68,11 +68,11 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODate; sender: string }) {
+function Contact({ prospect, options, today, sender }: { prospect: Prospect; options: ProspectOptions; today: ISODate; sender: string }) {
   const save = useSaveProspects();
   const [panel, setPanel] = useState<"message" | "note" | null>(null);
-  const [message, setMessage] = useState(() => firstMessage(prospect, sender));
-  const [kind, setKind] = useState<string>(NOTE_KINDS[0]);
+  const [message, setMessage] = useState(() => firstMessage(options, prospect, sender));
+  const [kind, setKind] = useState(options.noteKinds[0].name);
   const [detail, setDetail] = useState("");
   const url = getWhatsAppUrl(prospect.phone, DEFAULT_TIMEZONE, message.trim());
 
@@ -121,9 +121,9 @@ function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODa
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {NOTE_KINDS.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
+                  {options.noteKinds.map(({ name }) => (
+                    <SelectItem key={name} value={name}>
+                      {name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -140,13 +140,13 @@ function Contact({ prospect, today, sender }: { prospect: Prospect; today: ISODa
   );
 }
 
-function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
+function Tracking({ prospect, options, today }: { prospect: Prospect; options: ProspectOptions; today: ISODate }) {
   const save = useSaveProspects();
   const [values, setValues] = useState({ status: prospect.status, nextStep: prospect.nextStep, nextDate: prospect.nextDate ?? "", priority: prospect.priority, notes: prospect.notes });
   const set = (change: Partial<typeof values>) => setValues((current) => ({ ...current, ...change }));
   // Al cambiar el estado, lo que sigue y su fecha salen solos; se pueden cambiar antes de guardar.
   const setStatus = (status: string) => {
-    const next = nextFor(status, { nextStep: values.nextStep.trim(), nextDate: values.nextDate || null }, today);
+    const next = nextFor(options, status, { nextStep: values.nextStep.trim(), nextDate: values.nextDate || null }, today);
     set({ status, nextStep: next.nextStep, nextDate: next.nextDate ?? "" });
   };
   const dirty =
@@ -156,7 +156,9 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
     values.priority !== prospect.priority ||
     values.notes !== prospect.notes;
   // Un estado escrito a mano en el Excel sigue en la lista mientras lo tenga.
-  const statuses = (STATUSES as readonly string[]).includes(prospect.status) ? STATUSES : [prospect.status, ...STATUSES];
+  const names = options.statuses.map((status) => status.name);
+  const statuses = names.includes(prospect.status) ? names : [prospect.status, ...names];
+  const suggested = options.statuses.find((status) => status.name === values.status)?.followUp?.step;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -183,9 +185,9 @@ function Tracking({ prospect, today }: { prospect: Prospect; today: ISODate }) {
             </Select>
           )}
         </FormField>
-        <PriorityField value={values.priority} onChange={(priority) => set({ priority })} />
+        <PriorityField priorities={options.priorities} value={values.priority} onChange={(priority) => set({ priority })} />
         <FormField label="Próximo paso">
-          {(field) => <Input {...field} maxLength={200} placeholder="Volver a escribirle" value={values.nextStep} onChange={(event) => set({ nextStep: event.target.value })} />}
+          {(field) => <Input {...field} maxLength={200} placeholder={suggested} value={values.nextStep} onChange={(event) => set({ nextStep: event.target.value })} />}
         </FormField>
         <FormField label="Cuándo">{(field) => <Input {...field} type="date" value={values.nextDate} onChange={(event) => set({ nextDate: event.target.value })} />}</FormField>
         <FormField label="Notas" className="sm:col-span-2">

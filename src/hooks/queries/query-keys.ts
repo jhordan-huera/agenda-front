@@ -127,6 +127,8 @@ export const queryKeys = {
     whatsappTeam: ["admin", "whatsapp-team"] as const,
     /** El Excel de los prospectos, ya leído (spec 075). */
     prospects: ["admin", "prospects"] as const,
+    /** Lo que se configura de ellos (spec 078). */
+    prospectOptions: ["admin", "prospect-options"] as const,
     /** Sus mensajes como un chat (spec 074). */
     whatsappTeamChats: ["admin", "whatsapp-team-chats"] as const,
     whatsappTeamChat: (professionalId: string) => ["admin", "whatsapp-team-chats", professionalId] as const,

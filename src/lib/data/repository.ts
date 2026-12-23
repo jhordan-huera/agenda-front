@@ -164,6 +164,7 @@ import type {
   WhatsAppMessage,
   WhatsAppStatus,
   ProspectOp,
+  ProspectOptions,
   ProspectsFile,
   ProspectsSheet,
   WhatsAppTeamChat,
@@ -686,8 +687,13 @@ export interface PlatformAdminRepository {
   getProspects(): Promise<ProspectsSheet | ProspectsFile | null>;
   /** Cambios en la hoja de Google; devuelve cómo quedó. */
   changeProspectsSheet(ops: ProspectOp[]): Promise<ProspectsSheet>;
-  /** El código para pegar en la hoja, con la clave de una conexión nueva. */
-  getProspectsSheetCode(): Promise<{ code: string }>;
+  /** El código para pegar en la hoja, con la clave de una conexión nueva; con `update`, el de la hoja ya conectada (spec 078). */
+  getProspectsSheetCode(update?: boolean): Promise<{ code: string }>;
+  /** Pone en la hoja la lista de estados de ahora, con sus colores. Falla si tiene pegado el código anterior. */
+  updateProspectsSheetStatuses(): Promise<ProspectsSheet>;
+  /** Los estados, las anotaciones, las prioridades y los mensajes de los prospectos (spec 078). */
+  getProspectOptions(): Promise<ProspectOptions>;
+  saveProspectOptions(options: ProspectOptions): Promise<ProspectOptions>;
   /** Conecta la hoja por el enlace de su código y le suma `ops` (los que ya están se saltan). */
   connectProspectsSheet(input: { url: string; ops: ProspectOp[] }): Promise<ProspectsSheet>;
   disconnectProspectsSheet(): Promise<void>;

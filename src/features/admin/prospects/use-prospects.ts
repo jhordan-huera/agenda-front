@@ -4,20 +4,25 @@ import { toast } from "sonner";
 import { readSpreadsheet } from "@/features/clients/import/read-spreadsheet";
 import { queryKeys } from "@/hooks/queries/query-keys";
 import { data, DataError } from "@/lib/data";
-import type { ProspectOp, ProspectsSheet } from "@/types";
+import type { ProspectOp, ProspectOptions, ProspectsSheet } from "@/types";
+import { optionsOf, renameOps, type OptionsDraft } from "./options-draft";
 import { applyOps, excelCells, opsOf, readBook, readSheet, type ProspectsBook } from "./prospects";
 import templateUrl from "./plantilla-prospectos.xlsx?url";
 
 /** Los prospectos como están: en el Excel del sistema (sus bytes y la versión de la que se parte al guardar) o en la hoja. */
 export type StoredProspects =
   | { source: "excel"; version: string; bytes: Uint8Array<ArrayBuffer>; book: ProspectsBook }
-  | { source: "sheet"; url: string; book: ProspectsBook };
+  | { source: "sheet"; url: string; outdated: boolean; book: ProspectsBook };
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export const prospectsBlob = (bytes: Uint8Array<ArrayBuffer>) => new Blob([bytes], { type: XLSX });
 
-export async function readProspectsBook(bytes: Uint8Array<ArrayBuffer>): Promise<ProspectsBook> {
-  return readBook((await readSpreadsheet(new File([bytes], "prospectos.xlsx"))).sheets);
+/** Lo configurado (spec 078): se pide una vez y vale para todo lo que se lee. */
+export const optionsFor = (queryClient: QueryClient): Promise<ProspectOptions> =>
+  queryClient.ensureQueryData({ queryKey: queryKeys.admin.prospectOptions, queryFn: () => data.admin.getProspectOptions(), staleTime: Infinity });
+
+export async function readProspectsBook(bytes: Uint8Array<ArrayBuffer>, options: ProspectOptions): Promise<ProspectsBook> {
+  return readBook((await readSpreadsheet(new File([bytes], "prospectos.xlsx"))).sheets, options);
 }
 
 const fromBase64 = (content: string) => Uint8Array.from(atob(content), (letter) => letter.charCodeAt(0));
@@ -28,16 +33,20 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(text);
 }
 
-export const templateBytes = async () => new Uint8Array(await (await fetch(templateUrl)).arrayBuffer());
+/** Un Excel vacío, con las listas configuradas en sus celdas. */
+async function blankWorkbook({ statuses, wrote, noteKinds }: ProspectOptions): Promise<Uint8Array<ArrayBuffer>> {
+  const [response, { withLists }] = await Promise.all([fetch(templateUrl), import("./workbook")]);
+  return withLists(new Uint8Array(await response.arrayBuffer()), { statuses, kinds: [wrote.name, ...noteKinds.map((kind) => kind.name)] });
+}
 
 /** Un Excel con todo lo de un libro (lo de la hoja de Google, al descargarlo o desconectarla). */
 export async function workbookOf(book: ProspectsBook): Promise<Uint8Array<ArrayBuffer>> {
-  const template = await templateBytes();
+  const blank = await blankWorkbook(book.options);
   const { patchWorkbook } = await import("./workbook");
-  return patchWorkbook(template, excelCells(await readProspectsBook(template), opsOf(book)));
+  return patchWorkbook(blank, excelCells(await readProspectsBook(blank, book.options), opsOf(book)));
 }
 
-const storedSheet = (sheet: ProspectsSheet): StoredProspects => ({ source: "sheet", url: sheet.url, book: readSheet(sheet) });
+const storedSheet = (sheet: ProspectsSheet, options: ProspectOptions): StoredProspects => ({ source: "sheet", url: sheet.url, outdated: sheet.outdated, book: readSheet(sheet, options) });
 
 /** Con la hoja de Google, lo que cambian otras personas aparece solo mientras la página está a la vista. */
 const SHEET_REFRESH_MS = 45_000;
@@ -48,14 +57,14 @@ export function useProspects() {
   return useQuery({
     queryKey: queryKeys.admin.prospects,
     queryFn: async (): Promise<StoredProspects | null> => {
-      const found = await data.admin.getProspects();
+      const [found, options] = await Promise.all([data.admin.getProspects(), optionsFor(queryClient)]);
       // Con cambios en camino, lo leído puede ser de antes: vale lo que hay en pantalla hasta que la hoja conteste.
       const shown = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
       if (shown && waitingOps(queryClient).length > 0) return shown;
       if (!found) return null;
-      if (found.source === "sheet") return storedSheet(found);
+      if (found.source === "sheet") return storedSheet(found, options);
       const bytes = fromBase64(found.content);
-      return { source: "excel", version: found.version, bytes, book: await readProspectsBook(bytes) };
+      return { source: "excel", version: found.version, bytes, book: await readProspectsBook(bytes, options) };
     },
     refetchInterval: (query) => (query.state.data?.source === "sheet" ? SHEET_REFRESH_MS : false),
   });
@@ -66,6 +75,8 @@ type Save =
   | { change: (book: ProspectsBook) => ProspectOp[]; wait?: true }
   /** Un Excel entero en lugar del que hay. */
   | { file: Uint8Array<ArrayBuffer> }
+  /** Empezar con uno vacío. */
+  | { blank: true }
   | { connect: string }
   | { disconnect: true };
 
@@ -94,7 +105,7 @@ const isQuick = (input: Save) => "change" in input && !input.wait;
 
 function saveOptions(queryClient: QueryClient): MutationObserverOptions<StoredProspects, Error, Save> {
   const storeExcel = async (bytes: Uint8Array<ArrayBuffer>, base: string | null): Promise<StoredProspects> => {
-    const book = await readProspectsBook(bytes);
+    const book = await readProspectsBook(bytes, await optionsFor(queryClient));
     const { version } = await data.admin.saveProspects({ base, content: toBase64(bytes) });
     return { source: "excel", version, bytes, book };
   };
@@ -116,7 +127,8 @@ function saveOptions(queryClient: QueryClient): MutationObserverOptions<StoredPr
     },
     mutationFn: async (input: Save): Promise<StoredProspects> => {
       const stored = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects) ?? null;
-      if ("connect" in input) return storedSheet(await data.admin.connectProspectsSheet({ url: input.connect, ops: stored ? opsOf(stored.book) : [] }));
+      const options = await optionsFor(queryClient);
+      if ("connect" in input) return storedSheet(await data.admin.connectProspectsSheet({ url: input.connect, ops: stored ? opsOf(stored.book) : [] }), options);
       if ("disconnect" in input) {
         // El Excel con lo de la hoja se arma antes. Si la hoja no se pudo leer, queda el último Excel del sistema.
         const bytes = stored ? await workbookOf(stored.book) : null;
@@ -124,17 +136,18 @@ function saveOptions(queryClient: QueryClient): MutationObserverOptions<StoredPr
         const before = await data.admin.getProspects();
         const excel = before?.source === "excel" ? before : null;
         if (bytes) return storeExcel(bytes, excel?.version ?? null);
-        if (!excel) return storeExcel(await templateBytes(), null);
+        if (!excel) return storeExcel(await blankWorkbook(options), null);
         const old = fromBase64(excel.content);
-        return { source: "excel", version: excel.version, bytes: old, book: await readProspectsBook(old) };
+        return { source: "excel", version: excel.version, bytes: old, book: await readProspectsBook(old, options) };
       }
+      if ("blank" in input) return storeExcel(await blankWorkbook(options), null);
       if ("file" in input) return storeExcel(input.file, stored?.source === "excel" ? stored.version : null);
       const ops = planned.get(input);
-      if (ops) return ops.length ? storedSheet(await data.admin.changeProspectsSheet(ops)) : confirmed.get(queryClient)!;
+      if (ops) return ops.length ? storedSheet(await data.admin.changeProspectsSheet(ops), options) : confirmed.get(queryClient)!;
       if (!stored) throw new DataError("conflict", "Todavía no hay prospectos.");
       const changes = input.change(stored.book);
       if (changes.length === 0) return stored;
-      if (stored.source === "sheet") return storedSheet(await data.admin.changeProspectsSheet(changes));
+      if (stored.source === "sheet") return storedSheet(await data.admin.changeProspectsSheet(changes), options);
       const { patchWorkbook } = await import("./workbook");
       return storeExcel(patchWorkbook(stored.bytes, excelCells(stored.book, changes)), stored.version);
     },
@@ -166,6 +179,37 @@ function saveOptions(queryClient: QueryClient): MutationObserverOptions<StoredPr
  * el aviso deja reintentar. Un Excel se vuelve a leer antes de enviarlo: si no se entiende, no se guarda.
  */
 export const useSaveProspects = () => useMutation(saveOptions(useQueryClient()));
+
+/**
+ * Guarda la configuración (spec 078) y la lleva a lo que ya hay: un estado, una prioridad o un próximo paso con otro nombre cambia
+ * también en los negocios que lo tienen, y la lista de la celda en la hoja. Si algo falla a mitad, volver a guardar lo termina.
+ * Devuelve si la hoja se quedó con la lista anterior.
+ */
+export function useSaveProspectOptions() {
+  const queryClient = useQueryClient();
+  const save = useSaveProspects();
+  return useMutation({
+    mutationFn: async (draft: OptionsDraft): Promise<{ staleSheet: boolean }> => {
+      const options = await data.admin.saveProspectOptions(optionsOf(draft));
+      queryClient.setQueryData(queryKeys.admin.prospectOptions, options);
+      const stored = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
+      if (stored && renameOps(stored.book, draft).length > 0) await save.mutateAsync({ change: (book) => renameOps(book, draft), wait: true });
+      let staleSheet = stored?.source === "sheet" && stored.outdated;
+      if (stored?.source === "sheet" && !stored.outdated) await data.admin.updateProspectsSheetStatuses().catch(() => (staleSheet = true));
+      await queryClient.invalidateQueries({ queryKey: queryKeys.admin.prospects });
+      return { staleSheet };
+    },
+  });
+}
+
+/** Con el código nuevo ya pegado en la hoja, le pone la lista de estados de ahora (spec 078). */
+export function useUpdateSheetStatuses() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => storedSheet(await data.admin.updateProspectsSheetStatuses(), await optionsFor(queryClient)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.prospects }),
+  });
+}
 
 /** Mientras algo se guarda detrás, el navegador pregunta antes de cerrar la página. */
 export function useWarnWhileSaving() {

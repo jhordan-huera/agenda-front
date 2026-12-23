@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { CircleAlert, Download, ExternalLink, FileSpreadsheet, MoreHorizontal, Plus, Search, Unplug, Upload } from "@/components/icons";
+import { CircleAlert, Download, ExternalLink, FileSpreadsheet, MoreHorizontal, Plus, Search, Settings2, Unplug, Upload } from "@/components/icons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -11,11 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AddProspectDialog } from "@/features/admin/prospects/add-prospect-dialog";
 import { ConnectSheetDialog } from "@/features/admin/prospects/connect-sheet-dialog";
 import { ProspectDialog } from "@/features/admin/prospects/prospect-dialog";
-import { PRIORITIES, PRIORITY_LABELS } from "@/features/admin/prospects/priority";
 import { ALL, ProspectFilters } from "@/features/admin/prospects/prospect-filters";
 import { ProspectList } from "@/features/admin/prospects/prospect-list";
+import { ProspectOptionsDialog } from "@/features/admin/prospects/prospect-options-dialog";
 import { filtersFor, isOfType, matches, repeatedNames, typesOf, type Prospect, type ProspectFilter } from "@/features/admin/prospects/prospects";
-import { prospectsBlob, prospectsErrorText, templateBytes, useProspects, useSaveProspects, useWarnWhileSaving, workbookOf } from "@/features/admin/prospects/use-prospects";
+import { UpdateSheetDialog } from "@/features/admin/prospects/update-sheet-dialog";
+import { prospectsBlob, prospectsErrorText, useProspects, useSaveProspects, useWarnWhileSaving, workbookOf } from "@/features/admin/prospects/use-prospects";
 import { useUploadProspects } from "@/features/admin/prospects/use-upload-prospects";
 import { saveFile } from "@/features/data-export/download-data";
 import { useCurrentUser } from "@/hooks/queries/use-account";
@@ -23,13 +24,13 @@ import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getZonedNow } from "@/lib/time";
 
 const NO_PRIORITY = "none";
-const PRIORITY_OPTIONS = [...PRIORITIES.map((value) => ({ value: value as string, label: PRIORITY_LABELS[value] })), { value: NO_PRIORITY, label: "Sin prioridad" }];
 const isOfPriority = (prospect: Prospect, value: string) => value === ALL || (prospect.priority ?? NO_PRIORITY) === value;
 
 /**
  * /admin → Prospectos: los negocios a quienes ofrecer Agenda360, con su estado y su historial. Viven en un Excel del
  * almacenamiento privado (spec 075) o en una hoja de Google que cambian varias personas, con una pestaña por especialidad
- * (spec 076). Ninguno pasa por la base de datos.
+ * (spec 076). Ninguno pasa por la base de datos: ahí sólo está lo que se configura, los estados, las anotaciones, las prioridades y
+ * los mensajes (spec 078).
  */
 export default function AdminProspectsPage() {
   const prospects = useProspects();
@@ -43,6 +44,8 @@ export default function AdminProspectsPage() {
   const [adding, setAdding] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [configuring, setConfiguring] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [detail, setDetail] = useState<{ open: boolean; name: string | null }>({ open: false, name: null });
 
   const stored = prospects.data ?? null;
@@ -50,17 +53,18 @@ export default function AdminProspectsPage() {
   const today = getZonedNow(DEFAULT_TIMEZONE).date;
   const book = stored?.book ?? null;
   const all = book?.prospects ?? [];
-  const found = all.filter((prospect) => matches(prospect, "all", search, today));
+  const found = book ? all.filter((prospect) => matches(prospect, "all", search, today, book.options)) : [];
   const types = typesOf(all);
-  const priorities = PRIORITY_OPTIONS.filter((option) => all.some((prospect) => isOfPriority(prospect, option.value)));
+  const priorityOptions = [...(book?.options.priorities ?? []).map((name) => ({ value: name, label: name })), { value: NO_PRIORITY, label: "Sin prioridad" }];
+  const priorities = priorityOptions.filter((option) => all.some((prospect) => isOfPriority(prospect, option.value)));
   // Si el último de una especialidad, una prioridad o un estado pasó a otro, su filtro ya no está: vuelve a «Todos».
   const type = types.some((option) => option.type === chosenType) ? chosenType : ALL;
   const priority = priorities.length > 1 && priorities.some((option) => option.value === chosenPriority) ? chosenPriority : ALL;
   const ofType = (prospect: Prospect, value: string) => isOfType(prospect, value === ALL ? null : value);
   const chosenOnes = found.filter((prospect) => ofType(prospect, type) && isOfPriority(prospect, priority));
-  const filters = filtersFor(chosenOnes, today);
+  const filters = book ? filtersFor(chosenOnes, today, book.options) : [];
   const filter = filters.some((option) => option.value === chosen) ? chosen : ALL;
-  const shown = chosenOnes.filter((prospect) => matches(prospect, filter, search, today));
+  const shown = book ? chosenOnes.filter((prospect) => matches(prospect, filter, search, today, book.options)) : [];
   const clearFilters = () => {
     setSearch("");
     setChosen(ALL);
@@ -73,7 +77,7 @@ export default function AdminProspectsPage() {
 
   const startEmpty = async () => {
     try {
-      await save.mutateAsync({ file: await templateBytes() });
+      await save.mutateAsync({ blank: true });
     } catch (error) {
       toast.error(prospectsErrorText(error));
     }
@@ -108,6 +112,9 @@ export default function AdminProspectsPage() {
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={upload.pick}>
                     <Upload /> {stored.source === "sheet" ? "Agregar desde un Excel" : "Subir Excel"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setConfiguring(true)}>
+                    <Settings2 /> Configurar
                   </DropdownMenuItem>
                   {stored.source === "sheet" && (
                     <DropdownMenuItem variant="destructive" onSelect={() => setDisconnecting(true)}>
@@ -191,6 +198,14 @@ export default function AdminProspectsPage() {
                 : `Está más de una vez en la hoja: ${repeated.slice(0, 3).join(", ")}${repeated.length > 3 ? "…" : ""}. Deja una sola fila de cada uno.`}
             </p>
           )}
+          {stored?.source === "sheet" && stored.outdated && (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-muted/50 px-4 py-3 text-sm">
+              <p className="min-w-0 flex-1 basis-72">Los estados que cambies aquí funcionan, pero la lista de la celda en tu hoja sigue con los de antes: le falta el código nuevo.</p>
+              <Button variant="outline" size="sm" onClick={() => setUpdating(true)}>
+                Actualizar la hoja
+              </Button>
+            </div>
+          )}
           <ProspectFilters
             search={search}
             onSearch={setSearch}
@@ -209,7 +224,7 @@ export default function AdminProspectsPage() {
             onStatus={setChosen}
           />
           {shown.length ? (
-            <ProspectList prospects={shown} today={today} onOpen={(prospect) => setDetail({ open: true, name: prospect.name })} />
+            <ProspectList prospects={shown} options={book.options} today={today} onOpen={(prospect) => setDetail({ open: true, name: prospect.name })} />
           ) : (
             <EmptyState
               icon={Search}
@@ -237,6 +252,8 @@ export default function AdminProspectsPage() {
         />
       )}
       <AddProspectDialog open={adding} onOpenChange={setAdding} book={book} types={types.map((option) => option.type)} />
+      {book && <ProspectOptionsDialog open={configuring} onOpenChange={setConfiguring} book={book} onOutdated={() => setUpdating(true)} />}
+      <UpdateSheetDialog open={updating} onOpenChange={setUpdating} url={stored?.source === "sheet" ? stored.url : null} />
       <ConnectSheetDialog open={connecting} onOpenChange={setConnecting} count={all.length} />
       <ConfirmDialog
         open={disconnecting}
