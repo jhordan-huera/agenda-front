@@ -109,7 +109,7 @@ function PlanPricesForm({ saved }: { saved: PlanPricesForm }) {
           ))}
         </dl>
         <p className="mt-2 text-xs text-muted-foreground">
-          Se cuentan las agendas contratadas de cada negocio; sin tope, las activas. Free no tiene cobros, y en la ficha de un negocio le
+          Se cuentan las agendas contratadas de cada negocio; sin tope, las activas. Free pasa a Pro a los 15 días. En la ficha de un negocio le
           puedes poner un precio especial.
         </p>
       </div>

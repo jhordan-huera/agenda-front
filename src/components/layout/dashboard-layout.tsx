@@ -23,6 +23,7 @@ import { useProfessionals } from "@/hooks/queries/use-professionals";
 import { useServices } from "@/hooks/queries/use-services";
 import { useToCloseCount } from "@/hooks/queries/use-to-close";
 import { APP_NAME, DEFAULT_TIMEZONE } from "@/lib/constants/app";
+import { formatUsdAmount } from "@/lib/constants/business";
 import { TO_CLOSE_PARAM } from "@/lib/constants/notices";
 import { getHomePath, loginPathFor } from "@/lib/auth";
 import { AppShell } from "./app-shell";
@@ -160,6 +161,18 @@ function DashboardShell() {
               markLabel={business ? `${business.name}, ${APP_NAME}` : undefined}
               banner={
                 <>
+                  {!billingHidden && billing.data?.trial && (
+                    <p className="border-b bg-muted px-4 py-2 text-center text-sm">
+                      Prueba gratis hasta el{" "}
+                      <strong>{new Intl.DateTimeFormat("es-EC", {
+                        timeZone: business?.timezone ?? DEFAULT_TIMEZONE, day: "numeric", month: "long",
+                        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+                      }).format(new Date(billing.data.trial.endsAt))}</strong>. Hasta 5 citas al mes y 5 clientes.
+                      {billing.data.trial.monthlyFee > 0 && (
+                        <> Luego, Pro por {formatUsdAmount(billing.data.trial.monthlyFee)} al mes por transferencia.</>
+                      )}
+                    </p>
+                  )}
                   {session?.support ? (
                     <SupportBanner businessName={session.support.businessName} />
                   ) : session?.role === "owner" ? (

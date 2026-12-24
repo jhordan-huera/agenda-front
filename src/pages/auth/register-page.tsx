@@ -73,9 +73,12 @@ export default function RegisterPage() {
     <>
       <PageTitle title="Crear cuenta" />
       <AuthCardHeader
-        title="Crea tu cuenta gratis"
+        title="Prueba 15 días gratis"
         description={
           <>
+            Al crear tu negocio podrás agendar hasta 5 citas al mes y registrar 5 clientes.
+            Después pasarás a Pro con pago mensual por transferencia.
+            <br />
             ¿Ya tienes cuenta?{" "}
             <Link to="/login" className={AUTH_LINK}>
               Inicia sesión

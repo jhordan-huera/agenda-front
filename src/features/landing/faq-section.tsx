@@ -53,7 +53,7 @@ export function FaqSection() {
       question: "¿Cuánto cuesta?",
       answer: (
         <>
-          Puedes empezar gratis, sin tarjeta. Para los planes con más funciones,{" "}
+          Tienes 15 días gratis con hasta 5 citas al mes y 5 clientes. Después pasas a Pro y pagas cada mes por transferencia. Para conocer las tarifas,{" "}
           {pricing ? (
             <ContactLink contact={pricing}>{pricing.kind === "whatsapp" ? "escríbenos por WhatsApp" : "escríbenos por email"}</ContactLink>
           ) : (

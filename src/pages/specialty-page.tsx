@@ -113,7 +113,7 @@ export default function SpecialtyPage() {
           text={specialty.hero.text}
           actions={
             <>
-              <SignupLink contact={signup} registerLabel="Crear mi agenda gratis" className={PANEL_BUTTON} />
+              <SignupLink contact={signup} registerLabel="Probar gratis 15 días" className={PANEL_BUTTON} />
               {whatsAppUrl && (
                 <a href={whatsAppUrl} target="_blank" rel="noreferrer" className={PANEL_OUTLINE_BUTTON}>
                   Escríbenos por WhatsApp

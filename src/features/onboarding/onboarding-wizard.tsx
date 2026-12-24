@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { formatUsdAmount } from "@/lib/constants/business";
 import { useSession } from "@/features/auth/use-session";
 import { validateWeek } from "@/features/schedule/schedule-utils";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
@@ -53,7 +54,7 @@ const suggestedService = (suggestion: BusinessCategoryInfo["suggestedService"] =
 const initialWeek = () => DEFAULT_WEEKLY_SCHEDULE.map((day) => ({ ...day, intervals: day.intervals.map((i) => ({ ...i })) }));
 
 export function OnboardingWizard({ firstName }: { firstName?: string }) {
-  const { refresh } = useSession();
+  const { refresh, session } = useSession();
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<OnboardingValues>(() => ({
     name: "",
@@ -163,7 +164,16 @@ export function OnboardingWizard({ firstName }: { firstName?: string }) {
           {step === 2 && <BasicInfoStep values={values} onChange={onChange} errors={errors} />}
           {step === 3 && <ScheduleStep values={values} onChange={onChange} errors={scheduleErrors} />}
           {step === 4 && <FirstServiceStep values={values} onChange={onChange} errors={errors} />}
-          {step === 5 && <SummaryStep values={values} />}
+          {step === 5 && (
+            <>
+              <SummaryStep values={values} />
+              <p className="mt-4 rounded-lg bg-muted p-3 text-sm">
+                Al crear tu negocio empiezan tus 15 días gratis, con hasta 5 citas al mes y 5 clientes.
+                Después pasarás a Pro y pagarás {session?.afterTrialFee != null ? formatUsdAmount(session.afterTrialFee) : "la tarifa vigente"} al mes
+                por transferencia. No hay débito automático.
+              </p>
+            </>
+          )}
 
           <div className="flex items-center justify-between gap-3">
             <Button
