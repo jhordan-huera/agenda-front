@@ -50,9 +50,8 @@ export function ProspectDialog({ book, prospect, open, onOpenChange, today, send
             )}
           </p>
         </div>
-        {/* Con otro contenido en el Excel (se guardó o se recargó), los campos vuelven a empezar de lo guardado. */}
         <Contact key={`contacto-${prospect.name}`} prospect={prospect} options={book.options} today={today} sender={sender} />
-        <Tracking key={[prospect.name, prospect.status, prospect.nextStep, prospect.nextDate, prospect.priority, prospect.notes].join("|")} prospect={prospect} options={book.options} today={today} />
+        <Tracking key={`seguimiento-${prospect.name}`} prospect={prospect} options={book.options} today={today} />
         <History book={book} name={prospect.name} />
       </DialogContent>
     </Dialog>
@@ -142,19 +141,18 @@ function Contact({ prospect, options, today, sender }: { prospect: Prospect; opt
 
 function Tracking({ prospect, options, today }: { prospect: Prospect; options: ProspectOptions; today: ISODate }) {
   const save = useSaveProspects();
-  const [values, setValues] = useState({ status: prospect.status, nextStep: prospect.nextStep, nextDate: prospect.nextDate ?? "", priority: prospect.priority, notes: prospect.notes });
-  const set = (change: Partial<typeof values>) => setValues((current) => ({ ...current, ...change }));
+  const saved = { status: prospect.status, nextStep: prospect.nextStep, nextDate: prospect.nextDate ?? "", priority: prospect.priority, notes: prospect.notes };
+  // Sólo lo que se tocó: lo demás sigue lo guardado, aunque cambie (se anotó algo, o alguien lo cambió en la hoja).
+  const [touched, setTouched] = useState<Partial<typeof saved>>({});
+  const values = { ...saved, ...touched };
+  const set = (change: Partial<typeof saved>) => setTouched((current) => ({ ...current, ...change }));
   // Al cambiar el estado, lo que sigue y su fecha salen solos; se pueden cambiar antes de guardar.
   const setStatus = (status: string) => {
     const next = nextFor(options, status, { nextStep: values.nextStep.trim(), nextDate: values.nextDate || null }, today);
     set({ status, nextStep: next.nextStep, nextDate: next.nextDate ?? "" });
   };
-  const dirty =
-    values.status !== prospect.status ||
-    values.nextStep !== prospect.nextStep ||
-    values.nextDate !== (prospect.nextDate ?? "") ||
-    values.priority !== prospect.priority ||
-    values.notes !== prospect.notes;
+  const fields = Object.keys(saved) as (keyof typeof saved)[];
+  const dirty = fields.some((field) => values[field] !== saved[field]);
   // Un estado escrito a mano en el Excel sigue en la lista mientras lo tenga.
   const names = options.statuses.map((status) => status.name);
   const statuses = names.includes(prospect.status) ? names : [prospect.status, ...names];
@@ -163,7 +161,9 @@ function Tracking({ prospect, options, today }: { prospect: Prospect; options: P
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const edit = { ...values, nextStep: values.nextStep.trim(), notes: values.notes.trim(), nextDate: values.nextDate || null };
-    save.mutate({ change: (book) => editProspect(book, prospect.name, edit, today) });
+    // Ya guardado, los campos vuelven a seguir lo guardado; lo que se escribió mientras tanto se queda.
+    const release = () => setTouched((current) => Object.fromEntries(Object.entries(current).filter(([field, value]) => value !== values[field as keyof typeof saved])));
+    save.mutate({ change: (book) => editProspect(book, prospect.name, edit, today) }, { onSuccess: release });
   };
 
   return (

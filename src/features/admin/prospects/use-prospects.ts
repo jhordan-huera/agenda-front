@@ -89,6 +89,8 @@ type Save =
 
 const SAVING = ["admin", "prospects-save"];
 const TOAST = "prospects-save";
+/** Cada fallo, con su propio aviso: lo que se guarda después no lo tapa ni le quita el «Reintentar». */
+let failures = 0;
 /** Los cambios que ya se ven y la hoja todavía no confirma, y lo último que confirmó: si algo falla, se vuelve a eso. */
 const planned = new WeakMap<Save, ProspectOp[]>();
 const confirmed = new WeakMap<QueryClient, StoredProspects>();
@@ -101,8 +103,9 @@ function waitingOps(queryClient: QueryClient, except?: Save): ProspectOp[][] {
   });
 }
 
-/** Lo confirmado, con lo que sigue en camino encima. */
+/** Lo confirmado, con lo que sigue en camino encima. Si ya se cerró la sesión, nada: no vuelve a quedar en memoria. */
 function show(queryClient: QueryClient, stored: StoredProspects, except: Save) {
+  if (!queryClient.getQueryState(queryKeys.admin.prospects)) return void confirmed.delete(queryClient);
   const shown: StoredProspects = stored.source === "sheet" ? { ...stored, book: waitingOps(queryClient, except).reduce(applyOps, stored.book) } : stored;
   queryClient.setQueryData(queryKeys.admin.prospects, shown);
 }
@@ -175,7 +178,8 @@ function saveOptions(queryClient: QueryClient): MutationObserverOptions<StoredPr
       }
       if (!isQuick(input)) return;
       const retry = () => void new MutationObserver(queryClient, saveOptions(queryClient)).mutate(input).catch(() => undefined);
-      toast.error("No se guardó el cambio", { id: TOAST, description: prospectsErrorText(error), duration: 20_000, className: "pointer-events-auto", action: { label: "Reintentar", onClick: retry } });
+      if (waitingOps(queryClient, input).length === 0) toast.dismiss(TOAST);
+      toast.error("No se guardó el cambio", { id: `${TOAST}-${++failures}`, description: prospectsErrorText(error), duration: 20_000, className: "pointer-events-auto", action: { label: "Reintentar", onClick: retry } });
     },
   };
 }
@@ -189,7 +193,8 @@ export const useSaveProspects = () => useMutation(saveOptions(useQueryClient()))
 
 /**
  * Guarda la configuración (spec 078) y la lleva a lo que ya hay: un estado, una prioridad o un próximo paso con otro nombre cambia
- * también en los negocios que lo tienen, y la lista de la celda en la hoja. Si algo falla a mitad, volver a guardar lo termina.
+ * también en los negocios que lo tienen, y la lista de la celda en la hoja. Si los negocios no se pudieron cambiar, la
+ * configuración vuelve a la de antes: así, aunque se cierre la ventana, se puede repetir.
  * Devuelve si la hoja se quedó con la lista anterior.
  */
 export function useSaveProspectOptions() {
@@ -197,10 +202,18 @@ export function useSaveProspectOptions() {
   const save = useSaveProspects();
   return useMutation({
     mutationFn: async (draft: OptionsDraft): Promise<{ staleSheet: boolean }> => {
-      const options = await data.admin.saveProspectOptions(optionsOf(draft));
-      queryClient.setQueryData(queryKeys.admin.prospectOptions, options);
+      const before = await optionsFor(queryClient);
+      const store = async (options: ProspectOptions) => queryClient.setQueryData(queryKeys.admin.prospectOptions, await data.admin.saveProspectOptions(options));
+      await store(optionsOf(draft));
       const stored = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
-      if (stored && renameOps(stored.book, draft).length > 0) await save.mutateAsync({ change: (book) => renameOps(book, draft), wait: true });
+      if (stored && renameOps(stored.book, draft).length > 0) {
+        try {
+          await save.mutateAsync({ change: (book) => renameOps(book, draft), wait: true });
+        } catch (error) {
+          await store(before).catch(() => undefined);
+          throw error;
+        }
+      }
       let staleSheet = stored?.source === "sheet" && stored.outdated;
       if (stored?.source === "sheet" && !stored.outdated) await data.admin.updateProspectsSheetStatuses().catch(() => (staleSheet = true));
       await queryClient.invalidateQueries({ queryKey: queryKeys.admin.prospects });

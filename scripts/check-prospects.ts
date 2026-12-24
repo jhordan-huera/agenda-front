@@ -233,11 +233,11 @@ ok(valuesOf(p.editProspect(sameDay, "Uno", { status: "Contactado", nextStep: "",
 console.log("Buscar por número");
 const numbered = (phone: string) => ({ ...people[1], phone });
 const finds = (phone: string, search: string) => p.matches(numbered(phone), "all", search, TODAY, OPTIONS);
-ok(["0991234569", "099 123 4569", "+593 99 123 4569", "+593991234569", "00593 99 123 4569", "586 6505", "99-586", "+593 99"].every((search) => finds("099 123 4569", search)), "escrito de cualquier forma, o una parte");
-ok(["0991234569", "+593 99 123 4569", "586 6505"].every((search) => finds("+593 99 123 4569", search) && finds("593991234569", search)), "aunque en la lista esté con el 593");
-ok(finds("02 234 5678 / 099 123 4569", "0991234569"), "con dos números en la celda");
-ok(!finds("099 123 4569", "0991234570") && !finds("099 123 4569", "09") && !finds("", "099") && !finds("099 123 4569", "spa 586"), "otro número, menos de 3 cifras o un texto, no");
-ok(p.phoneInWhatsApp("099 123 4569") === "+593 99 123 4569" && p.phoneInWhatsApp("0991234569") === "+593 99 123 4569" && p.phoneInWhatsApp("02 234 5678") === "+59322345678", "se copia como sale en WhatsApp", p.phoneInWhatsApp("02 234 5678"));
+ok(["0991234567", "099 123 4567", "+593 99 123 4567", "+593991234567", "00593 99 123 4567", "123 4567", "99-123", "+593 99"].every((search) => finds("099 123 4567", search)), "escrito de cualquier forma, o una parte");
+ok(["0991234567", "+593 99 123 4567", "123 4567"].every((search) => finds("+593 99 123 4567", search) && finds("593991234567", search)), "aunque en la lista esté con el 593");
+ok(finds("02 234 5678 / 099 123 4567", "0991234567"), "con dos números en la celda");
+ok(!finds("099 123 4567", "0991234568") && !finds("099 123 4567", "09") && !finds("", "099") && !finds("099 123 4567", "spa 123"), "otro número, menos de 3 cifras o un texto, no");
+ok(p.phoneInWhatsApp("099 123 4567") === "+593 99 123 4567" && p.phoneInWhatsApp("0991234567") === "+593 99 123 4567" && p.phoneInWhatsApp("02 234 5678") === "+59322345678", "se copia como sale en WhatsApp", p.phoneInWhatsApp("02 234 5678"));
 
 console.log("La prioridad");
 ok(JSON.stringify(splitNotes("Prioridad alta: agenda por WhatsApp. Dos sedes.", OPTIONS.priorities)) === JSON.stringify({ priority: "Alta", notes: "agenda por WhatsApp. Dos sedes." }), "se separa de la nota");
