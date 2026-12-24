@@ -14,7 +14,7 @@ export default function LoginPage() {
           <>
             ¿No tienes cuenta?{" "}
             <Link to="/register" className={AUTH_LINK}>
-              Regístrate gratis
+              Prueba 15 días gratis
             </Link>
           </>
         }

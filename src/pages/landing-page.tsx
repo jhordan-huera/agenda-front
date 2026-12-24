@@ -40,7 +40,7 @@ export default function LandingPage() {
           text={LANDING_HERO.text}
           actions={
             <>
-              <SignupLink contact={signup} registerLabel="Crear mi agenda gratis" className={PANEL_BUTTON} />
+              <SignupLink contact={signup} registerLabel="Probar gratis 15 días" className={PANEL_BUTTON} />
               <Link to={DEMO_BOOKING_PATH} className={PANEL_OUTLINE_BUTTON}>
                 Ver una página de reservas
               </Link>

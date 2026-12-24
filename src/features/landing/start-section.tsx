@@ -20,7 +20,7 @@ export function StartSection({ signup }: { signup: SignupContact }) {
           Crea tu agenda y comparte tu enlace: tus pacientes pueden reservar desde hoy.
         </p>
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-          <SignupLink contact={signup} registerLabel="Crear mi agenda gratis" className={PANEL_BUTTON} />
+          <SignupLink contact={signup} registerLabel="Probar gratis 15 días" className={PANEL_BUTTON} />
           <Link to={DEMO_BOOKING_PATH} className={PANEL_OUTLINE_BUTTON}>
             Ver una página de reservas
           </Link>

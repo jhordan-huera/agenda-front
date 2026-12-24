@@ -21,7 +21,7 @@ const LIMIT_ROWS: { key: keyof PlanLimits; label: string }[] = [
 
 /** «$14,99 al mes», «$29,99 al mes con 3 agendas»: el precio guardado de cada plan, en su tarjeta. */
 function priceLine(plan: PlanId, prices: PlanPrices): string {
-  if (plan === "free") return "Sin cobros";
+  if (plan === "free") return `15 días gratis, luego ${formatUsdAmount(prices.proPrice)} al mes`;
   if (plan === "pro") return `${formatUsdAmount(prices.proPrice)} al mes`;
   const agendas = prices.businessIncludedAgendas === 1 ? "1 agenda" : `${prices.businessIncludedAgendas} agendas`;
   return `${formatUsdAmount(prices.businessPrice)} al mes con ${agendas}, y ${formatUsdAmount(prices.businessExtraAgendaPrice)} cada agenda más`;

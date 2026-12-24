@@ -38,7 +38,7 @@ export function SignupLink({ contact, registerLabel, after, ref, ...props }: Sig
 
 interface SignupCtaProps {
   contact: SignupContact;
-  /** El texto con el registro abierto: por defecto, «Crear mi agenda gratis». */
+  /** El texto con el registro abierto: por defecto, «Probar gratis 15 días». */
   registerLabel?: ReactNode;
   /** La flecha después del texto (la portada y el cierre; la barra, sin ella). */
   arrow?: boolean;
@@ -46,14 +46,14 @@ interface SignupCtaProps {
 }
 
 /**
- * El botón principal de la portada (spec 032): «Crear mi agenda gratis», en el principal de la marca, el
+ * El botón principal de la portada (spec 032): «Probar gratis 15 días», en el principal de la marca, el
  * tomate (spec 033: un solo color, sin un naranja aparte), en la barra, la portada y el cierre. Con el
  * registro cerrado, «Quiero mi agenda» (spec 022). Al pasar el ratón, en el claro se oscurece (el del
  * botón de siempre, 7,8:1 con el texto blanco); en el oscuro, donde el texto es oscuro, se aclara (6,6:1):
  * check:contrast, «Botón al pasar». El foco, con el anillo de la marca; sobre el cierre (--shell), quien
  * lo usa pasa el suyo en `className`.
  */
-export function SignupCta({ contact, registerLabel = "Crear mi agenda gratis", arrow = false, className }: SignupCtaProps) {
+export function SignupCta({ contact, registerLabel = "Probar gratis 15 días", arrow = false, className }: SignupCtaProps) {
   return (
     <Button asChild className={cn("dark:hover:bg-[color-mix(in_oklch,var(--primary),white_15%)]", className)}>
       <SignupLink

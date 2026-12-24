@@ -22,6 +22,8 @@ import type {
 } from "@/types";
 
 export interface Session {
+  /** Mensualidad tras la prueba, sólo para quien aún va a crear su negocio. */
+  afterTrialFee?: number;
   userId: string;
   /** null mientras el usuario no ha completado el onboarding (y siempre para el super admin). */
   businessId: string | null;

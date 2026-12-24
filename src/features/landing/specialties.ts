@@ -51,7 +51,7 @@ export interface WeekServices {
   other: string;
 }
 
-const PRICE_ANSWER = "Puedes empezar gratis, sin tarjeta. Para los planes con más funciones, escríbenos y te contamos.";
+const PRICE_ANSWER = "Tienes 15 días gratis con hasta 5 citas al mes y 5 clientes. Después pasas a Pro y pagas cada mes por transferencia. Para conocer las tarifas, escríbenos y te contamos.";
 
 export const SPECIALTIES: Specialty[] = [
   {

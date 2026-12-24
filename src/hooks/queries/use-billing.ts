@@ -25,6 +25,11 @@ export function useBusinessBilling(enabled: boolean) {
     queryFn: () => data.billing.get(businessId),
     enabled: enabled && Boolean(businessId),
     staleTime: 10 * 60_000,
+    // Si el panel queda abierto al vencer la prueba, mostrar el cobro sin esperar a que vuelva a entrar.
+    refetchInterval: ({ state }) => {
+      const end = state.data?.trial?.endsAt;
+      return end ? Math.max(60_000, Date.parse(end) - Date.now() + 1000) : false;
+    },
     retry: (count, error) => !isBillingUnavailable(error) && count < 1,
   });
 }

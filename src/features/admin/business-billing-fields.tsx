@@ -140,7 +140,7 @@ export function BusinessBillingFields({ businessId, billing, plan, timezone, pla
     return (
       <div className="mt-3 grid content-start gap-2 border-t pt-3">
         <p className="text-sm font-medium">Mensualidad</p>
-        <p className="text-xs text-muted-foreground">En el plan Free no hay cobros. {pending}</p>
+        <p className="text-xs text-muted-foreground">La prueba dura 15 días. Al terminar pasa a Pro y vence la primera mensualidad. {pending}</p>
       </div>
     );
   }
