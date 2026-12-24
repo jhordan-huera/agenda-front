@@ -272,7 +272,7 @@ export function matches(prospect: Prospect, filter: ProspectFilter, search: stri
   return !term || [prospect.name, prospect.zone, prospect.type].some((text) => key(text).includes(term)) || hasPhone(prospect, search);
 }
 
-/** El número sin el 0 ni el 593: «099 586 6505», «+593 99 586 6505» y «+593 099 586 6505» son el mismo. */
+/** El número sin el 0 ni el 593: «099 123 4567», «+593 99 123 4567» y «+593 099 123 4567» son el mismo. */
 const national = (phone: string) => phone.replace(/\D/g, "").replace(/^(00)?593/, "").replace(/^0/, "");
 
 /** Lo buscado es su celular, entero o una parte (3 números o más), escrito como en el Excel o como sale en WhatsApp. */
@@ -285,7 +285,7 @@ function hasPhone(prospect: Prospect, search: string): boolean {
   });
 }
 
-/** Como sale en WhatsApp («+593 99 586 6505»), para buscarlo ahí. Lo que no es un solo número, tal cual. */
+/** Como sale en WhatsApp («+593 99 123 4567»), para buscarlo ahí. Lo que no es un solo número, tal cual. */
 export function phoneInWhatsApp(phone: string): string {
   const number = toWhatsAppNumber(phone, DEFAULT_TIMEZONE);
   if (!number || number.length > 15) return phone.trim();

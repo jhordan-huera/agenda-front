@@ -117,7 +117,7 @@ export function ChatView({ chat, opened, onBack }: { chat: WhatsAppTeamChat; ope
             <Skeleton className="h-10 w-1/3 rounded-2xl" />
             <Skeleton className="h-20 w-2/3 self-end rounded-2xl" />
           </>
-        ) : conversation.isError ? (
+        ) : conversation.isLoadingError ? (
           <ErrorState onRetry={() => conversation.refetch()} />
         ) : messages.length === 0 ? (
           <p className="m-auto max-w-xs text-center text-sm text-muted-foreground">
