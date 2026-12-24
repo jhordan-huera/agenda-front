@@ -58,7 +58,7 @@ export default function AdminWhatsAppPage() {
       </div>
       {chats.isPending ? (
         <Skeleton className="min-h-0 flex-1 rounded-xl" />
-      ) : chats.isError ? (
+      ) : chats.isLoadingError ? (
         <ErrorState onRetry={() => chats.refetch()} />
       ) : !current ? (
         <EmptyState
