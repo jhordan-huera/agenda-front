@@ -6,19 +6,28 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useCurrentBusiness, useCurrentUser } from "@/hooks/queries/use-account";
+import { useThemeMode } from "@/features/theme/use-theme-mode";
+import { THEME_MODE_LABELS } from "@/lib/constants/app";
+import { useCurrentUser } from "@/hooks/queries/use-account";
 import { getFullName } from "@/lib/format";
 import { useSignOut } from "./use-sign-out";
 
 /** `compact`: sólo el avatar, con el nombre al pasar el ratón (el menú encogido, spec 036). */
-export function UserMenu({ onNavigate, compact = false }: { onNavigate?: () => void; compact?: boolean }) {
+export function UserMenu({ onNavigate, compact = false, platform = false, business }: {
+  onNavigate?: () => void;
+  compact?: boolean;
+  platform?: boolean;
+  business?: { slug: string; name: string } | null;
+}) {
   const { data: user } = useCurrentUser();
-  const { data: business } = useCurrentBusiness();
+  const { mode, setMode } = useThemeMode();
   const signOut = useSignOut();
 
   if (!user) return <Skeleton className={compact ? "mx-auto size-10 rounded-full" : "h-12 w-full"} />;
@@ -33,7 +42,7 @@ export function UserMenu({ onNavigate, compact = false }: { onNavigate?: () => v
               aria-label={`${name}: cuenta`}
               className="mx-auto flex size-10 items-center justify-center rounded-xl outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted"
             >
-              <UserAvatar name={name} src={user.avatarUrl} />
+              <UserAvatar className="pointer-events-none" name={name} src={user.avatarUrl} />
             </DropdownMenuTrigger>
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={8}>
@@ -41,11 +50,11 @@ export function UserMenu({ onNavigate, compact = false }: { onNavigate?: () => v
           </TooltipContent>
         </Tooltip>
       ) : (
-        <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl p-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted">
-          <UserAvatar name={name} src={user.avatarUrl} />
+        <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted">
+          <UserAvatar className="pointer-events-none" name={name} src={user.avatarUrl} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{name}</span>
-            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+            <span className="block text-xs text-muted-foreground">Ver cuenta</span>
           </span>
           <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden />
         </DropdownMenuTrigger>
@@ -55,9 +64,13 @@ export function UserMenu({ onNavigate, compact = false }: { onNavigate?: () => v
         align={compact ? "end" : "start"}
         className={compact ? "min-w-56" : "w-(--radix-dropdown-menu-trigger-width) min-w-56"}
       >
-        <DropdownMenuLabel className="text-xs text-muted-foreground">{business?.name}</DropdownMenuLabel>
+        <DropdownMenuLabel className="max-w-64 break-words">
+          {name}
+          <span className="block text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{user.email}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/dashboard/settings" onClick={onNavigate}>
+          <Link to={platform ? "/admin/settings" : "/dashboard/settings"} onClick={onNavigate}>
             <Settings /> Configuración
           </Link>
         </DropdownMenuItem>
@@ -68,6 +81,15 @@ export function UserMenu({ onNavigate, compact = false }: { onNavigate?: () => v
             </a>
           </DropdownMenuItem>
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Modo de pantalla</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={mode} onValueChange={(value) => {
+          if (value === "auto" || value === "light" || value === "dark") setMode(value);
+        }}>
+          {(["light", "dark", "auto"] as const).map((value) => (
+            <DropdownMenuRadioItem key={value} value={value}>{THEME_MODE_LABELS[value]}</DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={signOut}>
           <LogOut /> Cerrar sesión

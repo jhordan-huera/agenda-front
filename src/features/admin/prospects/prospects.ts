@@ -491,6 +491,35 @@ export function lostBy(book: ProspectsBook, uploaded: ProspectsBook): { prospect
 export function firstMessage({ messages }: ProspectOptions, prospect: Prospect, sender: string): string {
   const type = key(prospect.type);
   const chosen = messages.find(({ words }) => words.some((word) => type.includes(key(word)))) ?? messages.find(({ words }) => words.length === 0);
+  return personalize(chosen?.text ?? "", prospect, sender);
+}
+
+function personalize(text: string, prospect: Prospect, sender: string): string {
   const values: Record<string, string> = { "{nombre}": prospect.name.split(",")[0].trim(), "{remitente}": sender };
-  return (chosen?.text ?? "").replace(/\{(?:nombre|remitente)\}/g, (mark) => values[mark]);
+  return text.replace(/\{(?:nombre|remitente)\}/g, (mark) => values[mark]);
+}
+
+/** Al retomar, se ofrece el primer texto de su estado que no figura en el historial de ese negocio. */
+export function contactDraft(book: ProspectsBook, prospect: Prospect, sender: string, today: ISODate) {
+  const { options } = book;
+  const status = statusOf(options, prospect.status);
+  const sent = historyOf(book, prospect.name).filter((item) => key(item.what) === key(options.wrote.name));
+  const previous = sent[0];
+  const manual = { label: "Mensaje personalizado", text: "", previous, choices: [] as string[] };
+  if (status?.closed) return manual;
+  if (!previous && prospect.status === options.initialStatus) {
+    return { label: "Primer contacto", text: firstMessage(options, prospect, sender), previous, choices: [] };
+  }
+
+  // También sirve si la hoja conserva el estado inicial a pesar de un contacto registrado.
+  const fallback = statusOf(options, options.wrote.status);
+  const templates = !status || prospect.status === options.initialStatus ? fallback?.followUpMessages : status.followUpMessages;
+  // Al guardar en la hoja, los saltos de línea se convierten en espacios.
+  const comparable = (text: string) => key(text.replace(/\s+/g, " "));
+  const used = new Set(sent.map((item) => comparable(item.detail)));
+  const choices = (templates ?? []).map((template) => personalize(template, prospect, sender)).filter((message) => !used.has(comparable(message)));
+  const [text] = choices;
+  if (!text) return manual;
+  const label = prospect.nextDate === today ? "Seguimiento de hoy" : isDue(prospect, today, options) ? "Seguimiento pendiente" : "Seguimiento";
+  return { label, text, previous, choices };
 }

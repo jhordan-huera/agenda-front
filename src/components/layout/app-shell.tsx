@@ -1,6 +1,6 @@
 import { Menu } from "@/components/icons";
-import { useState, type ReactNode } from "react";
-import { Outlet } from "react-router";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Outlet, useLocation } from "react-router";
 import { Logo } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -30,6 +30,18 @@ interface AppShellProps {
 export function AppShell({ homeHref, renderSidebar, banner, bell, mark, markLabel }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, toggle] = useStoredCollapse();
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+
+  // Cambiar filtros o abrir una ficha no reinicia la vista ni su animación.
+  useLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = main.current?.animate(
+      [{ opacity: 0.75, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }],
+      { duration: 160, easing: "ease-out" },
+    );
+    return () => animation?.cancel();
+  }, [pathname]);
 
   return (
     <div
@@ -67,7 +79,7 @@ export function AppShell({ homeHref, renderSidebar, banner, bell, mark, markLabe
         {bell && <div className="ml-auto">{bell}</div>}
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
+      <main ref={main} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
         <Outlet />
       </main>
     </div>

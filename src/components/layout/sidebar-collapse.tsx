@@ -52,7 +52,7 @@ function SidebarAction({ icon, label, onClick }: { icon: AppIcon; label: string;
         aria-label={collapsed ? label : undefined}
         className={cn(
           "group/nav rounded-xl text-muted-foreground hover:text-sidebar-accent-foreground",
-          collapsed ? "mx-auto flex size-10 p-0" : "w-full justify-start",
+          collapsed ? "mx-auto flex size-10 p-0" : "w-full justify-start gap-3 lg:h-8",
         )}
         onClick={onClick}
       >

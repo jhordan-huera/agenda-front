@@ -354,7 +354,59 @@ function Priorities({ draft, change, book }: TabProps) {
   );
 }
 
-function Messages({ draft, change }: TabProps) {
+function Messages(props: TabProps) {
+  return (
+    <Tabs defaultValue="intro" className="gap-4">
+      <TabsList className="w-full">
+        <TabsTrigger value="intro">Primer contacto</TabsTrigger>
+        <TabsTrigger value="follow">Seguimiento</TabsTrigger>
+      </TabsList>
+      <TabsContent value="intro"><IntroMessages {...props} /></TabsContent>
+      <TabsContent value="follow"><FollowUpMessages {...props} /></TabsContent>
+    </Tabs>
+  );
+}
+
+function FollowUpMessages({ draft, change }: TabProps) {
+  const [chosen, setChosen] = useState(draft.wrote.status);
+  const statuses = draft.statuses.filter((status) => !status.closed && status.id !== draft.initialStatus);
+  const status = statuses.find(({ id }) => id === chosen) ?? statuses[0];
+  if (!status) return <Hint>Agrega un estado abierto para hacer seguimiento después del primer contacto.</Hint>;
+  const messages = status.followUpMessages ?? [];
+  const update = (followUpMessages: string[]) =>
+    change({ statuses: draft.statuses.map((item) => item.id === status.id ? { ...item, followUpMessages } : item) });
+
+  return (
+    <div className="grid gap-4">
+      <FormField label="Estado del prospecto">
+        {(field) => <StatusSelect {...field} statuses={statuses} value={status.id} onChange={(id) => setChosen(id ?? status.id)} />}
+      </FormField>
+      <p className="text-sm text-muted-foreground">
+        Se propone el primer mensaje que aún no aparece en el historial de ese negocio. Si se agotan, puedes escribir uno a mano.
+        Usa {"{nombre}"} para el negocio y {"{remitente}"} para tu nombre.
+      </p>
+      {messages.map((text, index) => (
+        <div key={index} className="grid gap-1">
+          <div className="flex items-center justify-between">
+            <Label htmlFor={`follow-${index}`}>Mensaje {index + 1}</Label>
+            <IconButton label={`Quitar mensaje ${index + 1}`} onClick={() => update(messages.filter((_, at) => at !== index))}>
+              <Trash2 />
+            </IconButton>
+          </div>
+          <Textarea id={`follow-${index}`} rows={3} maxLength={2000} value={text}
+            onChange={(event) => update(messages.map((previous, at) => at === index ? event.target.value : previous))} />
+        </div>
+      ))}
+      {messages.length < 5 && (
+        <Button type="button" variant="outline" className="justify-self-start" onClick={() => update([...messages, ""])}>
+          <Plus /> Agregar mensaje
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function IntroMessages({ draft, change }: TabProps) {
   const [chosen, setChosen] = useState(draft.messages[0].id);
   const message = draft.messages.find((one) => one.id === chosen) ?? draft.messages[0];
   const set = (values: Partial<typeof message>) => change({ messages: draft.messages.map((one) => (one.id === message.id ? { ...one, ...values } : one)) });

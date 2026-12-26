@@ -33,7 +33,7 @@ export function SidebarContent({ onNavigate, bell }: { onNavigate?: () => void; 
 
   return (
     <div className="flex h-full w-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className={cn("shrink-0", collapsed ? "py-3" : "px-4 pt-6 pb-4")}>
+      <div className={cn("shrink-0", collapsed ? "py-3" : "px-4 pt-4 pb-2")}>
         <div className={cn("flex items-center", collapsed ? "flex-col gap-2" : "justify-between gap-2")}>
           <Logo
             href="/dashboard"
@@ -46,7 +46,7 @@ export function SidebarContent({ onNavigate, bell }: { onNavigate?: () => void; 
         </div>
         {/* El negocio, en su recuadro (como el espacio de trabajo de una aplicación). */}
         {!collapsed && (
-          <div className="mt-5 rounded-xl bg-muted px-3 py-2.5">
+          <div className="mt-3 rounded-xl bg-muted px-3 py-2">
             <p className="truncate text-sm font-semibold text-foreground">{business?.name ?? "…"}</p>
             <p className="text-xs text-muted-foreground">{role ? ROLE_LABELS[role] : "…"}</p>
           </div>
@@ -55,7 +55,7 @@ export function SidebarContent({ onNavigate, bell }: { onNavigate?: () => void; 
 
       <SidebarNav label="Panel" groups={[{ label: "Menú", items }]} onNavigate={onNavigate} />
 
-      <div className="space-y-1 border-t border-sidebar-border p-3">
+      <div className="space-y-0.5 border-t border-sidebar-border px-3 py-2">
         {business && (
           <RailTooltip label="Página de reservas">
             <a
@@ -74,7 +74,7 @@ export function SidebarContent({ onNavigate, bell }: { onNavigate?: () => void; 
           </RailTooltip>
         )}
         <InstallAppButton compact={collapsed} />
-        <UserMenu onNavigate={onNavigate} compact={collapsed} />
+        <UserMenu business={business} onNavigate={onNavigate} compact={collapsed} />
         <SidebarActions onSignOut={signOut} />
       </div>
     </div>
