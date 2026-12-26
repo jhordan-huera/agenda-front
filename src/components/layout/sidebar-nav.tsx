@@ -55,13 +55,23 @@ export function SidebarNav({ groups, label, pending, onNavigate }: SidebarNavPro
                       // Una clase fija, no una función: la ayuda del menú encogido (Slot de Radix) sólo junta textos.
                       // La página actual (aria-current, que pone NavLink) va en el tono pálido de la marca.
                       className={cn(
-                        "flex h-10 items-center rounded-xl text-[0.9375rem] whitespace-nowrap text-sidebar-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                        "group/nav flex h-10 items-center rounded-xl text-[0.9375rem] whitespace-nowrap text-sidebar-foreground transition-colors duration-150 ease-out outline-none hover:bg-muted hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                         "aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:hover:bg-sidebar-accent aria-[current=page]:hover:text-sidebar-accent-foreground",
                         collapsed ? "relative w-10 justify-center" : "gap-3 px-3",
                       )}
                     >
-                      <Icon className="size-4 shrink-0" aria-hidden />
-                      {!collapsed && itemLabel}
+                      <Icon
+                        aria-hidden
+                        className={cn(
+                          "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover/nav:scale-110",
+                          !collapsed && "motion-safe:group-hover/nav:translate-x-0.5",
+                        )}
+                      />
+                      {!collapsed && (
+                        <span className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover/nav:translate-x-1">
+                          {itemLabel}
+                        </span>
+                      )}
                       {waiting && (
                         <CountBadge count={waiting.count} className={collapsed ? "absolute top-0.5 right-0 ring-2 ring-sidebar" : "ml-auto"} />
                       )}
