@@ -1,8 +1,7 @@
-import { LogOut, ShieldCheck } from "@/components/icons";
+import { ShieldCheck } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/shared/logo";
 import { UserAvatar } from "@/components/shared/user-avatar";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstallAppButton } from "@/features/install/install-app";
 import { useCurrentUser } from "@/hooks/queries/use-account";
@@ -11,7 +10,7 @@ import { getFullName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminNavPending } from "./admin-nav-pending";
 import { ADMIN_NAV_GROUPS } from "./nav-items";
-import { RailTooltip, SidebarCollapseButton } from "./sidebar-collapse";
+import { RailTooltip, SidebarActions } from "./sidebar-collapse";
 import { useSidebarCollapse } from "./sidebar-collapse-context";
 import { SidebarNav } from "./sidebar-nav";
 import { useSignOut } from "./use-sign-out";
@@ -69,17 +68,7 @@ export function AdminSidebar({ onNavigate, bell }: { onNavigate?: () => void; be
             </span>
           </div>
         )}
-        <RailTooltip label="Cerrar sesión">
-          <Button
-            variant="ghost"
-            aria-label={collapsed ? "Cerrar sesión" : undefined}
-            className={cn("rounded-xl text-muted-foreground", collapsed ? "mx-auto flex size-10 p-0" : "w-full justify-start")}
-            onClick={signOut}
-          >
-            <LogOut /> {!collapsed && "Cerrar sesión"}
-          </Button>
-        </RailTooltip>
-        <SidebarCollapseButton />
+        <SidebarActions onSignOut={signOut} />
       </div>
     </div>
   );
