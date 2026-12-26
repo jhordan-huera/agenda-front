@@ -56,10 +56,10 @@ const PITCH = (who: string, people: string) => `Hola, {nombre}. Soy {remitente},
 const OPTIONS: import("../src/types/index.ts").ProspectOptions = {
   statuses: [
     state("Por contactar", null),
-    state("Contactado", "#dbeafe", { step: "Volver a escribirle", days: 3 }),
-    state("No respondió", "#ffedd5", { step: "Escribirle por última vez", days: 7 }),
-    state("Respondió", "#fef3c7", { step: "Contestarle", days: 0 }),
-    state("Interesado", "#fde68a", { step: "Mostrarle la agenda", days: 1 }, { highlighted: true }),
+    state("Contactado", "#dbeafe", { step: "Volver a escribirle", days: 3 }, { followUpMessages: ["Hola, {nombre}. ¿Retomamos la conversación con {remitente}?", "Hola, {nombre}. ¿Le envío un ejemplo?"] }),
+    state("No respondió", "#ffedd5", { step: "Escribirle por última vez", days: 7 }, { followUpMessages: ["Quería cerrar el tema."] }),
+    state("Respondió", "#fef3c7", { step: "Contestarle", days: 0 }, { followUpMessages: ["Gracias por responder."] }),
+    state("Interesado", "#fde68a", { step: "Mostrarle la agenda", days: 1 }, { highlighted: true, followUpMessages: ["¿Qué horario le conviene?"] }),
     state("Cliente", "#d1fae5", null, { highlighted: true, closed: true }),
     state("No le interesa", "#e5e7eb", null, { closed: true }),
   ],
@@ -374,6 +374,32 @@ ok(!owesStatuses(false), "una hoja que siempre estuvo al día no se toca");
 ok(!owesStatuses(true) && owesStatuses(false) && owesStatuses(false), "al contestar con el código nuevo le toca la lista, hasta que se le ponga");
 statusesSent();
 ok(!owesStatuses(false), "y una sola vez");
+
+console.log("Borradores de WhatsApp según el seguimiento");
+const example = { ...row("Dra. Ana, odontóloga", "Por contactar", TODAY, 2), type: "Odontología" };
+const draftFor = (changes: Partial<typeof example>, messages: string[] = [], options = OPTIONS) => {
+  const person = { ...example, ...changes };
+  const history = messages.map((detail, index) => ({ row: index, date: "22/12/2026", name: person.name, what: options.wrote.name, detail }));
+  return p.contactDraft({ options, prospects: [person], history, excel: null }, person, "Jhordan", TODAY);
+};
+const intro = draftFor({});
+const follow = draftFor({ status: "Contactado" }, [intro.text]);
+ok(intro.text === p.firstMessage(OPTIONS, example, "Jhordan"), "un primer contacto programado conserva la plantilla por especialidad");
+ok(follow.label === "Seguimiento de hoy" && follow.text.startsWith("Hola, Dra. Ana.") && follow.text !== intro.text && follow.previous?.detail === intro.text, "hoy ofrece un seguimiento y conserva el mensaje anterior");
+ok(draftFor({ status: "Contactado", nextDate: "2026-12-20" }).text === follow.text, "un contacto atrasado sin historial de la hoja recibe seguimiento");;
+ok(draftFor({}, [intro.text]).text === follow.text, "respeta un contacto previo aunque no se haya actualizado el estado");
+const secondFollow = draftFor({ status: "Contactado" }, [intro.text, follow.text.replaceAll(" ", "\n")]);
+ok(follow.choices.length === 2 && secondFollow.choices.length === 1 && secondFollow.text === follow.choices[1] && secondFollow.text !== follow.text, "descarta el mensaje usado incluso con otros saltos de línea");
+ok(!draftFor({ status: "Contactado" }, [intro.text, follow.text, secondFollow.text]).text, "agotados los seguimientos, deja escribir a mano");
+const customConfig = d.draftOf(OPTIONS);
+customConfig.statuses[1].followUpMessages = ["Hola, {nombre}, le saluda {remitente}."];
+ok(draftFor({ status: "Contactado" }, [], d.optionsOf(customConfig)).text === "Hola, Dra. Ana, le saluda Jhordan.", "personaliza los seguimientos configurados");
+customConfig.statuses[1].followUpMessages = [" "];
+ok(d.problemOf(customConfig)?.includes("Contactado"), "indica el estado si falta un mensaje");
+const finalDraft = draftFor({ status: "No respondió" }, [intro.text]);
+ok(finalDraft.text.includes("cerrar el tema") && !draftFor({ status: "No respondió" }, [finalDraft.text]).text, "no repite la despedida");
+ok(draftFor({ status: "Interesado" }).text.includes("horario") && draftFor({ status: "Respondió" }).text.includes("Gracias por responder"), "distingue una demostración de una respuesta");
+ok(!draftFor({ status: "No le interesa" }).text && !draftFor({ status: "Cliente" }, [intro.text]).text, "sin propuestas comerciales para cerrados");
 
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");

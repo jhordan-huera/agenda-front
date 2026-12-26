@@ -16,6 +16,7 @@ export interface DraftStatus {
   /** Vacío: sin próximo paso. */
   step: string;
   days: string;
+  followUpMessages?: string[];
 }
 
 export interface OptionsDraft {
@@ -46,7 +47,7 @@ export function draftOf(options: ProspectOptions): OptionsDraft {
   };
 }
 
-export const newStatus = (): DraftStatus => ({ id: newId(), was: null, name: "", color: null, highlighted: false, closed: false, step: "", days: "" });
+export const newStatus = (): DraftStatus => ({ id: newId(), was: null, name: "", color: null, highlighted: false, closed: false, step: "", days: "", followUpMessages: [] });
 export const newKind = () => ({ id: newId(), name: "", status: null });
 export const newPriority = () => ({ id: newId(), was: null, name: "" });
 export const newMessage = (text: string) => ({ id: newId(), rest: false, name: "", words: "", text });
@@ -54,12 +55,13 @@ export const newMessage = (text: string) => ({ id: newId(), rest: false, name: "
 export function optionsOf(draft: OptionsDraft): ProspectOptions {
   const nameOf = (id: string | null) => draft.statuses.find((status) => status.id === id)?.name.trim() ?? "";
   return {
-    statuses: draft.statuses.map(({ name, color, highlighted, closed, step, days }) => ({
+    statuses: draft.statuses.map(({ name, color, highlighted, closed, step, days, followUpMessages }) => ({
       name: name.trim(),
       color,
       highlighted,
       closed,
       followUp: closed || !step.trim() ? null : { step: step.trim(), days: Number(days) },
+      followUpMessages: followUpMessages?.map((text) => text.trim()).filter(Boolean),
     })),
     initialStatus: nameOf(draft.initialStatus),
     wrote: { name: draft.wrote.name.trim(), status: nameOf(draft.wrote.status) },
@@ -77,6 +79,8 @@ const wordsOf = (text: string) =>
 
 /** Lo que se puede avisar antes de guardar; lo demás lo dice la API. */
 export function problemOf(draft: OptionsDraft): string | null {
+  const empty = draft.statuses.find((status) => !status.closed && status.id !== draft.initialStatus && status.followUpMessages?.some((text) => !text.trim()));
+  if (empty) return `Completa o quita el mensaje vacío de «${empty.name}» en Mensajes → Seguimiento.`;
   const wordless = draft.messages.find((message) => !message.rest && wordsOf(message.words).length === 0);
   if (wordless) return `Escribe las palabras de la especialidad del mensaje «${wordless.name.trim() || "sin nombre"}».`;
   return null;

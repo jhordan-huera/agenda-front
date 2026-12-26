@@ -1,5 +1,5 @@
 import { Bell } from "@/components/icons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CountBadge } from "@/components/shared/count-badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -25,15 +25,29 @@ interface NoticeBellProps {
  * (404) o no es para esta cuenta, no se muestra.
  */
 export function NoticeBell({ scope, timezone, align = "end", className }: NoticeBellProps) {
-  const { unread, hidden } = useUnreadNotices(scope);
+  const { unread, hidden, loaded } = useUnreadNotices(scope);
   const [open, setOpen] = useState(false);
+  const icon = useRef<HTMLSpanElement>(null);
+  const previous = useRef<number | null>(null);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = loaded && !hidden ? unread : null;
+    if (before === null || unread <= before || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ring = icon.current?.animate(
+      [0, -15, 12, -7, 4, 0].map((angle) => ({ transform: `rotate(${angle}deg)` })),
+      { duration: 460, easing: "ease-out" },
+    );
+    return () => ring?.cancel();
+  }, [hidden, loaded, unread]);
   if (hidden) return null;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button type="button" variant="ghost" size="icon" aria-label={bellLabel(unread)} className={cn("relative shrink-0 rounded-xl", className)}>
-          <Bell className="size-[1.15rem]" aria-hidden />
+          <span ref={icon} className="origin-top">
+            <Bell className="size-[1.15rem]" aria-hidden />
+          </span>
           <CountBadge count={unread} className="absolute -top-0.5 -right-0.5 ring-2 ring-background" />
         </Button>
       </PopoverTrigger>

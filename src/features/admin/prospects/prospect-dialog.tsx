@@ -12,7 +12,7 @@ import { getWhatsAppUrl } from "@/lib/whatsapp";
 import type { ISODate, ProspectOptions } from "@/types";
 import { CopyPhone } from "./copy-phone";
 import { PriorityField } from "./priority-field";
-import { editProspect, firstMessage, historyOf, nextFor, noteAbout, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
+import { contactDraft, editProspect, historyOf, nextFor, noteAbout, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
 import { useSaveProspects } from "./use-prospects";
 
 interface ProspectDialogProps {
@@ -50,7 +50,7 @@ export function ProspectDialog({ book, prospect, open, onOpenChange, today, send
             )}
           </p>
         </div>
-        <Contact key={`contacto-${prospect.name}`} prospect={prospect} options={book.options} today={today} sender={sender} />
+        <Contact key={`contacto-${prospect.name}`} prospect={prospect} book={book} today={today} sender={sender} />
         <Tracking key={`seguimiento-${prospect.name}`} prospect={prospect} options={book.options} today={today} />
         <History book={book} name={prospect.name} />
       </DialogContent>
@@ -67,17 +67,24 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-function Contact({ prospect, options, today, sender }: { prospect: Prospect; options: ProspectOptions; today: ISODate; sender: string }) {
+function Contact({ prospect, book, today, sender }: { prospect: Prospect; book: ProspectsBook; today: ISODate; sender: string }) {
+  const { options } = book;
+  const draft = contactDraft(book, prospect, sender, today);
   const save = useSaveProspects();
   const [panel, setPanel] = useState<"message" | "note" | null>(null);
-  const [message, setMessage] = useState(() => firstMessage(options, prospect, sender));
+  // Las actualizaciones de la hoja no deben reemplazar un texto que se está editando.
+  const [edited, setEdited] = useState<string | null>(null);
+  const message = edited ?? draft.text;
+  const choice = draft.choices.indexOf(message);
+  const tooLong = message.trim().length > 2000;
   const [kind, setKind] = useState(options.noteKinds[0].name);
   const [detail, setDetail] = useState("");
   const url = getWhatsAppUrl(prospect.phone, DEFAULT_TIMEZONE, message.trim());
 
   const sent = () => {
     setPanel(null);
-    save.mutate({ change: (book) => wroteTo(book, prospect.name, message, today) });
+    save.mutate({ change: (current) => wroteTo(current, prospect.name, message, today) });
+    setEdited(null);
   };
   const addNote = (event: FormEvent) => {
     event.preventDefault();
@@ -101,14 +108,36 @@ function Contact({ prospect, options, today, sender }: { prospect: Prospect; opt
       {!url && <p className="text-sm text-muted-foreground">Sin un celular válido no se le puede escribir: corrígelo en el Excel o en la hoja.</p>}
       {panel === "message" && url && (
         <div className="space-y-3">
-          <FormField label="Mensaje" hint="Se abre tu WhatsApp con este texto y lo envías tú. Aquí queda anotado.">
-            {(field) => <Textarea {...field} rows={12} value={message} onChange={(event) => setMessage(event.target.value)} />}
+          {draft.previous && (
+            <details className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+              <summary className="cursor-pointer font-medium">Mensaje anterior · {draft.previous.date || "Sin fecha"}</summary>
+              <p className="mt-2 leading-relaxed break-words">{draft.previous.detail}</p>
+            </details>
+          )}
+          <FormField label={draft.label} error={tooLong ? "Acorta el mensaje a 2.000 caracteres para guardarlo en el historial." : undefined} hint="Al abrir WhatsApp se registra el texto en el historial. Tú decides si lo envías.">
+            {(field) => (
+              <Textarea {...field} rows={5} placeholder="Escribe un mensaje para este negocio" value={message} onChange={(event) => setEdited(event.target.value)} />
+            )}
           </FormField>
-          <Button asChild>
-            <a href={url} target="_blank" rel="noopener noreferrer" onClick={sent}>
-              <ExternalLink /> Abrir WhatsApp
-            </a>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {message.trim() && !tooLong ? (
+              <Button asChild>
+                <a href={url} target="_blank" rel="noopener noreferrer" onClick={sent}>
+                  <ExternalLink /> Abrir WhatsApp
+                </a>
+              </Button>
+            ) : (
+              <Button disabled><ExternalLink /> Abrir WhatsApp</Button>
+            )}
+            {choice >= 0 && draft.choices.length > 1 && (
+              <Button variant="outline" onClick={() => setEdited(draft.choices[(choice + 1) % draft.choices.length])}>
+                Otra sugerencia
+              </Button>
+            )}
+            {choice < 0 && edited !== null && draft.text && edited !== draft.text && (
+              <Button variant="ghost" onClick={() => setEdited(null)}>Restaurar sugerencia</Button>
+            )}
+          </div>
         </div>
       )}
       {panel === "note" && (

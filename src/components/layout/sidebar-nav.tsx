@@ -25,11 +25,11 @@ export function SidebarNav({ groups, label, pending, onNavigate }: SidebarNavPro
   const baseId = useId();
 
   return (
-    <nav aria-label={label} className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-2">
+    <nav aria-label={label} className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-1.5">
       {groups.map((group, index) => {
         const titleId = `${baseId}-${index}`;
         return (
-          <div key={group.label} role="group" aria-labelledby={titleId} className={cn(index > 0 && (collapsed ? "mt-2" : "mt-4"))}>
+          <div key={group.label} role="group" aria-labelledby={titleId} className={cn(index > 0 && (collapsed ? "mt-2" : "mt-2.5"))}>
             {collapsed ? (
               <>
                 <span id={titleId} className="sr-only">
@@ -42,7 +42,7 @@ export function SidebarNav({ groups, label, pending, onNavigate }: SidebarNavPro
                 {group.label}
               </p>
             )}
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {group.items.map(({ to, label: itemLabel, icon: Icon, end }) => {
                 const waiting = pending?.[to]?.count ? pending[to] : null;
                 return (
@@ -55,9 +55,10 @@ export function SidebarNav({ groups, label, pending, onNavigate }: SidebarNavPro
                       // Una clase fija, no una función: la ayuda del menú encogido (Slot de Radix) sólo junta textos.
                       // La página actual (aria-current, que pone NavLink) va en el tono pálido de la marca.
                       className={cn(
-                        "group/nav flex h-10 items-center rounded-xl text-[0.9375rem] whitespace-nowrap text-sidebar-foreground transition-colors duration-150 ease-out outline-none hover:bg-muted hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                        "group/nav relative flex h-10 items-center rounded-xl text-[0.9375rem] whitespace-nowrap text-sidebar-foreground transition-colors duration-150 ease-out outline-none hover:bg-muted hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                         "aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:hover:bg-sidebar-accent aria-[current=page]:hover:text-sidebar-accent-foreground",
-                        collapsed ? "relative w-10 justify-center" : "gap-3 px-3",
+                        "aria-[current=page]:before:absolute aria-[current=page]:before:left-0 aria-[current=page]:before:h-4 aria-[current=page]:before:w-[3px] aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-current",
+                        collapsed ? "w-10 justify-center" : "gap-3 px-3 lg:h-9",
                       )}
                     >
                       <SidebarItemContent icon={Icon} label={itemLabel} />
