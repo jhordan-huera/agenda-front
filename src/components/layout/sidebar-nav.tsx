@@ -3,7 +3,7 @@ import { NavLink } from "react-router";
 import { CountBadge } from "@/components/shared/count-badge";
 import { cn } from "@/lib/utils";
 import type { NavGroup, NavPending } from "./nav-items";
-import { RailTooltip } from "./sidebar-collapse";
+import { RailTooltip, SidebarItemContent } from "./sidebar-collapse";
 import { useSidebarCollapse } from "./sidebar-collapse-context";
 
 interface SidebarNavProps {
@@ -60,18 +60,7 @@ export function SidebarNav({ groups, label, pending, onNavigate }: SidebarNavPro
                         collapsed ? "relative w-10 justify-center" : "gap-3 px-3",
                       )}
                     >
-                      <Icon
-                        aria-hidden
-                        className={cn(
-                          "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover/nav:scale-110",
-                          !collapsed && "motion-safe:group-hover/nav:translate-x-0.5",
-                        )}
-                      />
-                      {!collapsed && (
-                        <span className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover/nav:translate-x-1">
-                          {itemLabel}
-                        </span>
-                      )}
+                      <SidebarItemContent icon={Icon} label={itemLabel} />
                       {waiting && (
                         <CountBadge count={waiting.count} className={collapsed ? "absolute top-0.5 right-0 ring-2 ring-sidebar" : "ml-auto"} />
                       )}

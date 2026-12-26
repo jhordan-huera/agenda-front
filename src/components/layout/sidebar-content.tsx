@@ -1,9 +1,8 @@
-import { ExternalLink, LogOut } from "@/components/icons";
+import { ExternalLink } from "@/components/icons";
 import type { ReactNode } from "react";
 import { BusinessLogoMark } from "@/components/shared/business-logo-mark";
 import { Logo } from "@/components/shared/logo";
 import { APP_NAME } from "@/lib/constants/app";
-import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/features/auth/use-permissions";
 import { InstallAppButton } from "@/features/install/install-app";
 import { useMultiAgendaAccess } from "@/features/professionals/use-agendas";
@@ -11,7 +10,7 @@ import { useCurrentBusiness } from "@/hooks/queries/use-account";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
-import { RailTooltip, SidebarCollapseButton } from "./sidebar-collapse";
+import { RailTooltip, SidebarActions } from "./sidebar-collapse";
 import { useSidebarCollapse } from "./sidebar-collapse-context";
 import { SidebarNav } from "./sidebar-nav";
 import { useSignOut } from "./use-sign-out";
@@ -76,17 +75,7 @@ export function SidebarContent({ onNavigate, bell }: { onNavigate?: () => void; 
         )}
         <InstallAppButton compact={collapsed} />
         <UserMenu onNavigate={onNavigate} compact={collapsed} />
-        <RailTooltip label="Cerrar sesión">
-          <Button
-            variant="ghost"
-            aria-label={collapsed ? "Cerrar sesión" : undefined}
-            className={cn("rounded-xl text-muted-foreground", collapsed ? "mx-auto flex size-10 p-0" : "w-full justify-start")}
-            onClick={signOut}
-          >
-            <LogOut /> {!collapsed && "Cerrar sesión"}
-          </Button>
-        </RailTooltip>
-        <SidebarCollapseButton />
+        <SidebarActions onSignOut={signOut} />
       </div>
     </div>
   );
