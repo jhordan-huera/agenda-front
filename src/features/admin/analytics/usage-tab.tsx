@@ -19,6 +19,8 @@ const STICKY_CELL = "sticky left-0 z-10 bg-card px-3 shadow-[inset_-1px_0_0_var(
 const HEAD = "px-3 py-2.5 align-bottom text-xs leading-tight font-medium text-muted-foreground";
 const ROW = "[&>*]:border-b [&>*]:border-border/60 last:[&>*]:border-b-0";
 
+const VALUE_HEADS = ["Citas gestionadas", "Reservas online", "Recordatorios", "Confirmaciones", "Cancelaciones con tiempo", "Inasistencias antes → después"];
+
 function CopyLine({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -136,7 +138,7 @@ function AdoptionCard({ snapshot, notes }: { snapshot: AnalyticsSnapshot; notes:
  * Pestaña «Uso y valor» (spec 016; ordenada en la spec 066): arriba, la adopción de cada función junto a cómo terminaron
  * las citas y quién las agendó, con la misma altura; las frases para ventas (sin las que dan 0); y las tablas de qué
  * funciones usa cada negocio activo y del valor del periodo (las inasistencias antes y después de los recordatorios o
- * «Confirmo que voy», sólo con datos suficientes), con el nombre fijo al desplazarse de lado.
+ * «Confirmo que voy», sólo con datos suficientes), con el nombre fijo al desplazarse de lado (en el celular, una tarjeta por negocio).
  */
 export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
   const active = snapshot.businesses
@@ -175,7 +177,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
           <CardTitle>Funciones de cada negocio</CardTitle>
           <CardDescription>Qué usó cada negocio activo en el periodo. Pasa el puntero por una función para ver qué cuenta.</CardDescription>
         </CardHeader>
-        <div className="relative overflow-x-auto">
+        <div className="table-cards relative overflow-x-auto">
           <table className="w-full min-w-[60rem] border-separate border-spacing-0 text-sm">
             <caption className="sr-only">Funciones que usó cada negocio activo</caption>
             <thead>
@@ -195,7 +197,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
                 <tr key={business.id} className={ROW}>
                   <NameCell business={business} />
                   {FEATURE_KEYS.map((key) => (
-                    <td key={key} className="px-3 py-2.5 text-center">
+                    <td key={key} data-label={featureLabel(key, snapshot)} className="px-3 py-2.5 text-center">
                       {business.features[key] ? (
                         <Check className="mx-auto size-4 text-ink" aria-label="Sí" />
                       ) : (
@@ -220,7 +222,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
           <CardTitle>Valor del periodo</CardTitle>
           <CardDescription>Lo que Agenda360 le dio a cada negocio activo.</CardDescription>
         </CardHeader>
-        <div className="relative overflow-x-auto">
+        <div className="table-cards relative overflow-x-auto">
           <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
             <caption className="sr-only">Valor del periodo de cada negocio activo</caption>
             <thead>
@@ -228,7 +230,7 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
                 <th scope="col" className={cn(STICKY_HEAD, HEAD, "w-48 text-left")}>
                   Negocio
                 </th>
-                {["Citas gestionadas", "Reservas online", "Recordatorios", "Confirmaciones", "Cancelaciones con tiempo", "Inasistencias antes → después"].map((label) => (
+                {VALUE_HEADS.map((label) => (
                   <th key={label} scope="col" className={cn(HEAD, "text-right")}>
                     {label}
                   </th>
@@ -243,11 +245,11 @@ export function UsageTab({ snapshot }: { snapshot: AnalyticsSnapshot }) {
                   <tr key={business.id} className={ROW}>
                     <NameCell business={business} />
                     {[value.appointments, value.online, value.reminders, value.confirmations, value.timelyCancellations].map((amount, index) => (
-                      <td key={index} className="px-3 py-2.5 text-right tabular-nums">
+                      <td key={index} data-label={VALUE_HEADS[index]} className="px-3 py-2.5 text-right tabular-nums">
                         {formatCount(amount)}
                       </td>
                     ))}
-                    <td className={cn("px-3 py-2.5 text-right tabular-nums", improved && "font-semibold text-emerald-700 dark:text-emerald-300")}>
+                    <td data-label={VALUE_HEADS[5]} className={cn("px-3 py-2.5 text-right tabular-nums", improved && "font-semibold text-emerald-700 dark:text-emerald-300")}>
                       {beforeAfter(business)}
                       {value.since && value.noShowBefore !== null && (
                         <span className="block text-[0.6875rem] font-normal text-muted-foreground">desde el {formatDate(value.since, "d MMM")}</span>

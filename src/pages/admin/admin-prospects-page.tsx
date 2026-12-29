@@ -16,7 +16,7 @@ import { ProspectDialog } from "@/features/admin/prospects/prospect-dialog";
 import { ALL, ProspectFilters } from "@/features/admin/prospects/prospect-filters";
 import { ProspectList } from "@/features/admin/prospects/prospect-list";
 import { ProspectOptionsDialog } from "@/features/admin/prospects/prospect-options-dialog";
-import { filtersFor, isOfType, matches, repeatedNames, typesOf, type Prospect, type ProspectFilter } from "@/features/admin/prospects/prospects";
+import { activePriority, filtersFor, isOfType, isToContact, matches, repeatedNames, typesOf, type Prospect, type ProspectFilter } from "@/features/admin/prospects/prospects";
 import { UpdateSheetDialog } from "@/features/admin/prospects/update-sheet-dialog";
 import { prospectsBlob, prospectsErrorText, useProspects, useSaveProspects, useWarnWhileSaving, workbookOf } from "@/features/admin/prospects/use-prospects";
 import { useUploadProspects } from "@/features/admin/prospects/use-upload-prospects";
@@ -26,7 +26,6 @@ import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getZonedNow } from "@/lib/time";
 
 const NO_PRIORITY = "none";
-const isOfPriority = (prospect: Prospect, value: string) => value === ALL || (prospect.priority ?? NO_PRIORITY) === value;
 
 /**
  * /admin → Prospectos: los negocios a quienes ofrecer Agenda360, con su estado y su historial. Viven en un Excel del
@@ -63,6 +62,9 @@ export default function AdminProspectsPage() {
   const found = book ? all.filter((prospect) => matches(prospect, "all", search, today, book.options)) : [];
   const types = typesOf(all);
   const priorityOptions = [...(book?.options.priorities ?? []).map((name) => ({ value: name, label: name })), { value: NO_PRIORITY, label: "Sin prioridad" }];
+  // Sólo los que faltan por contactar tienen prioridad: filtrar por ella no trae a los que ya se contactó.
+  const isOfPriority = (prospect: Prospect, value: string) =>
+    value === ALL || (book !== null && isToContact(prospect, book.options) && (activePriority(prospect, book.options) ?? NO_PRIORITY) === value);
   const priorities = priorityOptions.filter((option) => all.some((prospect) => isOfPriority(prospect, option.value)));
   // Si el último de una especialidad, una prioridad o un estado pasó a otro, su filtro ya no está: vuelve a «Todos».
   const type = types.some((option) => option.type === chosenType) ? chosenType : ALL;
@@ -239,7 +241,7 @@ export default function AdminProspectsPage() {
             <EmptyState
               icon={Search}
               title="Sin resultados"
-              description={filter === "due" ? "No tienes nada pendiente para hoy." : "Ningún negocio coincide con la búsqueda y los filtros."}
+              description={filter === "due" ? "No tienes nada pendiente para hoy." : priority !== ALL ? "No queda ninguno por contactar con esa prioridad y esos filtros." : "Ningún negocio coincide con la búsqueda y los filtros."}
               action={
                 <Button variant="outline" onClick={clearFilters}>
                   Quitar los filtros

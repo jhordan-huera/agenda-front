@@ -531,3 +531,93 @@ html:has([data-landing]) {
     animation: none;
   }
 }
+
+/*
+ * Tablas en tarjetas (2026-12-29): `table-cards` va en la caja de la tabla. Si la caja mide menos de 52rem (el celular, la tableta o un
+ * computador con el menú al lado), cada fila es una tarjeta: la primera celda (`th`, o `data-card="title"`) es su título y las demás
+ * llevan su nombre, el de `data-label`. `data-card="hide"` no sale y una fila `data-card="full"` ocupa todo el ancho. Con
+ * `table-cards-flush`, sin el margen de alrededor.
+ */
+.table-cards {
+  container: table-cards / inline-size;
+}
+@container table-cards (width < 52rem) {
+  .table-cards table {
+    display: block;
+    min-width: 0;
+  }
+  .table-cards thead,
+  .table-cards [data-card="hide"],
+  .table-cards td:empty {
+    display: none;
+  }
+  .table-cards :is(tbody, tfoot) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+  .table-cards tfoot {
+    padding-top: 0;
+  }
+  .table-cards-flush tbody {
+    padding: 0;
+  }
+  .table-cards tr {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.375rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+  }
+  .table-cards tr[data-card="full"] {
+    grid-column: 1 / -1;
+  }
+  .table-cards tr > :is(th, td) {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: auto;
+    max-width: none;
+    padding: 0.375rem 0.75rem;
+    border: 0;
+    box-shadow: none;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .table-cards tr > :is(th, [data-card="title"]) {
+    display: block;
+    margin-bottom: 0.375rem;
+    padding-block: 0.625rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .table-cards tr > th a {
+    max-width: 100%;
+  }
+  .table-cards tr[data-card="full"] > td {
+    display: block;
+    padding: 0;
+    text-align: left;
+  }
+  .table-cards td[data-label]::before {
+    flex: 0 1 auto;
+    max-width: 55%;
+    color: var(--muted-foreground);
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-align: left;
+    overflow-wrap: normal;
+  }
+  .table-cards td[data-label] > * {
+    min-width: 0;
+    margin-inline: 0;
+  }
+  .table-cards td[data-label] > div {
+    flex: 1;
+  }
+}

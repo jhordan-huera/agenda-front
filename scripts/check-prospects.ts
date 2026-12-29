@@ -254,6 +254,10 @@ ok(valuesOf(p.editProspect(book, "Uno", { status: "Por contactar", nextStep: "",
 ok(valuesOf(p.wroteTo(book, "Uno", "Hola", TODAY)) === JSON.stringify([{ status: "Contactado", nextStep: "Volver a escribirle", nextDate: "2026-12-28" }]), "escribirle no la reescribe");
 const ranked = [people[1], { ...people[1], name: "m", priority: "Media", row: 9 }, { ...people[1], name: "z", priority: "Alta", row: 10 }];
 ok(groupsOf(ranked) === "Sin próximo paso: zmb", "sin fecha, primero la alta", groupsOf(ranked));
+const mixed = [{ ...people[3], priority: "Alta" }, row("n", "Por contactar", null, 11), { ...row("f", "Por contactar", "2027-01-15", 12), priority: "Alta" }, { ...row("w", "Por contactar", "2026-12-01", 13), priority: "Baja" }, { ...row("q", "Por contactar", null, 14), priority: "Alta" }];
+ok(groupsOf(mixed) === "Por contactar: qwnf, Para hoy: d", "los que faltan por contactar van antes que los de hoy, por prioridad, y al final el que espera a una fecha", groupsOf(mixed));
+ok(p.filtersFor(mixed, TODAY, OPTIONS).map((f) => f.label).join() === "Todos,Por contactar,Para hoy,Contactado", "y su filtro, el primero");
+ok(p.activePriority(mixed[0], OPTIONS) === null && p.activePriority(mixed[4], OPTIONS) === "Alta", "uno ya contactado no muestra prioridad");
 
 console.log("Las prioridades de un Excel");
 const list = await bookOf(patchWorkbook(template, p.excelCells(blank, [...p.addProspect(blank, business("Uno", { notes: "Agenda por WhatsApp." })), ...p.addProspect(blank, business("Dos", { phone: "0990000002", notes: "Lo atendió Ana" })), ...p.addProspect(blank, business("Tres", { phone: "0990000003", priority: "Baja", notes: "Ya tiene" })), ...p.addProspect(blank, business("Cuatro", { phone: "0990000004" }))])));
@@ -330,7 +334,7 @@ ok(custom.prospects[0].status === "Nuevo" && custom.prospects[3].priority === "M
 ok(after(custom, p.wroteTo(custom, "N1", "Hola", TODAY))[0] === "Le mandé|Llamar|2026-12-25" && p.wroteTo(custom, "N1", "Hola", TODAY)[0].op === "log" && (p.wroteTo(custom, "N1", "Hola", TODAY)[0] as { what: string }).what === "Le mandé mensaje", "lo que se anota al escribirle, su estado y su próximo paso");
 ok(after(custom, p.noteAbout(custom, "N1", "Vino", "", TODAY))[0] === "Fin||", "una anotación puede cerrar");
 ok(after(custom, p.wroteTo(custom, "N2", "Hola", TODAY))[1].startsWith("Contactado|"), "un estado que ya no está en la lista se queda como está");
-ok(p.groupProspects(custom.prospects, TODAY, own).map((group) => `${group.title} ${group.prospects.length}`).join() === "Para hoy 1,Sin próximo paso 2,Cerrados 1", "sólo cierra el que dice que cierra", p.groupProspects(custom.prospects, TODAY, own));
+ok(p.groupProspects(custom.prospects, TODAY, own).map((group) => `${group.title} ${group.prospects.length}`).join() === "Nuevo 1,Para hoy 1,Sin próximo paso 1,Cerrados 1", "sólo cierra el que dice que cierra", p.groupProspects(custom.prospects, TODAY, own));
 
 console.log("Cambiar la configuración");
 const draft = d.draftOf(OPTIONS);
@@ -424,20 +428,25 @@ const crowd = [
   lead("Espera", "Por contactar", { nextDate: "28/12/2026", notes: "Prioridad alta." }),
 ];
 let day = dailyList(listOf(crowd), CAPS, TODAY);
-ok(names(day) === "Atrasado,Para hoy,Nuevo alta,Nuevo baja" && day.followUps === 2 && day.fresh === 2 && day.written === 0, "primero los seguimientos, el más atrasado antes; después los nuevos por prioridad", names(day));
-ok(names(dailyList(listOf(crowd), { limit: 3, maxNew: 2 }, TODAY)) === "Atrasado,Para hoy,Nuevo alta" && names(dailyList(listOf(crowd), { limit: 9, maxNew: 0 }, TODAY)) === "Atrasado,Para hoy", "respeta el total y los nuevos");
+ok(names(day) === "Nuevo alta,Nuevo baja,Atrasado,Para hoy" && day.followUps === 2 && day.fresh === 2 && day.written === 0, "primero los nuevos por prioridad; después los seguimientos, el más atrasado antes", names(day));
+ok(names(dailyList(listOf(crowd), { limit: 3, maxNew: 2 }, TODAY)) === "Nuevo alta,Nuevo baja,Atrasado" && names(dailyList(listOf(crowd), { limit: 9, maxNew: 0 }, TODAY)) === "Atrasado,Para hoy", "respeta el total y los nuevos");
+const busy = [...Array(8)].map((_, at) => lead(`S${at}`, "Contactado", { nextStep: "x", nextDate: "20/12/2026" }));
+ok(names(dailyList(listOf([...busy, ...crowd]), CAPS, TODAY)) === "Nuevo alta,Nuevo baja,S0,S1", "muchos seguimientos no les quitan los lugares a los nuevos");
+ok(names(dailyList(listOf(busy), CAPS, TODAY)) === "S0,S1,S2,S3", "sin nuevos, sus lugares son para los seguimientos");
+const samePhone = [lead("N1", "Por contactar", { phone: "0990000091" }), lead("N2", "Por contactar", { phone: "0990000092" }), lead("S", "Contactado", { phone: "0990000092", nextStep: "x", nextDate: "20/12/2026" })];
+ok(names(dailyList(listOf(samePhone), { limit: 2, maxNew: 1 }, TODAY)) === "N1,S", "un nuevo que no entró no le quita el lugar a otro con su celular");
 let live = listOf(crowd);
 live = p.applyOps(live, p.wroteTo(live, "Nuevo alta", "Hola", TODAY));
 day = dailyList(live, CAPS, TODAY);
-ok(names(day) === "Atrasado,Para hoy,Nuevo baja" && day.written === 1, "al escribirle a uno, sale; y no entra otro en su lugar", [names(day), day.written]);
+ok(names(day) === "Nuevo baja,Atrasado,Para hoy" && day.written === 1, "al escribirle a uno, sale; y no entra otro en su lugar", [names(day), day.written]);
 live = p.applyOps(live, p.wroteTo(live, "Atrasado", "Hola", TODAY));
 live = p.applyOps(live, p.wroteTo(live, "Nuevo baja", "Hola", TODAY));
 day = dailyList(live, CAPS, TODAY);
 ok(names(day) === "Para hoy" && day.written === 3, "lo escrito hoy cuenta en los dos topes", [names(day), day.written]);
-ok(names(dailyList(live, { limit: 10, maxNew: 2 }, "2026-12-25")) === "Para hoy,Mañana,Nuevo sin", "al otro día empieza de cero", names(dailyList(live, { limit: 10, maxNew: 2 }, "2026-12-25")));
+ok(names(dailyList(live, { limit: 10, maxNew: 2 }, "2026-12-25")) === "Nuevo sin,Para hoy,Mañana", "al otro día empieza de cero", names(dailyList(live, { limit: 10, maxNew: 2 }, "2026-12-25")));
 const answered = listOf([lead("Contestó", "Respondió", { nextStep: "x", nextDate: "24/12/2026" })], [wroteOn("Contestó", "24/12/2026")]);
 ok(names(dailyList(answered, CAPS, TODAY)) === "", "a quien ya se le escribió hoy no se le repite, aunque su fecha sea hoy");
-ok(names(dailyList(listOf(crowd), CAPS, TODAY, { optOuts: ["+593991000005"], skipped: ({ name }) => name === "Nuevo alta" })) === "Para hoy,Nuevo baja,Nuevo sin", "ni quien pidió BAJA ni quien se saltó hoy; entra el siguiente");
+ok(names(dailyList(listOf(crowd), CAPS, TODAY, { optOuts: ["+593991000005"], skipped: ({ name }) => name === "Nuevo alta" })) === "Nuevo baja,Nuevo sin,Para hoy", "ni quien pidió BAJA ni quien se saltó hoy; entra el siguiente");
 const twin = listOf([lead("A", "Por contactar", { phone: "0991111111" }), lead("B", "Por contactar", { phone: "+593 99 111 1111" })]);
 ok(names(dailyList(twin, CAPS, TODAY)) === "A" && names(dailyList(p.applyOps(twin, p.wroteTo(twin, "A", "Hola", TODAY)), CAPS, TODAY)) === "", "dos negocios con el mismo celular: un solo mensaje");
 const { readSkipped, saveSkipped, skipMark } = await import("../src/features/admin/prospects/skipped-today.ts");

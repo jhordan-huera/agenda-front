@@ -374,12 +374,12 @@ function Daily({ draft: { daily }, change }: TabProps) {
   const set = (values: Partial<typeof daily>) => change({ daily: { ...daily, ...values } });
   return (
     <div className="grid gap-5">
-      <p className="text-sm text-muted-foreground">A cuántos escribirles en un día. Primero van los seguimientos y después los nuevos. Pocos al día cuidan tu número.</p>
+      <p className="text-sm text-muted-foreground">A cuántos escribirles en un día. Primero van los nuevos, con sus lugares reservados, y después los seguimientos. Pocos al día cuidan tu número.</p>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <FormField label="Negocios al día" hint="Hasta 30.">
           {(field) => <Input {...field} type="number" inputMode="numeric" min={1} max={30} value={daily.limit} onChange={(event) => set({ limit: event.target.value })} />}
         </FormField>
-        <FormField label="De ésos, nuevos" hint="A quienes les escribes por primera vez.">
+        <FormField label="Reservados para nuevos" hint="Los que faltan por contactar. Si no alcanzan, siguen los seguimientos.">
           {(field) => <Input {...field} type="number" inputMode="numeric" min={0} max={30} value={daily.maxNew} onChange={(event) => set({ maxNew: event.target.value })} />}
         </FormField>
       </div>

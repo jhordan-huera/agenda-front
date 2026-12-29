@@ -440,7 +440,7 @@ function MonthsTable({ rows, selected, onSelect }: MonthsChartProps) {
         <CardTitle>Mes por mes</CardTitle>
         <CardDescription>Todas las cifras de cada mes, del más reciente al más viejo.</CardDescription>
       </CardHeader>
-      <div className="relative overflow-x-auto">
+      <div className="table-cards relative overflow-x-auto">
         <table className="w-full min-w-[52rem] border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Las cifras de cada mes, del más reciente al más viejo</caption>
           <thead>
@@ -487,7 +487,7 @@ function MonthsTable({ rows, selected, onSelect }: MonthsChartProps) {
                     {chosen && <span className="sr-only"> (elegido)</span>}
                   </th>
                   {cells.map((value, index) => (
-                    <td key={head[index]} className={cn("px-3 py-2.5 text-right tabular-nums", !row.ready && "text-muted-foreground")}>
+                    <td key={head[index]} data-label={head[index]} className={cn("px-3 py-2.5 text-right tabular-nums", !row.ready && "text-muted-foreground")}>
                       {row.ready ? value : index === 0 ? "Sin preparar" : "—"}
                     </td>
                   ))}

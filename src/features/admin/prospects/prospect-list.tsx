@@ -5,7 +5,7 @@ import { addDaysISO } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ISODate, ProspectOptions } from "@/types";
 import { CopyPhone } from "./copy-phone";
-import { groupProspects, isDue, type Prospect } from "./prospects";
+import { activePriority, groupProspects, isDue, type Prospect } from "./prospects";
 
 /** «Hoy», «Mañana», «Atrasado: 20 dic» o «26 dic». */
 function whenText(date: ISODate, today: ISODate): string {
@@ -22,26 +22,31 @@ interface ProspectListProps {
   onOpen: (prospect: Prospect) => void;
 }
 
-/** Los negocios (specs 075 y 076) por lo que toca hacer: los de hoy, los que tienen fecha, los demás y los cerrados. */
+/**
+ * Los negocios (specs 075 y 076) por lo que toca hacer: los que faltan por contactar, los de hoy, los que tienen fecha, los demás y los
+ * cerrados. Una fila por negocio donde cabe entera; en el celular y la tableta, una tarjeta cada uno.
+ */
 export function ProspectList({ prospects, options, today, onOpen }: ProspectListProps) {
   return (
-    <div className="@container overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
-      {groupProspects(prospects, today, options).map((group) => (
-        <section key={group.title} aria-label={group.title} className="border-b last:border-b-0">
-          <h2 className="flex items-center justify-between gap-3 border-b bg-muted/60 px-4 py-2 text-xs font-semibold text-muted-foreground">
-            {group.title}
-            <span className="tabular-nums">
-              {group.prospects.length}
-              <span className="sr-only"> {group.prospects.length === 1 ? "negocio" : "negocios"}</span>
-            </span>
-          </h2>
-          <ul className="divide-y">
-            {group.prospects.map((prospect) => (
-              <ProspectRow key={prospect.row} prospect={prospect} options={options} today={today} onOpen={onOpen} />
-            ))}
-          </ul>
-        </section>
-      ))}
+    <div className="@container">
+      <div className="space-y-6 text-card-foreground @3xl:space-y-0 @3xl:overflow-hidden @3xl:rounded-xl @3xl:bg-card @3xl:ring-1 @3xl:ring-foreground/10">
+        {groupProspects(prospects, today, options).map((group) => (
+          <section key={group.title} aria-label={group.title} className="@3xl:border-b @3xl:last:border-b-0">
+            <h2 className="flex items-center justify-between gap-3 pb-2 text-sm font-semibold @3xl:border-b @3xl:bg-muted/60 @3xl:px-4 @3xl:py-2 @3xl:text-xs @3xl:text-muted-foreground">
+              {group.title}
+              <span className="tabular-nums">
+                {group.prospects.length}
+                <span className="sr-only"> {group.prospects.length === 1 ? "negocio" : "negocios"}</span>
+              </span>
+            </h2>
+            <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:block @3xl:divide-y">
+              {group.prospects.map((prospect) => (
+                <ProspectRow key={prospect.row} prospect={prospect} options={options} today={today} onOpen={onOpen} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -52,7 +57,7 @@ function ProspectRow({ prospect, options, today, onOpen }: { prospect: Prospect;
   const due = isDue(prospect, today, options);
   const highlighted = options.statuses.some((status) => status.highlighted && status.name === prospect.status);
   return (
-    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/40 @3xl:grid-cols-[minmax(0,1.5fr)_9.5rem_8rem_minmax(0,1fr)] @3xl:py-2.5">
+    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-4 gap-y-2 rounded-xl bg-card p-4 ring-1 ring-foreground/10 hover:bg-muted/40 @3xl:gap-y-1 @3xl:rounded-none @3xl:bg-transparent @3xl:px-4 @3xl:ring-0 @3xl:hover:bg-muted/40 @3xl:grid-cols-[minmax(0,1.5fr)_9.5rem_8rem_minmax(0,1fr)] @3xl:py-2.5">
       <div className="min-w-0 @max-3xl:col-span-2">
         <button
           type="button"
@@ -65,7 +70,7 @@ function ProspectRow({ prospect, options, today, onOpen }: { prospect: Prospect;
       </div>
       <CopyPhone prospect={prospect} className="relative z-10" />
       <div className="flex flex-col items-end gap-1 @3xl:items-start">
-        <PriorityMark priority={prospect.priority} priorities={options.priorities} />
+        <PriorityMark priority={activePriority(prospect, options)} priorities={options.priorities} />
         <Badge variant={highlighted ? "default" : "secondary"}>{prospect.status}</Badge>
       </div>
       {prospect.nextStep || when ? (

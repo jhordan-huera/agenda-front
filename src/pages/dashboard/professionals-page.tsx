@@ -254,16 +254,16 @@ function ProfessionalCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <dl className="grid gap-1.5 border-t pt-4 text-sm">
+      <dl className="grid grid-cols-1 gap-1.5 border-t pt-4 text-sm">
         <div className="flex items-center gap-2 text-muted-foreground">
           <UserRound className="size-4 shrink-0" aria-hidden />
           <dt className="sr-only">Usuario</dt>
-          <dd className="truncate">{member ? `${member.firstName} ${member.lastName} (entra al sistema)` : "Sin usuario"}</dd>
+          <dd className="min-w-0 [overflow-wrap:anywhere]">{member ? `${member.firstName} ${member.lastName} (entra al sistema)` : "Sin usuario"}</dd>
         </div>
         <div className="flex items-center gap-2 text-muted-foreground">
           <Mail className="size-4 shrink-0" aria-hidden />
           <dt className="sr-only">Avisos</dt>
-          <dd className="truncate">
+          <dd className="min-w-0 [overflow-wrap:anywhere]">
             {professional.email
               ? `${professional.email}${professional.dailyAgenda ? " · agenda diaria" : ""}`
               : "Sin avisos por email"}
@@ -272,7 +272,7 @@ function ProfessionalCard({
         <div className="flex items-center gap-2 text-muted-foreground">
           <Landmark className="size-4 shrink-0" aria-hidden />
           <dt className="sr-only">Cobro por transferencia</dt>
-          <dd className="truncate">{describeBankAccounts(professional)}</dd>
+          <dd className="min-w-0 [overflow-wrap:anywhere]">{describeBankAccounts(professional)}</dd>
         </div>
         <div>
           <dt className="sr-only">Servicios</dt>

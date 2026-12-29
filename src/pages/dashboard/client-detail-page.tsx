@@ -179,8 +179,8 @@ export default function ClientDetailPage() {
               <p className="px-4 pb-8 text-center text-sm text-muted-foreground">Todavía no hay citas en el historial.</p>
             ) : (
               <>
-                {/* En el móvil, tarjetas como las de "Próximas citas"; desde sm, la tabla. */}
-                <ul className="px-1 pb-3 sm:hidden">
+                {/* En el móvil, tarjetas como las de "Próximas citas"; desde sm, la tabla (menos con el menú al lado y poco ancho). */}
+                <ul className="px-1 pb-3 sm:hidden lg:max-xl:block">
                   {history.map((appointment) => (
                     <AppointmentListItem
                       key={appointment.id}
@@ -192,7 +192,7 @@ export default function ClientDetailPage() {
                     />
                   ))}
                 </ul>
-                <div className="hidden sm:block">
+                <div className="hidden sm:block lg:max-xl:hidden">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/50 hover:bg-muted/50">

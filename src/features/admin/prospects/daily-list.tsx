@@ -11,7 +11,7 @@ import { dailyList, type DailyList } from "@/lib/prospects";
 import type { ISODate, ProspectDaily } from "@/types";
 import { CopyPhone } from "./copy-phone";
 import { MessageComposer } from "./message-composer";
-import { contactDraft, editProspect, nextFor, wroteTo, type Prospect, type ProspectsBook } from "./prospects";
+import { activePriority, contactDraft, editProspect, nextFor, type Prospect, type ProspectsBook, wroteTo } from "./prospects";
 import { readSkipped, saveSkipped, skipMark } from "./skipped-today";
 import { useSaveProspects } from "./use-prospects";
 
@@ -134,7 +134,7 @@ function Turn({ prospect, book, today, sender, onSkip }: { prospect: Prospect; b
       <div className="space-y-4 border-t px-5 py-4">
         <div className="space-y-1">
           <h3 className="text-lg leading-tight font-semibold break-words">{prospect.name}</h3>
-          <p className="text-sm text-muted-foreground">{[prospect.type, prospect.zone, prospect.status, prospect.priority && `Prioridad ${prospect.priority.toLowerCase()}`].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-muted-foreground">{[prospect.type, prospect.zone, prospect.status, activePriority(prospect, options) && `Prioridad ${activePriority(prospect, options)!.toLowerCase()}`].filter(Boolean).join(" · ")}</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <CopyPhone prospect={prospect} />
             {/^https?:\/\//i.test(prospect.website) && (
