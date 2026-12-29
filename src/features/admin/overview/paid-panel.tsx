@@ -51,13 +51,13 @@ export function PaidPanel({ paid, next, className }: { paid: NonNullable<Platfor
         </ul>
       )}
       {next && (
-        <p className="mt-3.5 flex items-center justify-between gap-3 border-t pt-2.5">
-          <span className="min-w-0">
-            <span className="block text-xs text-muted-foreground">Próximo cobro, el {formatDate(next.dueDate, "d 'de' MMMM")}</span>
-            <span className="block truncate font-medium">{next.business.name}</span>
-          </span>
-          <span className="shrink-0 font-semibold tabular-nums">{formatUsdAmount(next.amount)}</span>
-        </p>
+        <div className="mt-3.5 border-t pt-2.5">
+          <p className="flex items-baseline justify-between gap-3">
+            <span className="text-xs text-muted-foreground">Próximo: {formatDate(next.dueDate, "d 'de' MMMM")}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{formatUsdAmount(next.amount)}</span>
+          </p>
+          <p className="truncate font-medium">{next.business.name}</p>
+        </div>
       )}
     </Panel>
   );

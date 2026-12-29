@@ -62,7 +62,7 @@ export function MetricCards({ stats, onOpen }: { stats: PlatformStats; onOpen: (
   const paid = billing?.paid;
   const before = `los mismos días de ${longMonth(growth.previousFrom.slice(0, 7))}`;
   return (
-    <section aria-label="Cifras del mes" className="grid grid-cols-2 gap-3 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">
+    <section aria-label="Cifras del mes" className="grid grid-cols-2 gap-3 @[46rem]:auto-cols-fr @[46rem]:grid-flow-col @[46rem]:grid-cols-none">
       {paid && (
         <MetricCard
           label="Cobrado"
