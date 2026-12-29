@@ -29,7 +29,7 @@ registerHooks({
 });
 const { columnName, patchWorkbook, withLists, WorkbookError } = await import("../src/features/admin/prospects/workbook.ts");
 const p = await import("../src/features/admin/prospects/prospects.ts");
-const { joinNotes, splitNotes } = await import("../src/features/admin/prospects/priority.ts");
+const { joinNotes, splitNotes } = await import("../src/lib/prospect-priority.ts");
 const d = await import("../src/features/admin/prospects/options-draft.ts");
 const { readSpreadsheet } = await import("../src/features/clients/import/read-spreadsheet.ts");
 
@@ -359,7 +359,7 @@ ok(colorsOf(template) === "6,6" && partOf(template, "xl/styles.xml").includes('r
 const odd = withLists(plain, { statuses: [{ name: "A & <B>", color: null }, { name: "C", color: null }], kinds: ["$1"] });
 ok(listsOf(odd).join(" / ") === "A &amp; &lt;B&gt;,C / $1" && colorsOf(odd) === "0,0" && (await bookOf(odd)).prospects.length === 0, "con símbolos y sin colores, el libro sigue sirviendo", listsOf(odd));
 ok(!/Contactado|Interesado|Respondió/.test(["1", "2", "3"].map((sheet) => partOf(plain, `xl/worksheets/sheet${sheet}.xml`)).join()), "la plantilla no trae ningún estado escrito");
-const code = ["prospects", "priority", "options-draft", "workbook", "use-prospects"].map((name) => readFileSync(path.join(SRC, `features/admin/prospects/${name}.ts`), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")).join();
+const code = ["prospects", "options-draft", "workbook", "use-prospects", "daily-list.tsx", "../../../lib/prospects", "../../../lib/prospect-priority"].map((name) => readFileSync(path.join(SRC, "features/admin/prospects", name.endsWith(".tsx") ? name : `${name}.ts`), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")).join();
 ok(OPTIONS.statuses.every(({ name }) => !code.includes(`"${name}"`)) && !/"(alta|media|baja|Le escribí)"/i.test(code), "y el código tampoco");
 
 console.log("La hoja recién actualizada");
@@ -400,6 +400,53 @@ const finalDraft = draftFor({ status: "No respondió" }, [intro.text]);
 ok(finalDraft.text.includes("cerrar el tema") && !draftFor({ status: "No respondió" }, [finalDraft.text]).text, "no repite la despedida");
 ok(draftFor({ status: "Interesado" }).text.includes("horario") && draftFor({ status: "Respondió" }).text.includes("Gracias por responder"), "distingue una demostración de una respuesta");
 ok(!draftFor({ status: "No le interesa" }).text && !draftFor({ status: "Cliente" }, [intro.text]).text, "sin propuestas comerciales para cerrados");
+
+console.log("La lista del día");
+const { dailyList, mobileOf } = await import("../src/lib/prospects.ts");
+ok(["099 123 4567", "+593 99 123 4567", "+593 099 123 4567", "593991234567", "00593991234567", "991234567"].every((phone) => mobileOf(phone) === "593991234567"), "el mismo celular, escrito de seis formas");
+ok(["", "02 234 5678", "+593 2 234 5678", "099 123 456", "0991234567 / 0997654321", "sin número"].every((phone) => mobileOf(phone) === null) && mobileOf("+57 300 123 4567") === "573001234567", "un fijo, dos números o uno incompleto no sirven; uno de otro país, sí");
+let line = 0;
+const lead = (name: string, status: string, over = {}) => ({ name, zone: "", phone: `09910000${String(++line).padStart(2, "0")}`, website: "", status, nextStep: "", nextDate: "", notes: "", ...over });
+const wroteOn = (name: string, date: string) => ({ date, name, what: "Le escribí", detail: "Hola" });
+const listOf = (prospects: ReturnType<typeof lead>[], history: ReturnType<typeof wroteOn>[] = []) =>
+  p.readSheet({ source: "sheet", url: "", outdated: false, tabs: [{ type: "Odontología", prospects }], history } as never, OPTIONS);
+const names = (found: { pending: { name: string }[] }) => found.pending.map(({ name }) => name).join();
+const CAPS = { limit: 4, maxNew: 2 };
+const crowd = [
+  lead("Nuevo baja", "Por contactar", { notes: "Prioridad baja." }),
+  lead("Nuevo alta", "Por contactar", { notes: "Prioridad alta." }),
+  lead("Nuevo sin", "Por contactar"),
+  lead("Para hoy", "Contactado", { nextStep: "x", nextDate: "24/12/2026" }),
+  lead("Atrasado", "No respondió", { nextStep: "x", nextDate: "20/12/2026" }),
+  lead("Mañana", "Contactado", { nextStep: "x", nextDate: "25/12/2026" }),
+  lead("Cerrado", "No le interesa", { nextStep: "x", nextDate: "20/12/2026" }),
+  lead("Fijo", "Por contactar", { phone: "022345678", notes: "Prioridad alta." }),
+  lead("Espera", "Por contactar", { nextDate: "28/12/2026", notes: "Prioridad alta." }),
+];
+let day = dailyList(listOf(crowd), CAPS, TODAY);
+ok(names(day) === "Atrasado,Para hoy,Nuevo alta,Nuevo baja" && day.followUps === 2 && day.fresh === 2 && day.written === 0, "primero los seguimientos, el más atrasado antes; después los nuevos por prioridad", names(day));
+ok(names(dailyList(listOf(crowd), { limit: 3, maxNew: 2 }, TODAY)) === "Atrasado,Para hoy,Nuevo alta" && names(dailyList(listOf(crowd), { limit: 9, maxNew: 0 }, TODAY)) === "Atrasado,Para hoy", "respeta el total y los nuevos");
+let live = listOf(crowd);
+live = p.applyOps(live, p.wroteTo(live, "Nuevo alta", "Hola", TODAY));
+day = dailyList(live, CAPS, TODAY);
+ok(names(day) === "Atrasado,Para hoy,Nuevo baja" && day.written === 1, "al escribirle a uno, sale; y no entra otro en su lugar", [names(day), day.written]);
+live = p.applyOps(live, p.wroteTo(live, "Atrasado", "Hola", TODAY));
+live = p.applyOps(live, p.wroteTo(live, "Nuevo baja", "Hola", TODAY));
+day = dailyList(live, CAPS, TODAY);
+ok(names(day) === "Para hoy" && day.written === 3, "lo escrito hoy cuenta en los dos topes", [names(day), day.written]);
+ok(names(dailyList(live, { limit: 10, maxNew: 2 }, "2026-12-25")) === "Para hoy,Mañana,Nuevo sin", "al otro día empieza de cero", names(dailyList(live, { limit: 10, maxNew: 2 }, "2026-12-25")));
+const answered = listOf([lead("Contestó", "Respondió", { nextStep: "x", nextDate: "24/12/2026" })], [wroteOn("Contestó", "24/12/2026")]);
+ok(names(dailyList(answered, CAPS, TODAY)) === "", "a quien ya se le escribió hoy no se le repite, aunque su fecha sea hoy");
+ok(names(dailyList(listOf(crowd), CAPS, TODAY, { optOuts: ["+593991000005"], skipped: ({ name }) => name === "Nuevo alta" })) === "Para hoy,Nuevo baja,Nuevo sin", "ni quien pidió BAJA ni quien se saltó hoy; entra el siguiente");
+const twin = listOf([lead("A", "Por contactar", { phone: "0991111111" }), lead("B", "Por contactar", { phone: "+593 99 111 1111" })]);
+ok(names(dailyList(twin, CAPS, TODAY)) === "A" && names(dailyList(p.applyOps(twin, p.wroteTo(twin, "A", "Hola", TODAY)), CAPS, TODAY)) === "", "dos negocios con el mismo celular: un solo mensaje");
+const { readSkipped, saveSkipped, skipMark } = await import("../src/features/admin/prospects/skipped-today.ts");
+saveSkipped(TODAY, [skipMark({ name: "Consultorio Ñandú" })]);
+ok(readSkipped(TODAY).includes(skipMark({ name: "consultorio  ñandú".replace("  ", " ") })) && readSkipped("2026-12-25").length === 0 && ![...kept.values()].join().includes("andú"), "«Saltar hoy» vale hasta mañana y no guarda el nombre");
+const withDaily = { ...OPTIONS, daily: { limit: 10, maxNew: 5, notify: true, time: "09:00", days: [1, 2] as (1 | 2)[] } };
+const dailyDraft = d.draftOf(withDaily);
+ok(JSON.stringify(d.optionsOf(dailyDraft).daily) === JSON.stringify(withDaily.daily) && !("daily" in d.optionsOf(d.draftOf(OPTIONS))), "la configuración va y vuelve igual");
+ok(/Lista del día/.test(d.problemOf({ ...dailyDraft, daily: { ...dailyDraft.daily!, limit: " " } }) ?? ""), "una cantidad vacía avisa");
 
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");

@@ -74,11 +74,12 @@ function OptionsForm({ book, onDone, onOutdated }: { book: ProspectsBook; onDone
       </DialogHeader>
       <Tabs defaultValue="statuses" className="min-h-0 flex-1 gap-0">
         <div className="overflow-x-auto px-5 py-4">
-          <TabsList className="max-sm:w-full">
+          <TabsList className="max-sm:h-auto! max-sm:w-full max-sm:flex-wrap">
             <TabsTrigger value="statuses">Estados</TabsTrigger>
             <TabsTrigger value="kinds">Anotar</TabsTrigger>
             <TabsTrigger value="priorities">Prioridad</TabsTrigger>
             <TabsTrigger value="messages">Mensajes</TabsTrigger>
+            {draft.daily && <TabsTrigger value="daily">Lista del día</TabsTrigger>}
           </TabsList>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto border-t px-5 py-4 [scrollbar-gutter:stable]">
@@ -93,6 +94,9 @@ function OptionsForm({ book, onDone, onOutdated }: { book: ProspectsBook; onDone
           </TabsContent>
           <TabsContent value="messages">
             <Messages {...tab} />
+          </TabsContent>
+          <TabsContent value="daily">
+            <Daily {...tab} />
           </TabsContent>
         </div>
       </Tabs>
@@ -351,6 +355,59 @@ function Priorities({ draft, change, book }: TabProps) {
       <p className="mt-3 text-xs text-muted-foreground">Una que ya tiene algún negocio no se puede quitar, pero sí cambiarle el nombre.</p>
       <AddButton onClick={() => set([...draft.priorities, newPriority()])}>Agregar prioridad</AddButton>
     </>
+  );
+}
+
+/** De lunes a domingo, con el número de cada día. */
+const DAYS = [
+  [1, "Lunes"],
+  [2, "Martes"],
+  [3, "Miércoles"],
+  [4, "Jueves"],
+  [5, "Viernes"],
+  [6, "Sábado"],
+  [0, "Domingo"],
+] as const;
+
+function Daily({ draft: { daily }, change }: TabProps) {
+  if (!daily) return null;
+  const set = (values: Partial<typeof daily>) => change({ daily: { ...daily, ...values } });
+  return (
+    <div className="grid gap-5">
+      <p className="text-sm text-muted-foreground">A cuántos escribirles en un día. Primero van los seguimientos y después los nuevos. Pocos al día cuidan tu número.</p>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <FormField label="Negocios al día" hint="Hasta 30.">
+          {(field) => <Input {...field} type="number" inputMode="numeric" min={1} max={30} value={daily.limit} onChange={(event) => set({ limit: event.target.value })} />}
+        </FormField>
+        <FormField label="De ésos, nuevos" hint="A quienes les escribes por primera vez.">
+          {(field) => <Input {...field} type="number" inputMode="numeric" min={0} max={30} value={daily.maxNew} onChange={(event) => set({ maxNew: event.target.value })} />}
+        </FormField>
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t pt-5">
+        <Label htmlFor="daily-notify">Avisarme en el celular</Label>
+        <Switch id="daily-notify" checked={daily.notify} onCheckedChange={(notify) => set({ notify })} />
+      </div>
+      {daily.notify && (
+        <>
+          <FormField label="Hora" hint="De Ecuador. Puede llegar unos minutos después." className="sm:max-w-48">
+            {(field) => <Input {...field} type="time" value={daily.time} onChange={(event) => set({ time: event.target.value })} />}
+          </FormField>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Días</legend>
+            <div className="flex flex-wrap gap-2">
+              {DAYS.map(([day, name]) => {
+                const on = daily.days.includes(day);
+                return (
+                  <Button key={day} type="button" size="sm" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => set({ days: on ? daily.days.filter((other) => other !== day) : [...daily.days, day] })}>
+                    {name}
+                  </Button>
+                );
+              })}
+            </div>
+          </fieldset>
+        </>
+      )}
+    </div>
   );
 }
 

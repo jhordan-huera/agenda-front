@@ -691,6 +691,8 @@ export interface PlatformAdminRepository {
   getProspectsSheetCode(update?: boolean): Promise<{ code: string }>;
   /** Pone en la hoja la lista de estados de ahora, con sus colores. Falla si tiene pegado el código anterior. */
   updateProspectsSheetStatuses(): Promise<ProspectsSheet>;
+  /** Los teléfonos que pidieron BAJA: no salen en la lista del día (spec 079). */
+  listProspectOptOuts(): Promise<string[]>;
   /** Los estados, las anotaciones, las prioridades y los mensajes de los prospectos (spec 078). */
   getProspectOptions(): Promise<ProspectOptions>;
   saveProspectOptions(options: ProspectOptions): Promise<ProspectOptions>;

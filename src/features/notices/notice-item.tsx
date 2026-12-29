@@ -8,6 +8,7 @@ import {
   CalendarX,
   Hourglass,
   KeyRound,
+  ListChecks,
   ListPlus,
   MoonStar,
   Receipt,
@@ -42,6 +43,7 @@ const ICONS: Record<NoticeKind, AppIcon> = {
   login_attack: KeyRound,
   reminders_sent: BellRing,
   billing_receipt: WalletCards,
+  prospects_today: ListChecks,
 };
 
 interface NoticeItemProps {
