@@ -137,6 +137,8 @@ export const queryKeys = {
     business: (businessId: string) => ["admin", "businesses", businessId] as const,
     users: ["admin", "users"] as const,
     accountDays: ["admin", "users", "days"] as const,
+    activityDays: ["admin", "activity-days"] as const,
+    whatsappTeamMonth: ["admin", "whatsapp-team-month"] as const,
     user: (userId: string) => ["admin", "users", userId] as const,
     platformAdmins: ["admin", "platform-admins"] as const,
     planRequests: ["admin", "plan-requests"] as const,

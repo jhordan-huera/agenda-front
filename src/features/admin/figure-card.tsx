@@ -23,10 +23,12 @@ interface FigureCardProps {
   onClick?: () => void;
   /** Si filtra la lista de abajo: puesta o no. Sin él, abre un detalle. */
   pressed?: boolean;
+  /** Lo que abre no es una ventana, sino una pestaña de la misma página. */
+  opens?: "tab";
 }
 
 /** Una cifra con su cambio y su mini gráfica. Si se toca, lleva a donde se resuelve, abre su detalle o filtra. */
-export function FigureCard({ label, value, chip, children, spoken, to, onClick, pressed }: FigureCardProps) {
+export function FigureCard({ label, value, chip, children, spoken, to, onClick, pressed, opens }: FigureCardProps) {
   const active = to !== undefined || onClick !== undefined;
   const content = (
     <>
@@ -55,7 +57,7 @@ export function FigureCard({ label, value, chip, children, spoken, to, onClick, 
   return (
     <button
       type="button"
-      aria-haspopup={pressed === undefined ? "dialog" : undefined}
+      aria-haspopup={pressed === undefined && !opens ? "dialog" : undefined}
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(CARD, ACTIVE, pressed && "bg-accent ring-2 ring-ink/60 hover:ring-ink/60")}

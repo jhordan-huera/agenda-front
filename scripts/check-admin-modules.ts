@@ -1,8 +1,8 @@
 /**
- * Planes, Usuarios y Categorías del super admin (spec 081, parte 2): `npm run check:admin-modules`.
+ * Planes, Usuarios, Categorías, Actividad y Base de datos del super admin (spec 081): `npm run check:admin-modules`.
  *
  * Lo que deja cada plan y cuál va en la tarjeta grande; las cuentas por mes, por rol y las que entraron en la semana; los días contados, y
- * cuánto se usa cada categoría.
+ * cuánto se usa cada categoría; la actividad de cada día, y cuándo se llenaría la base.
  *
  * Node ejecuta los .ts directamente; el gancho de abajo resuelve el alias `@/` y los imports sin extensión de src/ como
  * lo hace Vite. Sale con código 1 si algo falla.
@@ -39,6 +39,8 @@ const load = (file: string) => import(pathToFileURL(path.join(SRC, file)).href);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const plans = (await load("features/admin/plans/plans.ts")) as typeof import("../src/features/admin/plans/plans.ts");
 const accounts = (await load("features/admin/users/accounts.ts")) as typeof import("../src/features/admin/users/accounts.ts");
+const activity = (await load("features/admin/activity/days.ts")) as typeof import("../src/features/admin/activity/days.ts");
+const rhythm = (await load("features/admin/database/rhythm.ts")) as typeof import("../src/features/admin/database/rhythm.ts");
 const categories = (await load("features/admin/categories/categories.ts")) as typeof import("../src/features/admin/categories/categories.ts");
 const TODAY = "2026-12-29";
 
@@ -80,6 +82,21 @@ const list = [category("a", 2), category("b", 1), category("c", 0), category("d"
 const use = categories.categoryUse(list, [business("pro", 1, { recent: [1, 2] }), business("pro", 1, { recent: [9], status: "suspended" }), business("pro", 1, { category: "b", recent: [5] }), business("pro", 1, { category: "d", recent: [0] })]);
 ok(same(use, [{ id: "b", name: "B", businesses: 1, appointments: 5 }, { id: "a", name: "A", businesses: 2, appointments: 3 }, { id: "d", name: "D", businesses: 1, appointments: 0 }]), "las que tienen negocios, por sus citas de 30 días y sin las de los suspendidos", use);
 ok(same(categories.categoryUse(list, []).map(({ id, appointments }) => [id, appointments]), [["a", null], ["b", null], ["d", null]]), "sin las citas, por negocios");
+
+console.log("Actividad y Base de datos");
+ok(
+  same(activity.joinDays([{ date: "2026-12-28", actions: 3, failedLogins: 1 }, { date: TODAY, actions: 2, failedLogins: 0 }], [{ date: TODAY, sent: 9, failed: 2 }]), [
+    { date: "2026-12-28", actions: 3, emails: 0, failedEmails: 0, failedLogins: 1, failures: 1 },
+    { date: TODAY, actions: 2, emails: 9, failedEmails: 2, failedLogins: 0, failures: 2 },
+  ]),
+  "las acciones y los emails de un día se juntan por la fecha, y los fallos se suman",
+);
+ok(same([0.3, 1, 8.4, 12, 28, 71].map(rhythm.longMonths), ["Menos de un mes", "1 mes", "8 meses", "1 año", "2 años y 4 meses", "Más de 5 años"]), "el tiempo que falta, en años y meses", [0.3, 1, 8.4, 12, 28, 71].map(rhythm.longMonths));
+const projection = { days: 30, bytesPerMonth: 1000, monthsTo70: 5, monthsToFull: 10 };
+ok(rhythm.rhythmOf(projection, 30).detail.includes("5 meses") && rhythm.rhythmOf({ ...projection, monthsTo70: 0 }, 30).detail.includes("Ya pasó"), "cuándo llega al 70 %, o que ya pasó");
+ok(rhythm.rhythmOf(null, 3).detail.includes("hay 3") && rhythm.rhythmOf({ ...projection, bytesPerMonth: -5, monthsTo70: null, monthsToFull: null }, 30).title === "No crece" && rhythm.rhythmOf({ ...projection, monthsToFull: 0 }, 30).title === "Está llena", "sin días suficientes, sin crecer y llena");
+const table = (name: string, label: string | null, retention: string | null) => ({ name, label, retention });
+ok(same(rhythm.cleanedTables({ app: [table("a", "Citas", "Nunca"), table("b", "Emails (cola)", "Cada lunes"), table("c", null, null), table("d", "Actividad", "3 meses"), table("e", "Lista", "Siempre: es la configuración")] } as never, 5), [{ name: "b", label: "Emails", rule: "cada lunes" }, { name: "d", label: "Actividad", rule: "3 meses" }]), "sólo las que se borran solas, con su regla");
 
 if (failures) {
   console.error(`\n${failures} comprobaciones de los módulos fallaron`);

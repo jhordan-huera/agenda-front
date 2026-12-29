@@ -12,14 +12,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EMPTY_AUDIT_FILTERS, toAuditQuery } from "@/features/activity/audit-filters";
 import { AuditFiltersBar } from "@/features/activity/audit-filters-bar";
 import { exportAuditCsv } from "@/features/activity/export-audit";
+import { ActivityFigures } from "@/features/admin/activity/activity-figures";
 import { ActivityLedger } from "@/features/admin/activity/activity-ledger";
 import { activitySearch, readActivityUrl, type ActivityTab } from "@/features/admin/activity/activity-url";
 import { AdminEmailList } from "@/features/admin/activity/admin-email-list";
 import { DateRangeButton } from "@/features/admin/activity/date-range-button";
-import { tabBadges, type SummaryAction, type TabBadge } from "@/features/admin/activity/today-summary";
+import { DaysPanel } from "@/features/admin/activity/days-panel";
+import { summarizeToday, tabBadges, type SummaryAction, type TabBadge } from "@/features/admin/activity/today-summary";
 import { TodaySummaryCard } from "@/features/admin/activity/today-summary-card";
+import { FigureRowSkeleton } from "@/features/admin/figure-card";
 import { useSession } from "@/features/auth/use-session";
-import { useAdminAuditFeed, useAdminBusinesses, useAdminEmails, useAdminStats } from "@/hooks/queries/use-admin";
+import { useActivityDays, useAdminAuditFeed, useAdminBusinesses, useAdminEmails, useAdminStats } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { data, getErrorMessage, type AdminAuditFilters } from "@/lib/data";
 import { plural } from "@/lib/format";
@@ -45,7 +48,7 @@ const TYPES: AuditEntityType[] = [
 type AuditQuery = Omit<AdminAuditFilters, "cursor">;
 
 /**
- * /admin → Actividad (spec 049): arriba, cómo va hoy en una frase; debajo, una pestaña a la vez (Acciones,
+ * /admin → Actividad (specs 049 y 081): arriba, las cifras de hoy y los últimos 14 días; debajo, una pestaña a la vez (Acciones,
  * Seguridad y Emails). La pestaña va en la dirección: siguen valiendo `?ver=seguridad` (los avisos de seguridad) y `?emails=hoy|fallidos|todos` («Ver emails» del Inicio).
  */
 export default function AdminActivityPage() {
@@ -62,6 +65,7 @@ export default function AdminActivityPage() {
   const businesses = useAdminBusinesses();
   const stats = useAdminStats();
   const health = stats.data?.health;
+  const days = useActivityDays();
   const badges = health ? tabBadges(health) : { security: null, emails: null };
   const { session } = useSession();
 
@@ -111,8 +115,8 @@ export default function AdminActivityPage() {
 
   const businessSelect = (
     <Select value={businessId} onValueChange={setBusinessId}>
-      <SelectTrigger aria-label="Negocio" className="w-full sm:w-52">
-        <SelectValue />
+      <SelectTrigger aria-label="Negocio" className={cn("min-w-0 flex-1 bg-background sm:w-32 sm:flex-none", businessId !== "all" && "border-primary bg-accent font-medium text-ink")}>
+        {businessId === "all" ? <SelectValue>Negocio</SelectValue> : <SelectValue />}
       </SelectTrigger>
       <SelectContent position="popper">
         <SelectItem value="all">Todos los negocios</SelectItem>
@@ -141,14 +145,22 @@ export default function AdminActivityPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Actividad de la plataforma" />
-      <PageHeader title="Actividad" description="Lo que pasó en la plataforma: acciones, inicios de sesión y emails." />
+      <PageHeader title="Actividad" description="Lo que pasó en la plataforma." />
 
-      {stats.isPending ? (
-        <Skeleton className="h-24 rounded-xl" />
+      {stats.isPending || days.isPending ? (
+        <>
+          <FigureRowSkeleton count={3} />
+          <Skeleton className="h-72 rounded-xl" />
+        </>
       ) : health ? (
-        <TodaySummaryCard health={health} onAction={runAction} />
+        <>
+          {/* Sólo si algo falla: lo demás ya lo dicen las cifras (spec 081). */}
+          {summarizeToday(health).tone === "alert" && <TodaySummaryCard health={health} onAction={runAction} />}
+          <ActivityFigures health={health} days={days.data} onAction={runAction} />
+          {days.data && <DaysPanel days={days.data} emails={health.emailsByDay} today={getZonedNow(DEFAULT_TIMEZONE).date} />}
+        </>
       ) : null}
 
       <Tabs value={tab} onValueChange={(value) => goTo(value as ActivityTab)} className="gap-5">
@@ -177,6 +189,7 @@ export default function AdminActivityPage() {
             onChange={setFilters}
             types={TYPES}
             dates={false}
+            compact
             leading={
               <Tabs value={scope} onValueChange={(value) => setScope(value as "admin" | "all")}>
                 <TabsList aria-label="De quién" className="group-data-horizontal/tabs:h-9">
@@ -197,7 +210,7 @@ export default function AdminActivityPage() {
         </TabsContent>
 
         <TabsContent value="security" className="grid gap-4">
-          <AuditFiltersBar value={filters} onChange={setFilters} dates={false}>
+          <AuditFiltersBar value={filters} onChange={setFilters} dates={false} compact>
             {businessSelect}
             {dates}
             <label className="flex h-9 items-center gap-2 text-sm">

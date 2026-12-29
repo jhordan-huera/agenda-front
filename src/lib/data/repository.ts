@@ -67,6 +67,7 @@ import type {
   AdminPlanRequest,
   AdminUserDetail,
   AccountDay,
+  ActivityDay,
   AdminUserSummary,
   AnalyticsMonth,
   AnalyticsMonths,
@@ -169,6 +170,7 @@ import type {
   ProspectsFile,
   ProspectsSheet,
   WhatsAppTeamChat,
+  WhatsAppTeamMonth,
   WhatsAppTeamConversation,
   WhatsAppTeamStatus,
   WhatsAppSummary,
@@ -729,6 +731,10 @@ export interface PlatformAdminRepository {
   approvePlanRequest(requestId: string): Promise<void>;
   rejectPlanRequest(requestId: string, input: PlanRejectionInput): Promise<void>;
   listUsers(): Promise<AdminUserSummary[]>;
+  /** Las acciones y los intentos fallidos de cada uno de los últimos 14 días (spec 081). */
+  listActivityDays(): Promise<ActivityDay[]>;
+  /** Los mensajes del WhatsApp del equipo este mes, por día (spec 081). */
+  getWhatsAppTeamMonth(): Promise<WhatsAppTeamMonth>;
   /** Cuántas cuentas entraron cada día, en los últimos 30 (spec 081). */
   listAccountDays(): Promise<AccountDay[]>;
   /** La ficha de una cuenta (spec 072): sus negocios, cómo entra y sus últimas acciones. */

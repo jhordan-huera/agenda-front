@@ -174,6 +174,13 @@ export const useAdminUsers = () => useQuery({ queryKey: queryKeys.admin.users, q
 /** Cuántas cuentas entraron cada día (spec 081). */
 export const useAccountDays = () => useQuery({ queryKey: queryKeys.admin.accountDays, queryFn: () => data.admin.listAccountDays(), staleTime: 5 * 60_000 });
 
+/** La actividad por día (spec 081). */
+export const useActivityDays = () => useQuery({ queryKey: queryKeys.admin.activityDays, queryFn: () => data.admin.listActivityDays(), staleTime: 60_000 });
+
+/** Los mensajes del WhatsApp del equipo este mes (spec 081). */
+export const useWhatsAppTeamMonth = () =>
+  useQuery({ queryKey: queryKeys.admin.whatsappTeamMonth, queryFn: () => data.admin.getWhatsAppTeamMonth(), staleTime: 60_000 });
+
 /** La ficha de una cuenta (spec 072); sólo con la ficha abierta. Desactivar o cambiar la contraseña la recarga. */
 export const useAdminUser = (userId: string | null) =>
   useQuery({
