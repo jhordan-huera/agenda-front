@@ -30,7 +30,7 @@ export function BusinessesPanel({ businesses, previousMonth, className }: { busi
           {rows.map(({ business, growth }) => (
             <li key={business.id} className="py-2.5 last:pb-0">
               <div className="flex items-center justify-between gap-2">
-                <Link to={`/admin/businesses/${business.id}`} className="min-w-0 truncate font-medium hover:underline">
+                <Link to={`/admin/businesses/${business.id}`} className="line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere] hover:underline">
                   {business.name}
                 </Link>
                 <span className="flex shrink-0 items-center gap-1.5">

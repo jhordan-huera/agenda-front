@@ -35,7 +35,7 @@ export function DayHero({ date, today, appointments, filters, onOpen, className 
           {businesses.slice(0, SHOWN).map((business) => (
             <li key={business.id}>
               <p className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate">{business.name}</span>
+                <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{business.name}</span>
                 <span className="font-bold tabular-nums">{business.appointments}</span>
               </p>
               <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hero-foreground/20">

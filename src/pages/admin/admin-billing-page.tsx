@@ -15,7 +15,7 @@ import { ChargeSheet } from "@/features/admin/billing/charge-sheet";
 import { MonthPanel } from "@/features/admin/billing/month-panel";
 import { PaidHero } from "@/features/admin/billing/paid-hero";
 import { UpcomingList } from "@/features/admin/billing/upcoming-list";
-import { FilterChips } from "@/features/admin/filter-chips";
+import { FilterTabs } from "@/features/admin/filter-select";
 import { useAdminBilling } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getZonedNow } from "@/lib/time";
@@ -135,7 +135,8 @@ export default function AdminBillingPage() {
               settled={settled}
               filters={
                 !settled && (
-                  <FilterChips
+                  <FilterTabs
+                    none="all"
                     label="Qué cobros ver"
                     value={figure ?? "all"}
                     onChange={(value) => changeView({ figure: value === "all" ? null : value, showVoid: false })}

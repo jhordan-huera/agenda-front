@@ -26,7 +26,7 @@ export function UserBusinesses({ row: { user, memberships } }: { row: AdminUserS
   return memberships.map((m) => (
     <div key={m.businessId} className="min-w-0">
       {/* Encima del botón que cubre la tarjeta (spec 072): el enlace lleva a su negocio, no a la ficha. */}
-      <Link to={`/admin/businesses/${m.businessId}`} className="relative z-10 block w-fit max-w-full truncate hover:underline">
+      <Link to={`/admin/businesses/${m.businessId}`} className="relative z-10 line-clamp-2 w-fit max-w-full [overflow-wrap:anywhere] whitespace-normal hover:underline">
         {m.businessName}
       </Link>
       <p className="text-xs text-muted-foreground">{ROLE_LABELS[m.role]}</p>

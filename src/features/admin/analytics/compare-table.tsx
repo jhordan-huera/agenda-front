@@ -62,7 +62,7 @@ function BusinessCell({ business }: { business: BusinessAnalytics }) {
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        <Link to={`/admin/businesses/${business.id}`} onClick={(event) => event.stopPropagation()} className="max-w-full truncate text-sm font-semibold hover:underline">
+        <Link to={`/admin/businesses/${business.id}`} onClick={(event) => event.stopPropagation()} className="line-clamp-2 max-w-full text-sm font-semibold [overflow-wrap:anywhere] hover:underline">
           {business.name}
         </Link>
         {business.fewData && <FewDataTag title={FEW_DATA_HINT} className="h-4 px-1.5 text-[0.6875rem]" />}
@@ -250,7 +250,7 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
               className="group cursor-pointer outline-none [&>td]:border-b [&>td]:border-border/60 [&>th]:border-b [&>th]:border-border/60 last:[&>td]:border-b-0 last:[&>th]:border-b-0 hover:[&>*]:bg-muted/40 focus-visible:[&>*]:bg-accent"
             >
               <td data-card="hide" className="px-3 py-3 @max-[60rem]:hidden text-right text-xs font-semibold text-muted-foreground tabular-nums">{index + 1}</td>
-              <th scope="row" className={cn(STICKY, "px-3 py-3 @min-[52rem]:@max-[54rem]:max-w-48 text-left font-normal group-hover:bg-muted/40 group-focus-visible:bg-accent")}>
+              <th scope="row" className={cn(STICKY, "px-3 py-3 @min-[52rem]:max-w-60 @min-[52rem]:@max-[54rem]:max-w-48 text-left font-normal group-hover:bg-muted/40 group-focus-visible:bg-accent")}>
                 <BusinessCell business={business} />
               </th>
               {list.map((column) => (

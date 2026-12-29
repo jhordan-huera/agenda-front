@@ -7,10 +7,9 @@ import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FigureRowSkeleton } from "@/features/admin/figure-card";
-import { FilterChips } from "@/features/admin/filter-chips";
+import { FilterSelect, ListToolbar, TOOLBAR_SELECT } from "@/features/admin/filter-select";
 import { useSetPasswordDialog } from "@/features/admin/use-set-password-dialog";
 import { useViewPreference } from "@/features/admin/use-view-preference";
 import { UserCard } from "@/features/admin/user-card";
@@ -32,7 +31,7 @@ import type { AdminUserSummary } from "@/types";
 type UserFilter = "all" | "owners" | "team" | "no_business" | "super_admin" | "disabled";
 
 const FILTERS: { value: UserFilter; label: string }[] = [
-  { value: "all", label: "Todas" },
+  { value: "all", label: "Todas las cuentas" },
   { value: "owners", label: "Propietarios" },
   { value: "team", label: "Equipos" },
   { value: "no_business", label: "Sin negocio" },
@@ -142,30 +141,19 @@ export default function AdminUsersPage() {
         )
       )}
 
-      <div className="space-y-3">
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="search"
-              aria-label="Buscar usuarios"
-              placeholder="Buscar por nombre, email o negocio…"
-              className="h-9 bg-background pl-9 text-ellipsis"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="@max-[42rem]:hidden">
-            <ViewToggle value={view} onChange={setView} />
-          </div>
-        </div>
-        <FilterChips
+      <ListToolbar label="Buscar usuarios" placeholder="Buscar por nombre, email o negocio…" search={search} onSearch={setSearch}>
+        <FilterSelect
           label="Tipo de cuenta"
+          none="all"
           value={filter}
           onChange={setFilter}
+          className={cn(TOOLBAR_SELECT, "@[42rem]:w-48")}
           options={FILTERS.map((option) => ({ ...option, count: searched.filter((row) => matchesFilter(row, option.value)).length }))}
         />
-      </div>
+        <div className="@max-[42rem]:hidden">
+          <ViewToggle value={view} onChange={setView} />
+        </div>
+      </ListToolbar>
 
       {users.isPending ? (
         <div className="grid grid-cols-1 gap-4 @[36rem]:grid-cols-2 @[62rem]:grid-cols-3">

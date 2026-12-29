@@ -38,7 +38,7 @@ export function UpcomingList({ upcoming, today }: { upcoming: AdminUpcomingCharg
               </p>
               <Link
                 to={`/admin/businesses/${item.business.id}`}
-                className="truncate font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                className="line-clamp-2 font-medium [overflow-wrap:anywhere] outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
               >
                 {item.business.name}
               </Link>

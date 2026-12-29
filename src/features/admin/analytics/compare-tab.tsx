@@ -10,7 +10,7 @@ import { PLANS, getPlan } from "@/lib/constants/plans";
 import { downloadCsv } from "@/lib/csv";
 import { normalizeSearch, plural } from "@/lib/format";
 import type { AnalyticsSnapshot, BusinessAnalytics, ISODate, PlanId } from "@/types";
-import { FilterChips } from "../filter-chips";
+import { FilterSelect } from "../filter-select";
 import { categoryOf } from "./analytics-format";
 import { monthLabel } from "./analytics-period";
 import { compareTotals } from "./analytics-view";
@@ -81,6 +81,8 @@ export function CompareTab({ snapshot, today, sortRequest }: { snapshot: Analyti
   const matchesPlan = (business: BusinessAnalytics, value: PlanFilter) => value === "all" || business.plan === value;
   // Cada número cuenta con la búsqueda y el tipo: lo que quedaría al tocarlo.
   const searched = all.filter((business) => matchesSearch(business) && matchesType(business));
+  const typeCount = (value: TypeFilter) =>
+    all.filter((business) => matchesSearch(business) && matchesPlan(business, plan) && (value === ALL_TYPES || typeKey(business) === value)).length;
   const planCount = (value: PlanFilter) => searched.filter((business) => matchesPlan(business, value)).length;
   const visible = searched.filter((business) => matchesPlan(business, plan));
   // Con un mes no salen las cifras de hoy: si la tabla estaba ordenada por una de ellas, pasa a «Citas».
@@ -154,30 +156,27 @@ export function CompareTab({ snapshot, today, sortRequest }: { snapshot: Analyti
             type="search"
             aria-label="Buscar negocios"
             placeholder="Buscar negocio…"
-            className="h-9 bg-background pl-9"
+            className="h-9 bg-background pl-9 text-ellipsis"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
-        <Select value={type} onValueChange={setType}>
-          <SelectTrigger aria-label="Tipo de negocio" className="w-full bg-background sm:w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem value={ALL_TYPES}>Todos los tipos</SelectItem>
-            {types.map(([id, name]) => (
-              <SelectItem key={id} value={id}>
-                {name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <FilterChips
+        <FilterSelect
+          label="Tipo"
+          none={ALL_TYPES}
+          value={type}
+          onChange={setType}
+          className="w-full sm:w-40"
+          options={[{ value: ALL_TYPES, label: "Todos los tipos", count: typeCount(ALL_TYPES) }, ...types.map(([id, name]) => ({ value: id, label: name, count: typeCount(id) }))]}
+        />
+        <FilterSelect
           label="Plan"
+          none="all"
           value={plan}
           onChange={setPlan}
+          className="w-full sm:w-40"
           options={[
-            { value: "all", label: "Todos", count: planCount("all") },
+            { value: "all", label: "Todos los planes", count: planCount("all") },
             ...PLANS.map((option) => ({ value: option.id, label: option.name, count: planCount(option.id) })),
           ]}
         />
