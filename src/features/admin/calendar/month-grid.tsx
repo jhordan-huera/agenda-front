@@ -26,15 +26,15 @@ export function MonthGrid({ days, month, today, totals, onSelect }: MonthGridPro
   const max = Math.max(0, ...days.filter((day) => day.startsWith(month)).map((day) => totals.get(day)?.appointments ?? 0));
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="grid grid-cols-7 border-b bg-muted/50">
+    <div className="@container rounded-xl bg-card p-2.5 ring-1 ring-foreground/10 sm:p-4">
+      <div className="grid grid-cols-7 gap-1 @md:gap-1.5">
         {WEEK_DAYS.map((day) => (
-          <div key={day.value} className="py-2 text-center text-xs font-semibold text-muted-foreground">
+          <div key={day.value} className="pb-2 text-center text-xs font-medium text-muted-foreground">
             {day.short}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 [grid-auto-rows:minmax(4.25rem,1fr)] sm:[grid-auto-rows:minmax(6.75rem,1fr)]">
+      <div className="grid grid-cols-7 gap-1 [grid-auto-rows:minmax(4.25rem,1fr)] @md:gap-1.5 @md:[grid-auto-rows:minmax(4.875rem,1fr)] @[46rem]:[grid-auto-rows:minmax(6.25rem,1fr)]">
         {days.map((day) => {
           const total = totals.get(day);
           const appointments = total?.appointments ?? 0;
@@ -43,14 +43,17 @@ export function MonthGrid({ days, month, today, totals, onSelect }: MonthGridPro
           const hasAny = appointments + (total?.cancelled ?? 0) > 0;
           const unclosed = total?.unclosed ?? 0;
           const cell = cn(
-            "flex min-w-0 flex-col items-start gap-0.5 border-r border-b p-1.5 text-left sm:gap-1 sm:p-2 [&:nth-child(7n)]:border-r-0",
-            inMonth ? INTENSITY_CLASS[intensityLevel(appointments, max)] : "bg-muted/30 text-muted-foreground",
+            "flex min-w-0 flex-col items-start gap-0.5 rounded-lg p-1.5 text-left @md:p-2",
+            // El fondo o, sin citas, sólo el borde; el de hoy, siempre marcado.
+            inMonth && appointments > 0 ? INTENSITY_CLASS[intensityLevel(appointments, max)] : "ring-1 ring-foreground/10 ring-inset",
+            !inMonth && "bg-muted/30 text-muted-foreground ring-0",
+            isToday && "ring-2 ring-primary ring-inset",
           );
           const content = (
             <>
               <span
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full text-xs font-medium sm:size-7",
+                  "flex size-6 items-center justify-center rounded-full text-xs font-medium",
                   isToday && "bg-primary text-primary-foreground",
                 )}
               >
@@ -58,14 +61,14 @@ export function MonthGrid({ days, month, today, totals, onSelect }: MonthGridPro
               </span>
               {hasAny && (
                 <>
-                  <span className="px-0.5 text-base leading-none font-semibold tabular-nums sm:text-2xl">{appointments}</span>
-                  <span className={cn("hidden px-0.5 text-xs sm:block", !inMonth && "text-muted-foreground")}>
+                  <span className="px-0.5 text-base leading-none font-bold tabular-nums @md:text-xl @[46rem]:text-2xl">{appointments}</span>
+                  <span className={cn("hidden px-0.5 text-xs @[46rem]:block", !inMonth && "text-muted-foreground")}>
                     {appointments === 0 ? "sólo canceladas" : `en ${negocios(total?.businesses ?? 0)}`}
                   </span>
                   {unclosed > 0 && (
                     <span className="flex items-center gap-1 px-0.5 text-[0.6875rem] leading-none font-medium">
                       <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-ink" />
-                      <span className="hidden sm:inline">{unclosed} sin cerrar</span>
+                      <span className="hidden @[46rem]:inline">{unclosed} sin cerrar</span>
                     </span>
                   )}
                 </>
@@ -93,6 +96,13 @@ export function MonthGrid({ days, month, today, totals, onSelect }: MonthGridPro
           );
         })}
       </div>
+      <p aria-hidden className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+        menos
+        {([1, 2, 3, 4] as const).map((level) => (
+          <span key={level} className={cn("h-2.5 w-4 rounded-[3px]", INTENSITY_CLASS[level])} />
+        ))}
+        más
+      </p>
     </div>
   );
 }

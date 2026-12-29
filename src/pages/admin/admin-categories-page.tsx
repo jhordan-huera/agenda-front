@@ -1,4 +1,4 @@
-import { Plus, Stethoscope, Tags, Store } from "@/components/icons";
+import { Plus } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -7,16 +7,18 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CategoriesCharts } from "@/features/admin/categories/categories-charts";
+import { CategoriesTable } from "@/features/admin/categories/categories-table";
 import { CategoryCard } from "@/features/admin/category-card";
 import { CategoryFormDialog } from "@/features/admin/category-form-dialog";
-import { StatGrid } from "@/features/admin/stat-cards";
-import { useAdminCategories, useDeleteCategory } from "@/hooks/queries/use-admin";
+import { useAdminBusinesses, useAdminCategories, useDeleteCategory } from "@/hooks/queries/use-admin";
 import { getErrorMessage } from "@/lib/data";
 import type { AdminBusinessCategory } from "@/types";
 
 /** Categorías de negocio (base de datos): las que eligen los negocios al registrarse. */
 export default function AdminCategoriesPage() {
   const categories = useAdminCategories();
+  const businesses = useAdminBusinesses();
   const deleteCategory = useDeleteCategory();
   const [editing, setEditing] = useState<{ open: boolean; category: AdminBusinessCategory | null }>({
     open: false,
@@ -25,11 +27,11 @@ export default function AdminCategoriesPage() {
   const [deleting, setDeleting] = useState<AdminBusinessCategory | null>(null);
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Categorías" />
       <PageHeader
         title="Categorías"
-        description="Tipos de negocio que se eligen al registrarse. Cada una sugiere un primer servicio y puede activar la historia clínica."
+        description="Los tipos de negocio que se eligen al registrarse."
         actions={
           <Button size="lg" onClick={() => setEditing({ open: true, category: null })}>
             <Plus /> Nueva categoría
@@ -37,40 +39,28 @@ export default function AdminCategoriesPage() {
         }
       />
 
-      <StatGrid
-        loading={categories.isPending}
-        count={3}
-        items={(() => {
-          const list = categories.data ?? [];
-          const active = list.filter((category) => category.isActive).length;
-          return [
-            { label: "Activas", value: active, icon: Tags, hint: `de ${list.length} en total` },
-            { label: "Con historia clínica", value: list.filter((category) => category.isHealth).length, icon: Stethoscope },
-            { label: "En uso", value: list.filter((category) => category.businessCount > 0).length, icon: Store, hint: "Con al menos un negocio" },
-          ];
-        })()}
-      />
-
       {categories.isError ? (
         <ErrorState onRetry={() => categories.refetch()} />
-      ) : categories.isPending ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-44 rounded-xl" />
-          ))}
-        </div>
+      ) : categories.isPending || businesses.isPending ? (
+        <>
+          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
+        </>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {categories.data.map((category) => (
-            <li key={category.id}>
-              <CategoryCard
-                category={category}
-                onEdit={() => setEditing({ open: true, category })}
-                onDelete={() => setDeleting(category)}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* Sin la lista de negocios sólo faltan las citas. */}
+          <CategoriesCharts categories={categories.data} businesses={businesses.data ?? []} />
+          <div className="@max-[46rem]:hidden">
+            <CategoriesTable categories={categories.data} onEdit={(category) => setEditing({ open: true, category })} onDelete={setDeleting} />
+          </div>
+          <ul className="grid grid-cols-1 gap-3 sm:gap-4 @[34rem]:grid-cols-2 @[46rem]:hidden">
+            {categories.data.map((category) => (
+              <li key={category.id}>
+                <CategoryCard category={category} onEdit={() => setEditing({ open: true, category })} onDelete={() => setDeleting(category)} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <CategoryFormDialog

@@ -8,15 +8,19 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { totalsOf } from "@/features/admin/calendar/calendar-figures";
+import { periodSummary, totalsOf } from "@/features/admin/calendar/calendar-figures";
+import { CalendarFigures } from "@/features/admin/calendar/calendar-figures-row";
+import { DayHero } from "@/features/admin/calendar/day-hero";
 import { DaySheet, type CalendarSelection } from "@/features/admin/calendar/day-sheet";
 import { MonthGrid } from "@/features/admin/calendar/month-grid";
 import { WeekHeatmap } from "@/features/admin/calendar/week-heatmap";
+import { WeekdayPanel } from "@/features/admin/calendar/weekday-panel";
+import { FigureRowSkeleton } from "@/features/admin/figure-card";
 import { getRangeLabel, getVisibleDays, shiftDate } from "@/features/calendar/calendar-utils";
 import { useAdminBusinesses, useAdminCalendar } from "@/hooks/queries/use-admin";
 import { useCategories } from "@/hooks/queries/use-categories";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
-import { getZonedNow } from "@/lib/time";
+import { endOfMonthISO, getZonedNow } from "@/lib/time";
 import type { AdminCalendarFilters, ISODate } from "@/types";
 
 /** Las vistas: el mes (la de entrada) y la semana por horas. Van en la dirección (`?vista=`), como la Analítica. */
@@ -68,7 +72,15 @@ export default function AdminCalendarPage() {
   const calendar = useAdminCalendar(days[0], days[days.length - 1], filters);
   const totals = useMemo(() => new Map((calendar.data?.days ?? []).map((day) => [day.date, day])), [calendar.data]);
   const month = date.slice(0, 7);
-  const periodTotals = totalsOf(calendar.data?.days ?? [], (day) => (period === "month" ? day.startsWith(month) : days.includes(day)));
+  const inPeriod = (day: ISODate) => (period === "month" ? day.startsWith(month) : days.includes(day));
+  const periodDays = (calendar.data?.days ?? []).filter((day) => inPeriod(day.date));
+  // El periodo anterior, sólo para comparar: si no llega, la cifra sale sin su cambio.
+  const before = shiftDate(period, date, -1);
+  const daysBefore = period === "month" ? [`${before.slice(0, 7)}-01`, endOfMonthISO(before)] : getVisibleDays(period, before);
+  const previous = useAdminCalendar(daysBefore[0], daysBefore[daysBefore.length - 1], filters);
+  const previousTotal = previous.data && !previous.isPlaceholderData ? totalsOf(previous.data.days, () => true).appointments : undefined;
+  // La tarjeta grande: hoy o, en otro periodo, su día más lleno.
+  const heroDate = inPeriod(today) ? today : (periodSummary(periodDays).busiest?.date ?? null);
 
   // Los filtros: los tipos con negocios activos y, dentro del tipo elegido, sus negocios activos.
   const businesses = useAdminBusinesses();
@@ -83,14 +95,14 @@ export default function AdminCalendarPage() {
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Calendario" />
       <PageHeader
         title="Calendario"
-        description="Cuántas citas hay cada día en Agenda360, en qué negocios y en qué estado. Sólo cifras: sin pacientes, servicios ni notas."
+        description="Cuántas citas hay cada día en toda la plataforma."
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center rounded-lg border bg-background p-0.5">
             <Button variant="ghost" size="icon-sm" aria-label="Periodo anterior" onClick={() => navigate({ fecha: shiftDate(period, date, -1) })}>
@@ -119,7 +131,7 @@ export default function AdminCalendarPage() {
         </Tabs>
       </div>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3">
         <div className="grid gap-2 sm:grid-cols-2 md:flex">
           <Select value={category ?? ALL} onValueChange={(value) => navigate({ tipo: value === ALL ? null : value, negocio: null })}>
             <SelectTrigger aria-label="Tipo de negocio" className="w-full bg-background md:w-56">
@@ -148,39 +160,44 @@ export default function AdminCalendarPage() {
             </SelectContent>
           </Select>
         </div>
-        {calendar.data && (
-          <p className="text-sm text-muted-foreground">
-            {period === "month" ? "En el mes" : "En la semana"}:{" "}
-            <strong className="text-foreground tabular-nums">{periodTotals.appointments}</strong> {periodTotals.appointments === 1 ? "cita" : "citas"}
-            {periodTotals.unclosed > 0 && (
-              <>
-                {" · "}
-                <strong className="font-semibold text-ink tabular-nums">{periodTotals.unclosed}</strong> sin cerrar
-              </>
-            )}
-          </p>
-        )}
       </div>
 
       {calendar.isPending ? (
-        <Skeleton className="h-[28rem] rounded-xl" />
+        <>
+          <FigureRowSkeleton />
+          <Skeleton className="h-[28rem] rounded-xl" />
+        </>
       ) : calendar.isError ? (
         <ErrorState onRetry={() => calendar.refetch()} />
-      ) : period === "month" ? (
-        <MonthGrid days={days} month={month} today={today} totals={totals} onSelect={(day) => select({ date: day, hour: null })} />
       ) : (
-        <WeekHeatmap
-          days={days}
-          today={today}
-          hours={calendar.data.hours}
-          totals={totals}
-          onSelect={(day, hour) => select({ date: day, hour })}
-        />
+        <>
+          <CalendarFigures
+            days={periodDays}
+            previous={previousTotal}
+            period={period}
+            today={today}
+            todayTotals={inPeriod(today) ? (totals.get(today) ?? { date: today, appointments: 0, cancelled: 0, unclosed: 0, businesses: 0 }) : null}
+            onSelect={(day) => select({ date: day, hour: null })}
+          />
+          {period === "month" ? (
+            <div className="grid grid-cols-1 items-start gap-3 sm:gap-4 @[52rem]:grid-cols-[1.85fr_1fr]">
+              <MonthGrid days={days} month={month} today={today} totals={totals} onSelect={(day) => select({ date: day, hour: null })} />
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 @[36rem]:@max-[52rem]:grid-cols-2">
+                {heroDate && (
+                  <DayHero date={heroDate} today={today} appointments={totals.get(heroDate)?.appointments ?? 0} filters={filters} onOpen={() => select({ date: heroDate, hour: null })} />
+                )}
+                <WeekdayPanel days={periodDays} />
+              </div>
+            </div>
+          ) : (
+            <WeekHeatmap days={days} today={today} hours={calendar.data.hours} totals={totals} onSelect={(day, hour) => select({ date: day, hour })} />
+          )}
+        </>
       )}
 
       <p className="text-xs text-muted-foreground">
         Cuentan los negocios activos, en la hora de cada negocio. Las canceladas no suman; «sin cerrar» son las de días pasados que
-        siguen por confirmar o confirmadas.
+        siguen por confirmar o confirmadas. Sólo son cifras: sin pacientes, servicios ni notas.
       </p>
 
       <DaySheet

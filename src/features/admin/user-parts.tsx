@@ -24,13 +24,13 @@ export function UserBusinesses({ row: { user, memberships } }: { row: AdminUserS
   }
   if (memberships.length === 0) return <span className="text-muted-foreground">Sin negocio</span>;
   return memberships.map((m) => (
-    <p key={m.businessId} className="truncate">
+    <div key={m.businessId} className="min-w-0">
       {/* Encima del botón que cubre la tarjeta (spec 072): el enlace lleva a su negocio, no a la ficha. */}
-      <Link to={`/admin/businesses/${m.businessId}`} className="relative z-10 hover:underline">
+      <Link to={`/admin/businesses/${m.businessId}`} className="relative z-10 block w-fit max-w-full truncate hover:underline">
         {m.businessName}
-      </Link>{" "}
-      <span className="text-muted-foreground">· {ROLE_LABELS[m.role]}</span>
-    </p>
+      </Link>
+      <p className="text-xs text-muted-foreground">{ROLE_LABELS[m.role]}</p>
+    </div>
   ));
 }
 

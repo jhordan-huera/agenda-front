@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 const CARD = "group flex min-w-0 flex-col rounded-xl bg-card px-3.5 pt-3.5 pb-3 text-left ring-1 ring-foreground/10 sm:px-4";
 const ACTIVE = "cursor-pointer outline-none transition-shadow hover:ring-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50";
 
-/** La fila de cifras de una página (specs 080 y 081): dos por fila y, donde caben, todas en una. */
-export const FIGURE_ROW = "grid grid-cols-2 gap-3 @[46rem]:auto-cols-fr @[46rem]:grid-flow-col @[46rem]:grid-cols-none";
+/** La fila de cifras de una página (specs 080 y 081): dos por fila (si sobra una, a lo ancho) y, donde caben, todas en una. */
+export const FIGURE_ROW = "grid grid-cols-2 gap-3 @max-[46rem]:[&>*:last-child:nth-child(odd)]:col-span-2 @[46rem]:auto-cols-fr @[46rem]:grid-flow-col @[46rem]:grid-cols-none";
 
 interface FigureCardProps {
   label: string;

@@ -16,11 +16,19 @@ export interface ChartColumn {
   part?: number;
 }
 
+interface ColumnsChartProps {
+  columns: ChartColumn[];
+  onHero?: boolean;
+  /** La que va en el color lleno; sin decirla, la última. */
+  strong?: string;
+  className?: string;
+}
+
 /**
- * Unas pocas columnas con su cifra encima (specs 080 y 081): la última es la actual y va en el color lleno. Las cifras están escritas, así
+ * Unas pocas columnas con su cifra encima (specs 080 y 081): la última, que suele ser la actual, va en el color lleno. Las cifras están escritas, así
  * que no necesita ejes ni tabla. `onHero`: sobre el degradado del panel.
  */
-export function ColumnsChart({ columns, onHero, className }: { columns: ChartColumn[]; onHero?: boolean; className?: string }) {
+export function ColumnsChart({ columns, onHero, strong: strongKey, className }: ColumnsChartProps) {
   const { colors } = useAdminChartColors();
   const max = Math.max(...columns.map(({ value }) => value), 1);
   const [strong, soft] = onHero ? ["var(--hero-foreground)", "color-mix(in oklab, var(--hero-foreground) 38%, transparent)"] : [colors.series, colors.soft];
@@ -28,7 +36,7 @@ export function ColumnsChart({ columns, onHero, className }: { columns: ChartCol
   return (
     <ul className={cn("@container grid min-h-44 flex-1 auto-cols-fr grid-flow-col", className)}>
       {columns.map(({ key, label, shortLabel, value, text, spoken, part }, index) => {
-        const current = index === columns.length - 1;
+        const current = strongKey === undefined ? index === columns.length - 1 : key === strongKey;
         return (
           <li key={key} className="flex min-w-0 flex-col items-center">
             <span className="sr-only">{spoken}</span>
