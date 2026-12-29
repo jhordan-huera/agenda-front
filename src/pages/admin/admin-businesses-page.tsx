@@ -1,4 +1,4 @@
-import { Building2, CirclePause, Gauge, Plus, Search, Sparkles, Store, X } from "@/components/icons";
+import { Building2, Plus, Search, X } from "@/components/icons";
 import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
@@ -8,18 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BusinessCard } from "@/features/admin/business-card";
-import { BusinessesTable } from "@/features/admin/businesses-table";
+import { BusinessesCharts } from "@/features/admin/businesses/businesses-charts";
+import { BusinessesFigures, type Focus } from "@/features/admin/businesses/businesses-figures";
+import { BusinessesTable } from "@/features/admin/businesses/businesses-table";
 import { CreateBusinessDialog } from "@/features/admin/create-business-dialog";
+import { FigureRowSkeleton } from "@/features/admin/figure-card";
 import { FilterChips } from "@/features/admin/filter-chips";
-import { nearLimit } from "@/features/admin/sales-lists";
-import { StatGrid } from "@/features/admin/stat-cards";
+import { idle, nearLimit } from "@/features/admin/sales-lists";
 import { useViewPreference } from "@/features/admin/use-view-preference";
 import { ViewToggle } from "@/features/admin/view-toggle";
 import { useAdminBusinesses } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { PLANS } from "@/lib/constants/plans";
-import { normalizeSearch, plural, toZonedDate } from "@/lib/format";
+import { normalizeSearch, plural } from "@/lib/format";
 import { getZonedNow } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import type { AdminBusinessSummary, BusinessStatus, PlanId } from "@/types";
 
 type PlanFilter = PlanId | "all";
@@ -30,6 +33,7 @@ export default function AdminBusinessesPage() {
   const [search, setSearch] = useState("");
   const [plan, setPlan] = useState<PlanFilter>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [focus, setFocus] = useState<Focus | null>(null);
   const [creating, setCreating] = useState(false);
   const [view, setView] = useViewPreference("negocios");
   const today = getZonedNow(DEFAULT_TIMEZONE).date;
@@ -41,21 +45,21 @@ export default function AdminBusinessesPage() {
   const matchesPlan = (row: AdminBusinessSummary, value: PlanFilter) => value === "all" || row.subscription?.plan === value;
   const matchesStatus = (row: AdminBusinessSummary, value: StatusFilter) => value === "all" || row.business.status === value;
   // Cada número cuenta con la búsqueda y el otro filtro: lo que quedaría al tocarlo.
-  const searched = all.filter(matchesSearch);
+  const focused = focus && new Set((focus === "limit" ? nearLimit(all) : idle(all, today)).map(({ summary }) => summary.business.id));
+  const searched = all.filter((row) => matchesSearch(row) && (!focused || focused.has(row.business.id)));
   const planCount = (value: PlanFilter) => searched.filter((row) => matchesStatus(row, status) && matchesPlan(row, value)).length;
   const statusCount = (value: StatusFilter) => searched.filter((row) => matchesPlan(row, plan) && matchesStatus(row, value)).length;
   const rows = searched.filter((row) => matchesPlan(row, plan) && matchesStatus(row, status));
 
-  const active = all.filter(({ business }) => business.status === "active").length;
-  const fullCount = nearLimit(all).length;
   const clearFilters = () => {
     setSearch("");
     setPlan("all");
     setStatus("all");
+    setFocus(null);
   };
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Negocios" />
       <PageHeader
         title="Negocios"
@@ -67,31 +71,19 @@ export default function AdminBusinessesPage() {
         }
       />
 
-      <StatGrid
-        loading={businesses.isPending}
-        items={[
-          { label: "Activos", value: active, icon: Store, hint: `de ${all.length} en total` },
-          {
-            label: "Suspendidos",
-            value: all.length - active,
-            icon: CirclePause,
-            tone: all.length - active > 0 ? "warning" : "default",
-            hint: all.length - active > 0 ? "Su panel y su página no funcionan" : "Ninguno",
-          },
-          {
-            label: "Nuevos este mes",
-            value: all.filter(({ business }) => toZonedDate(business.createdAt).slice(0, 7) === today.slice(0, 7)).length,
-            icon: Sparkles,
-          },
-          {
-            label: "Cerca del límite",
-            value: fullCount,
-            icon: Gauge,
-            tone: fullCount > 0 ? "warning" : "default",
-            hint: "80 % o más de su plan",
-          },
-        ]}
-      />
+      {businesses.isPending ? (
+        <>
+          <FigureRowSkeleton />
+          <Skeleton className="h-60 rounded-xl" />
+        </>
+      ) : (
+        all.length > 0 && (
+          <>
+            <BusinessesFigures businesses={all} today={today} focus={focus} onFocus={setFocus} />
+            <BusinessesCharts businesses={all} today={today} />
+          </>
+        )
+      )}
 
       <div className="space-y-3">
         <div className="flex gap-3">
@@ -101,14 +93,16 @@ export default function AdminBusinessesPage() {
               type="search"
               aria-label="Buscar negocios"
               placeholder="Buscar por negocio, enlace o propietario…"
-              className="h-9 bg-background pl-9"
+              className="h-9 bg-background pl-9 text-ellipsis"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <ViewToggle value={view} onChange={setView} />
+          <div className="@max-[42rem]:hidden">
+            <ViewToggle value={view} onChange={setView} />
+          </div>
         </div>
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
+        <div className="flex flex-col gap-2 @[60rem]:flex-row @[60rem]:items-center @[60rem]:gap-6">
           <FilterChips
             label="Plan"
             value={plan}
@@ -132,7 +126,7 @@ export default function AdminBusinessesPage() {
       </div>
 
       {businesses.isPending ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @[36rem]:grid-cols-2 @[62rem]:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-80 rounded-xl" />
           ))}
@@ -163,7 +157,7 @@ export default function AdminBusinessesPage() {
       ) : (
         <>
           {/* En el celular siempre tarjetas; desde tablets, lo que se eligió. */}
-          <ul className={view === "lista" ? "grid grid-cols-1 gap-4 md:hidden" : "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"}>
+          <ul className={cn("grid grid-cols-1 gap-3 sm:gap-4", view === "lista" ? "@[42rem]:hidden" : "@[36rem]:grid-cols-2 @[62rem]:grid-cols-3")}>
             {rows.map((row) => (
               <li key={row.business.id}>
                 <BusinessCard summary={row} today={today} />
@@ -171,8 +165,8 @@ export default function AdminBusinessesPage() {
             ))}
           </ul>
           {view === "lista" && (
-            <div className="hidden md:block">
-              <BusinessesTable rows={rows} />
+            <div className="@max-[42rem]:hidden">
+              <BusinessesTable rows={rows} today={today} />
             </div>
           )}
         </>

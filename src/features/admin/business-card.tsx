@@ -6,11 +6,14 @@ import { formatNumericDate, toZonedDate } from "@/lib/format";
 import type { AdminBusinessSummary, ISODate } from "@/types";
 import { BusinessStatusBadge, PlanBadge } from "./business-badges";
 import { BusinessMark } from "./business-mark";
+import { feeText, recentTotal } from "./businesses/businesses";
 import { activityLabel } from "./sales-lists";
 
 /** Un negocio en la lista del super admin (spec 007): lo importante, sin abrir su ficha. */
 export function BusinessCard({ summary, today }: { summary: AdminBusinessSummary; today: ISODate }) {
   const { business, owner, subscription, usage, lastActivityAt } = summary;
+  const recent = recentTotal(summary);
+  const fee = feeText(summary);
   const href = `/admin/businesses/${business.id}`;
   return (
     <article className="flex h-full flex-col rounded-xl bg-card ring-1 ring-foreground/10 transition-shadow hover:shadow-md">
@@ -54,6 +57,18 @@ export function BusinessCard({ summary, today }: { summary: AdminBusinessSummary
           </dt>
           <dd className="mt-0.5 font-medium">{activityLabel(lastActivityAt, today)}</dd>
         </div>
+        {recent !== null && (
+          <div>
+            <dt className="text-muted-foreground">Citas en 30 días</dt>
+            <dd className="mt-0.5 font-medium tabular-nums">{recent}</dd>
+          </div>
+        )}
+        {fee !== null && (
+          <div>
+            <dt className="text-muted-foreground">Mensualidad</dt>
+            <dd className="mt-0.5 font-medium tabular-nums">{fee}</dd>
+          </div>
+        )}
       </dl>
 
       <div className="flex gap-2 border-t p-3">

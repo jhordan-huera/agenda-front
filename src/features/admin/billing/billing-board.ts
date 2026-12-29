@@ -5,13 +5,13 @@ import type { AdminBillingCharge, AdminBillingFilter, AdminBillingList, AdminUpc
 import { isMonth } from "../analytics/analytics-period";
 
 /**
- * Lo que «Cobros» calcula en el navegador con la vista de un mes (spec 068, data-model.md): las cifras de la franja, los
+ * Lo que «Cobros» calcula en el navegador con la vista de un mes (spec 068, data-model.md): las cifras del mes, los
  * grupos de la lista, lo que dice cada fila y la dirección. Sin React, para comprobarlo con `npm run check:billing-board`.
  */
 
 export type FigureKey = "review" | "late" | "due" | "paid";
 
-/** La franja, en este orden: su nombre, su dirección (`?estado=`) y los estados que suma. Los anulados, en ninguna. */
+/** Las cuatro cifras, en este orden: su nombre, su dirección (`?estado=`) y los estados que suma. Los anulados, en ninguna. */
 export const FIGURES: { key: FigureKey; label: string; slug: string; filters: AdminBillingFilter[]; one: string; many: string; empty: string }[] = [
   { key: "review", label: "Por revisar", slug: "en-revision", filters: ["in_review"], one: "comprobante", many: "comprobantes", empty: "No hay comprobantes por revisar." },
   { key: "late", label: "Atrasado", slug: "atrasados", filters: ["overdue"], one: "cobro", many: "cobros", empty: "Ningún cobro atrasado." },
@@ -84,23 +84,23 @@ export function groupsOf(list: Totals & Pick<AdminBillingList, "charges">, figur
 
 /**
  * Al día (spec 069): nada por revisar, atrasado ni por pagar (con los rechazados) en la vista del mes. Entonces la
- * franja cede su lugar a la tarjeta «Todo al día».
+ * tarjeta «Del mes» dice «Todo al día».
  */
 export const isSettled = ({ counts }: Pick<AdminBillingList, "counts">) =>
   counts.in_review + counts.overdue + counts.due + counts.rejected === 0;
 
-/** Los próximos cobros que se ven sin «Ver los N». */
-export const UPCOMING_VISIBLE = 5;
+/** Los próximos cobros que se ven sin «Ver los N»: dos filas de tarjetas (spec 081). */
+export const UPCOMING_VISIBLE = 6;
 
 /** «7 ene»: un próximo cobro cae siempre en el próximo mes, así que sin el año aunque sea el siguiente. */
 const upcomingDate = (date: ISODate) => formatDate(date, "d MMM");
 
-/** «Hoy», «Mañana» o «7 ene · en 16 días»: cuándo es un próximo cobro. */
-export function upcomingText(dueDate: ISODate, today: ISODate): string {
+/** Cuándo es un próximo cobro: su día («Hoy», «Mañana» o «7 ene») y lo que falta («en 16 días»). */
+export function upcomingText(dueDate: ISODate, today: ISODate): { day: string; left: string | null } {
   const days = daysBetween(today, dueDate);
-  if (days <= 0) return "Hoy";
-  if (days === 1) return "Mañana";
-  return `${upcomingDate(dueDate)} · en ${days} días`;
+  if (days <= 0) return { day: "Hoy", left: null };
+  if (days === 1) return { day: "Mañana", left: null };
+  return { day: upcomingDate(dueDate), left: `en ${days} días` };
 }
 
 /** «El próximo cobro es el 7 ene.», «… es hoy.» o «… es mañana.»; null sin próximos cobros. */

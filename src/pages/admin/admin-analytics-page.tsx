@@ -12,6 +12,8 @@ import { computedLabel } from "@/features/admin/analytics/analytics-format";
 import { AnalyticsKpis, AnalyticsKpisSkeleton } from "@/features/admin/analytics/analytics-kpis";
 import { ENTERING_MS, PanelEnteringContext } from "@/features/admin/analytics/analytics-motion";
 import { isMonth, monthLabel, periodFromParams, periodLabel, periodParams } from "@/features/admin/analytics/analytics-period";
+import { DaysHero } from "@/features/admin/analytics/charts/days-hero";
+import { OutcomesPanel } from "@/features/admin/analytics/charts/outcomes-panel";
 import { MonthsTab, MonthsTabSkeleton } from "@/features/admin/analytics/charts/months-tab";
 import type { Direction, MetricKey } from "@/features/admin/analytics/compare-metrics";
 import { CompareTab, type SortRequest } from "@/features/admin/analytics/compare-tab";
@@ -65,8 +67,8 @@ function ComputedChip({ computedAt, today }: { computedAt: string; today: ISODat
 }
 
 /**
- * Analítica del super admin (spec 016; por mes, spec 057; «Tablero compacto», spec 066): arriba el periodo y una franja
- * con las cifras clave de toda la plataforma, igual en las cinco pestañas; debajo, cada pestaña en filas de tarjetas de
+ * Analítica del super admin (spec 016; por mes, spec 057; «Tablero compacto», spec 066): arriba el periodo y las
+ * cifras clave de toda la plataforma con sus gráficas (spec 081), iguales en las cinco pestañas; debajo, cada pestaña en filas de tarjetas de
  * la misma altura. Las cifras las prepara el cron una vez al día (la «foto»): la página sólo la lee. Sin datos de
  * pacientes: sólo cifras por negocio y el contacto de cada propietario.
  */
@@ -81,7 +83,7 @@ export default function AdminAnalyticsPage() {
   // La pestaña que acaba de abrirse (spec 066, historia 6): su panel lleva `data-entering` durante ENTERING_MS.
   const [entering, setEntering] = useState<Tab | null>(null);
   const enteringTimer = useRef<number | undefined>(undefined);
-  // «Sin cerrar» y «Salud» de la franja piden a «Comparar» un orden; `id` cambia en cada toque.
+  // «Sin cerrar» y «Negocios sanos», arriba, piden a «Comparar» un orden; `id` cambia en cada toque.
   const [sortRequest, setSortRequest] = useState<SortRequest | null>(null);
 
   const enter = useCallback((value: Tab) => {
@@ -116,7 +118,7 @@ export default function AdminAnalyticsPage() {
   };
   const selectMonth = (value: AnalyticsMonth) => changePeriod({ month: value });
   const tabsTop = useRef<HTMLDivElement>(null);
-  /** «Sin cerrar» y «Salud» de la franja: «Comparar» ordenada por esa cifra y, si queda lejos (en el celular), a la vista. */
+  /** «Sin cerrar» y «Negocios sanos», arriba,: «Comparar» ordenada por esa cifra y, si queda lejos (en el celular), a la vista. */
   const pickFromKpis = (metric: MetricKey, direction: Direction) => {
     setSortRequest({ metric, direction, id: Date.now() });
     if (tab !== "comparar") showTab("comparar");
@@ -178,7 +180,7 @@ export default function AdminAnalyticsPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Analítica" />
       {/* El encabezado (spec 066): el título con cuándo se prepararon las cifras, el periodo en una línea y, a la
           derecha, «30 días», «90 días» y el mes, sin partirse. */}
@@ -220,8 +222,9 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {analytics.isPending ? (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-4">
           <AnalyticsKpisSkeleton />
+          <Skeleton className="h-96 rounded-2xl" />
           <Skeleton className="h-11 w-full" />
           <Skeleton className="h-96 rounded-xl" />
         </div>
@@ -236,6 +239,10 @@ export default function AdminAnalyticsPage() {
       ) : (
         <>
           <AnalyticsKpis snapshot={snapshot} onPick={pickFromKpis} />
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-[1.75fr_1fr]">
+            <DaysHero snapshot={snapshot} />
+            <OutcomesPanel snapshot={snapshot} onUnclosed={() => pickFromKpis("sin-cerrar", "desc")} />
+          </div>
           <Tabs ref={tabsTop} value={activeTab} onValueChange={changeTab} className="scroll-mt-20 gap-5 lg:scroll-mt-6">
             <div className="overflow-x-auto border-b">
               <TabsList
@@ -248,7 +255,7 @@ export default function AdminAnalyticsPage() {
                     key={value}
                     value={value}
                     aria-label={label}
-                    className="flex-none px-0.5 text-[0.8125rem] sm:px-1 sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
+                    className="flex-none px-0.5 text-[0.8125rem] max-[300px]:text-[0.6875rem] sm:px-1 sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
                   >
                     <Icon aria-hidden className="hidden sm:block" />
                     <span className="xl:hidden">{short}</span>

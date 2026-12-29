@@ -8,6 +8,7 @@ import { ChartTable, TooltipBox } from "../chart-parts";
 import { useAdminChartColors } from "../admin-chart-colors";
 import { periodLabel } from "../growth-labels";
 import { ChangeChip } from "./change-chip";
+import { HERO_CARD, HeroSwitch } from "./hero";
 import { accumulate, longMonth, type DayPoint } from "./overview";
 
 type Metric = keyof DailyCounts;
@@ -56,7 +57,7 @@ export function GrowthHero({ growth, onOpen, className }: { growth: PlatformStat
   return (
     <section
       aria-labelledby="growth-title"
-      className={cn("flex min-w-0 flex-col rounded-2xl bg-linear-to-br from-hero to-[color-mix(in_oklab,var(--hero),black_24%)] p-4 text-hero-foreground sm:p-5", className)}
+      className={cn(HERO_CARD, className)}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
@@ -71,24 +72,7 @@ export function GrowthHero({ growth, onOpen, className }: { growth: PlatformStat
             {pair.previous} {periodLabel(growth.previousFrom, growth.previousTo).replace(/^el /, "del ").replace(/^todo /, "en todo ")}
           </p>
         </div>
-        <div role="radiogroup" aria-label="Qué cifra mirar" className="flex rounded-full bg-hero-foreground/12 p-1">
-          {METRICS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={metric === option.value}
-              aria-label={option.label}
-              onClick={() => setMetric(option.value)}
-              className={cn(
-                "rounded-full px-2 py-1 text-xs @xs:px-3 font-medium outline-none hover:bg-hero-foreground/15 focus-visible:ring-3 focus-visible:ring-hero-foreground/60",
-                metric === option.value && "bg-hero-foreground font-semibold text-hero hover:bg-hero-foreground",
-              )}
-            >
-              {option.short}
-            </button>
-          ))}
-        </div>
+        <HeroSwitch label="Qué cifra mirar" options={METRICS} value={metric} onChange={setMetric} />
       </div>
 
       <div

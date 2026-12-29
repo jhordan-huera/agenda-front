@@ -13,6 +13,8 @@ export interface DraftStatus {
   color: string | null;
   highlighted: boolean;
   closed: boolean;
+  /** Sin elegirlo, vale lo que deduce `countsAsReply`. */
+  replied?: boolean;
   /** Vacío: sin próximo paso. */
   step: string;
   days: string;
@@ -58,11 +60,12 @@ export const newMessage = (text: string) => ({ id: newId(), rest: false, name: "
 export function optionsOf(draft: OptionsDraft): ProspectOptions {
   const nameOf = (id: string | null) => draft.statuses.find((status) => status.id === id)?.name.trim() ?? "";
   return {
-    statuses: draft.statuses.map(({ name, color, highlighted, closed, step, days, followUpMessages }) => ({
+    statuses: draft.statuses.map(({ name, color, highlighted, closed, replied, step, days, followUpMessages }) => ({
       name: name.trim(),
       color,
       highlighted,
       closed,
+      ...(replied === undefined ? {} : { replied }),
       followUp: closed || !step.trim() ? null : { step: step.trim(), days: Number(days) },
       followUpMessages: followUpMessages?.map((text) => text.trim()).filter(Boolean),
     })),

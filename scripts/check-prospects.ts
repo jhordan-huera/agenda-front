@@ -457,6 +457,36 @@ const dailyDraft = d.draftOf(withDaily);
 ok(JSON.stringify(d.optionsOf(dailyDraft).daily) === JSON.stringify(withDaily.daily) && !("daily" in d.optionsOf(d.draftOf(OPTIONS))), "la configuración va y vuelve igual");
 ok(/Lista del día/.test(d.problemOf({ ...dailyDraft, daily: { ...dailyDraft.daily!, limit: " " } }) ?? ""), "una cantidad vacía avisa");
 
+console.log("Las gráficas (spec 081)");
+{
+  const { prospectFigures, countsAsReply } = await import("../src/features/admin/prospects/prospect-figures.ts");
+  ok(OPTIONS.statuses.filter((status) => countsAsReply(OPTIONS, status.name)).map((status) => status.name).join() === "Respondió,Interesado,Cliente", "sin elegirlo, cuentan los que van después de escribirle, menos los que dicen que no");
+  const chosen = { ...OPTIONS, statuses: OPTIONS.statuses.map((status) => ({ ...status, replied: status.name === "No le interesa" })) };
+  ok(chosen.statuses.filter((status) => countsAsReply(chosen, status.name)).map((status) => status.name).join() === "No le interesa", "y elegido, manda lo configurado");
+  const entry = (date: string, name: string, what: string) => ({ date, name, what, detail: "" });
+  const rows = [
+    ...["Contactado", "Contactado", "Respondió", "Cliente", "No respondió"].map((status, at) => ({ ...written(`P${at + 1}`, { status }) })),
+    written("P6", { status: "Por contactar" }),
+    written("P1", { status: "Cliente" }),
+  ];
+  const sheet = p.readSheet(
+    {
+      source: "sheet",
+      url: "",
+      outdated: false,
+      tabs: [{ type: "Psicología", prospects: rows }, { type: "Spa", prospects: [written("S1", { status: "Cliente" })] }],
+      // TODAY es jueves 24 de diciembre: su semana empieza el 21.
+      history: [entry("21/12/2026", "P1", "Le escribí"), entry("22/12/2026", "P1", "Le escribí"), entry("20/12/2026", "P2", "Le escribí"), entry("20/12/2026", "p3", "Le escribí"), entry("23/12/2026", "P2", "Respondió"), entry("01/10/2026", "P4", "Le escribí"), entry("sin fecha", "P5", "Le escribí")],
+    } as Sheet,
+    OPTIONS,
+  );
+  const figures = prospectFigures(sheet, TODAY);
+  ok(JSON.stringify(figures.replies) === JSON.stringify({ wrote: 6, replied: 4, percent: 67 }), "responden 4 de 6: el que está por contactar no cuenta y el repetido, una vez", figures.replies);
+  ok(figures.statuses.map(({ name, count }) => `${name} ${count}`).join() === "Por contactar 1,Contactado 2,No respondió 1,Respondió 1,Cliente 2", "los estados que tienen a alguien, en su orden", figures.statuses);
+  ok(figures.weeks.map(({ value, part }) => `${value}/${part}`).join() === "0/0,0/0,0/0,0/0,2/2,1/0" && figures.weeks.at(-1)?.label === "esta" && figures.weeks.at(-2)?.shortLabel === "14/12", "cada semana, de lunes a domingo: a cuántos escribió y cuántos han respondido", figures.weeks);
+  ok(JSON.stringify(figures.types) === JSON.stringify([{ type: "Psicología", percent: 60, wrote: 5, replied: 3 }]), "una especialidad entra desde 5 mensajes", figures.types);
+}
+
 if (process.argv[2]) writeFileSync(process.argv[2], edited);
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
 process.exitCode = failures ? 1 : 0;

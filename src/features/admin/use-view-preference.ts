@@ -6,17 +6,21 @@ export type AdminViewScreen = "negocios" | "usuarios";
 
 const keyOf = (screen: AdminViewScreen) => `agenda360.admin.vista.${screen}`;
 
+/** Sin haber elegido: los negocios, en lista, que los compara de un vistazo (spec 081). */
+const DEFAULTS: Record<AdminViewScreen, AdminView> = { negocios: "lista", usuarios: "tarjetas" };
+
 function readView(screen: AdminViewScreen): AdminView {
   try {
-    return window.localStorage.getItem(keyOf(screen)) === "lista" ? "lista" : "tarjetas";
+    const saved = window.localStorage.getItem(keyOf(screen));
+    return saved === "lista" || saved === "tarjetas" ? saved : DEFAULTS[screen];
   } catch {
-    return "tarjetas";
+    return DEFAULTS[screen];
   }
 }
 
 /**
  * Tarjetas o lista, recordado en este navegador (no en la cuenta). Si el navegador no deja guardarlo
- * (navegación privada, almacenamiento bloqueado), se ven tarjetas.
+ * (navegación privada, almacenamiento bloqueado), vale la de siempre de cada página.
  */
 export function useViewPreference(screen: AdminViewScreen) {
   const [view, setView] = useState<AdminView>(() => readView(screen));

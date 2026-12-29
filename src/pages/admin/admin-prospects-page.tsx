@@ -20,10 +20,14 @@ import { activePriority, filtersFor, isOfType, isToContact, matches, repeatedNam
 import { UpdateSheetDialog } from "@/features/admin/prospects/update-sheet-dialog";
 import { prospectsBlob, prospectsErrorText, useProspects, useSaveProspects, useWarnWhileSaving, workbookOf } from "@/features/admin/prospects/use-prospects";
 import { useUploadProspects } from "@/features/admin/prospects/use-upload-prospects";
+import { FunnelPanel, RepliesPanel, WeeksPanel } from "@/features/admin/prospects/prospect-charts";
+import { prospectFigures } from "@/features/admin/prospects/prospect-figures";
 import { saveFile } from "@/features/data-export/download-data";
 import { useCurrentUser } from "@/hooks/queries/use-account";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
+import { plural } from "@/lib/format";
 import { getZonedNow } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 const NO_PRIORITY = "none";
 
@@ -82,6 +86,7 @@ export default function AdminProspectsPage() {
   };
   // La ficha sigue al negocio por su nombre: con lo guardado, muestra lo nuevo.
   const current = all.find((prospect) => prospect.name === detail.name) ?? null;
+  const figures = book && prospectFigures(book, today);
   const repeated = book ? repeatedNames(book) : [];
 
   const startEmpty = async () => {
@@ -101,11 +106,11 @@ export default function AdminProspectsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Prospectos" />
       <PageHeader
         title="Prospectos"
-        description={stored?.source === "sheet" ? "A quién ofrecer Agenda360. En tu hoja de Google." : "A quién ofrecer Agenda360. Se guarda en un Excel."}
+        description={all.length > 0 ? `${plural(all.length, "negocio", "negocios")} en ${stored?.source === "sheet" ? "tu hoja de Google" : "tu Excel"}` : "A quién ofrecer Agenda360."}
         actions={
           stored && (
             <>
@@ -152,7 +157,13 @@ export default function AdminProspectsPage() {
       />
 
       {prospects.isPending ? (
-        <Skeleton className="h-80 rounded-xl" />
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-[2fr_3fr]">
+            <Skeleton className="h-64 rounded-2xl" />
+            <Skeleton className="h-64 rounded-xl" />
+          </div>
+          <Skeleton className="h-80 rounded-xl" />
+        </>
       ) : prospects.isError && !stored ? (
         <EmptyState
           icon={FileSpreadsheet}
@@ -170,7 +181,7 @@ export default function AdminProspectsPage() {
             </div>
           }
         />
-      ) : !book ? (
+      ) : !book || !figures ? (
         <EmptyState
           icon={FileSpreadsheet}
           title="Sube tu Excel de prospectos"
@@ -215,9 +226,16 @@ export default function AdminProspectsPage() {
               </Button>
             </div>
           )}
-          {book.options.daily && (
-            <DailyProspects book={book} daily={book.options.daily} today={today} sender={user?.firstName ?? "el equipo"} open={dailyOpen} onOpenChange={setDailyOpen} />
-          )}
+          <div className={cn("grid grid-cols-1 gap-3 sm:gap-4", book.options.daily && "@[46rem]:grid-cols-[2fr_3fr]")}>
+            {book.options.daily && (
+              <DailyProspects book={book} daily={book.options.daily} today={today} sender={user?.firstName ?? "el equipo"} open={dailyOpen} onOpenChange={setDailyOpen} />
+            )}
+            <FunnelPanel figures={figures} />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-[3fr_2fr]">
+            <WeeksPanel figures={figures} />
+            <RepliesPanel figures={figures} />
+          </div>
           <ProspectFilters
             search={search}
             onSearch={setSearch}

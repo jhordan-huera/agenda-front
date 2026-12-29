@@ -135,8 +135,8 @@ function AdoptionCard({ snapshot, notes }: { snapshot: AnalyticsSnapshot; notes:
 }
 
 /**
- * Pestaña «Uso y valor» (spec 016; ordenada en la spec 066): arriba, la adopción de cada función junto a cómo terminaron
- * las citas y quién las agendó, con la misma altura; las frases para ventas (sin las que dan 0); y las tablas de qué
+ * Pestaña «Uso y valor» (spec 016; ordenada en la spec 066): arriba, la adopción de cada función junto a quién agendó
+ * las citas, con la misma altura; las frases para ventas (sin las que dan 0); y las tablas de qué
  * funciones usa cada negocio activo y del valor del periodo (las inasistencias antes y después de los recordatorios o
  * «Confirmo que voy», sólo con datos suficientes), con el nombre fijo al desplazarse de lado (en el celular, una tarjeta por negocio).
  */
