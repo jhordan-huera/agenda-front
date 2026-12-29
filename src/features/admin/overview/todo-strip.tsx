@@ -56,7 +56,7 @@ export function TodoStrip({ items }: { items: TodoItem[] }) {
                   <span className="block truncate text-xs text-muted-foreground">{detail}</span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ink">
-                  <span className={cn(items.length > 2 && items.length !== 4 && "@[54rem]:@max-[84rem]:sr-only")}>{action}</span>
+                  <span className={cn("@max-[21rem]:sr-only", items.length > 2 && items.length !== 4 && "@[54rem]:@max-[84rem]:sr-only")}>{action}</span>
                   <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </span>
               </ItemLink>

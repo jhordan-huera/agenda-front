@@ -81,7 +81,7 @@ export function GrowthHero({ growth, onOpen, className }: { growth: PlatformStat
               aria-label={option.label}
               onClick={() => setMetric(option.value)}
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium outline-none hover:bg-hero-foreground/15 focus-visible:ring-3 focus-visible:ring-hero-foreground/60",
+                "rounded-full px-2 py-1 text-xs @xs:px-3 font-medium outline-none hover:bg-hero-foreground/15 focus-visible:ring-3 focus-visible:ring-hero-foreground/60",
                 metric === option.value && "bg-hero-foreground font-semibold text-hero hover:bg-hero-foreground",
               )}
             >
