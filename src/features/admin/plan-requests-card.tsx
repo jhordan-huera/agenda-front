@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAdminPlanRequests, useApprovePlanRequest, useRejectPlanRequest } from "@/hooks/queries/use-admin";
 import { getPlan } from "@/lib/constants/plans";
 import { getErrorMessage } from "@/lib/data";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, plural } from "@/lib/format";
 import type { AdminPlanRequest, PlanRequestStatus } from "@/types";
 
 const STATUS_LABELS: Record<Exclude<PlanRequestStatus, "pending">, string> = {
@@ -43,9 +43,9 @@ export function PlanRequestsCard({ businessId }: { businessId?: string }) {
   return (
     <Card className={pending.length > 0 ? "ring-2 ring-amber-400 dark:ring-amber-500/60" : undefined}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex flex-wrap items-center gap-2">
           Solicitudes de cambio de plan
-          {pending.length > 0 && <Badge className="bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">{pending.length} pendiente(s)</Badge>}
+          {pending.length > 0 && <Badge className="bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">{plural(pending.length, "pendiente", "pendientes")}</Badge>}
         </CardTitle>
         <CardDescription>
           Los propietarios piden el cambio desde su suscripción. Al aprobarlo se aplica el plan y se les avisa por email.

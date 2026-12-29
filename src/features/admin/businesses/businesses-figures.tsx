@@ -68,7 +68,7 @@ export function BusinessesFigures({ businesses, today, focus, onFocus }: Busines
       <FigureCard
         label={`Sin uso en ${INACTIVE_DAYS} días`}
         value={unused.length}
-        chip={unused.length > 0 ? <FigureChip tone="warning">escríbeles</FigureChip> : <FigureChip tone="good">bien</FigureChip>}
+        chip={unused.length > 0 ? <FigureChip tone="warning">{unused.length === 1 ? "escríbele" : "escríbeles"}</FigureChip> : <FigureChip tone="good">bien</FigureChip>}
         spoken={focus === "idle" ? "Ver todos" : "Ver sólo ésos en la lista"}
         pressed={focus === "idle"}
         onClick={toggle("idle")}

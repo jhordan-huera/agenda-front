@@ -5,7 +5,6 @@ import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BusinessCard } from "@/features/admin/business-card";
 import { BusinessesCharts } from "@/features/admin/businesses/businesses-charts";
@@ -13,7 +12,7 @@ import { BusinessesFigures, type Focus } from "@/features/admin/businesses/busin
 import { BusinessesTable } from "@/features/admin/businesses/businesses-table";
 import { CreateBusinessDialog } from "@/features/admin/create-business-dialog";
 import { FigureRowSkeleton } from "@/features/admin/figure-card";
-import { FilterChips } from "@/features/admin/filter-chips";
+import { FilterSelect, ListToolbar, TOOLBAR_SELECT } from "@/features/admin/filter-select";
 import { idle, nearLimit } from "@/features/admin/sales-lists";
 import { useViewPreference } from "@/features/admin/use-view-preference";
 import { ViewToggle } from "@/features/admin/view-toggle";
@@ -85,45 +84,34 @@ export default function AdminBusinessesPage() {
         )
       )}
 
-      <div className="space-y-3">
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="search"
-              aria-label="Buscar negocios"
-              placeholder="Buscar por negocio, enlace o propietario…"
-              className="h-9 bg-background pl-9 text-ellipsis"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="@max-[42rem]:hidden">
-            <ViewToggle value={view} onChange={setView} />
-          </div>
+      <ListToolbar label="Buscar negocios" placeholder="Buscar por negocio, enlace o propietario…" search={search} onSearch={setSearch}>
+        <FilterSelect
+          label="Plan"
+          none="all"
+          value={plan}
+          onChange={setPlan}
+          className={TOOLBAR_SELECT}
+          options={[
+            { value: "all", label: "Todos los planes", count: planCount("all") },
+            ...PLANS.map((option) => ({ value: option.id, label: option.name, count: planCount(option.id) })),
+          ]}
+        />
+        <FilterSelect
+          label="Estado"
+          none="all"
+          value={status}
+          onChange={setStatus}
+          className={TOOLBAR_SELECT}
+          options={[
+            { value: "all", label: "Todos los estados", count: statusCount("all") },
+            { value: "active", label: "Activos", count: statusCount("active") },
+            { value: "suspended", label: "Suspendidos", count: statusCount("suspended") },
+          ]}
+        />
+        <div className="@max-[42rem]:hidden">
+          <ViewToggle value={view} onChange={setView} />
         </div>
-        <div className="flex flex-col gap-2 @[60rem]:flex-row @[60rem]:items-center @[60rem]:gap-6">
-          <FilterChips
-            label="Plan"
-            value={plan}
-            onChange={setPlan}
-            options={[
-              { value: "all", label: "Todos los planes", count: planCount("all") },
-              ...PLANS.map((option) => ({ value: option.id, label: option.name, count: planCount(option.id) })),
-            ]}
-          />
-          <FilterChips
-            label="Estado"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: "all", label: "Todos los estados", count: statusCount("all") },
-              { value: "active", label: "Activos", count: statusCount("active") },
-              { value: "suspended", label: "Suspendidos", count: statusCount("suspended") },
-            ]}
-          />
-        </div>
-      </div>
+      </ListToolbar>
 
       {businesses.isPending ? (
         <div className="grid grid-cols-1 gap-4 @[36rem]:grid-cols-2 @[62rem]:grid-cols-3">

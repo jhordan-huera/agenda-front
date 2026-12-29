@@ -2,6 +2,7 @@ import { BadgeDollarSign } from "@/components/icons";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/shared/error-state";
 import { FormField } from "@/components/shared/form-field";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SettingsSection, SettingsSectionSkeleton } from "@/features/settings/settings-section";
 import { useSettingsForm } from "@/features/settings/use-settings-form";
@@ -35,16 +36,16 @@ const toInput = (form: PlanPricesForm) => ({
  * «Precios de las mensualidades» (spec 029, ampliación del 2026-10-20), en /admin → Planes: Pro, Business con
  * sus agendas incluidas y lo que suma cada agenda más, con el ejemplo calculado mientras se escribe. Valen
  * desde el siguiente cobro de cada negocio (los ya creados no cambian) y quedan en la actividad. Los negocios
- * nunca los ven: el propietario sólo ve su total.
+ * nunca los ven: el propietario sólo ve su total. Se abre con «Editar» y se cierra al guardar o con «Cerrar» (spec 081).
  */
-export function PlanPricesCard() {
+export function PlanPricesCard({ onClose }: { onClose: () => void }) {
   const prices = usePlanPrices();
   if (prices.isPending) return <SettingsSectionSkeleton fields={4} />;
   if (prices.isError) return <ErrorState onRetry={() => prices.refetch()} />;
-  return <PlanPricesForm saved={toForm(prices.data)} />;
+  return <PlanPricesForm saved={toForm(prices.data)} onClose={onClose} />;
 }
 
-function PlanPricesForm({ saved }: { saved: PlanPricesForm }) {
+function PlanPricesForm({ saved, onClose }: { saved: PlanPricesForm; onClose: () => void }) {
   const save = useSetPlanPrices();
   const { values, setField, errors, setErrors, dirty, reset } = useSettingsForm(saved);
   // El ejemplo, con lo escrito: si algo todavía no es válido, no se calcula.
@@ -59,6 +60,7 @@ function PlanPricesForm({ saved }: { saved: PlanPricesForm }) {
     try {
       reset(toForm(await save.mutateAsync(result.data)));
       toast.success("Precios guardados: valen desde el siguiente cobro");
+      onClose();
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
@@ -113,6 +115,9 @@ function PlanPricesForm({ saved }: { saved: PlanPricesForm }) {
           puedes poner un precio especial.
         </p>
       </div>
+      <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onClose}>
+        Cerrar sin guardar
+      </Button>
     </SettingsSection>
   );
 }

@@ -1,3 +1,4 @@
+import { getDayOfWeek } from "@/lib/time";
 import type { AdminCalendarDayTotals } from "@/types";
 
 /*
@@ -35,6 +36,20 @@ export function visibleHours(hours: { hour: number }[]): number[] {
 }
 
 export const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+/** Lo que resume un periodo (spec 081): el día con más citas y el promedio de los días que tuvieron alguna. */
+export function periodSummary(days: AdminCalendarDayTotals[]): { busiest: AdminCalendarDayTotals | null; average: number } {
+  const busy = days.filter((day) => day.appointments > 0);
+  const busiest = busy.reduce<AdminCalendarDayTotals | null>((top, day) => (day.appointments > (top?.appointments ?? 0) ? day : top), null);
+  return { busiest, average: busy.length ? busy.reduce((sum, day) => sum + day.appointments, 0) / busy.length : 0 };
+}
+
+/** Las citas de cada día de la semana, de lunes a domingo. */
+export function byWeekday(days: AdminCalendarDayTotals[]): number[] {
+  const totals = Array.from({ length: 7 }, () => 0);
+  for (const { date, appointments } of days) totals[(getDayOfWeek(date) + 6) % 7] += appointments;
+  return totals;
+}
 
 /** Las citas y las sin cerrar de los días que cumplen `include` (el mes que se ve, sin los días de al lado). */
 export function totalsOf(days: AdminCalendarDayTotals[], include: (date: string) => boolean): { appointments: number; unclosed: number } {

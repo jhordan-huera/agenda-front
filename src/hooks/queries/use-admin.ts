@@ -171,6 +171,9 @@ export const useAdminPlanRequests = () =>
 
 export const useAdminUsers = () => useQuery({ queryKey: queryKeys.admin.users, queryFn: () => data.admin.listUsers() });
 
+/** Cuántas cuentas entraron cada día (spec 081). */
+export const useAccountDays = () => useQuery({ queryKey: queryKeys.admin.accountDays, queryFn: () => data.admin.listAccountDays(), staleTime: 5 * 60_000 });
+
 /** La ficha de una cuenta (spec 072); sólo con la ficha abierta. Desactivar o cambiar la contraseña la recarga. */
 export const useAdminUser = (userId: string | null) =>
   useQuery({

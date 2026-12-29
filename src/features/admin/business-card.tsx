@@ -20,7 +20,7 @@ export function BusinessCard({ summary, today }: { summary: AdminBusinessSummary
       <div className="flex items-start gap-3 p-4 pb-3">
         <BusinessMark name={business.name} logoUrl={business.logoUrl} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold" title={business.name}>
+          <h3 className="line-clamp-2 font-semibold [overflow-wrap:anywhere]" title={business.name}>
             <Link to={href} className="rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
               {business.name}
             </Link>

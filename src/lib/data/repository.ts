@@ -66,6 +66,7 @@ import type {
   AdminPending,
   AdminPlanRequest,
   AdminUserDetail,
+  AccountDay,
   AdminUserSummary,
   AnalyticsMonth,
   AnalyticsMonths,
@@ -728,6 +729,8 @@ export interface PlatformAdminRepository {
   approvePlanRequest(requestId: string): Promise<void>;
   rejectPlanRequest(requestId: string, input: PlanRejectionInput): Promise<void>;
   listUsers(): Promise<AdminUserSummary[]>;
+  /** Cuántas cuentas entraron cada día, en los últimos 30 (spec 081). */
+  listAccountDays(): Promise<AccountDay[]>;
   /** La ficha de una cuenta (spec 072): sus negocios, cómo entra y sus últimas acciones. */
   getUser(userId: string): Promise<AdminUserDetail>;
   setUserActive(userId: string, isActive: boolean): Promise<User>;

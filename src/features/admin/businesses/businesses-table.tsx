@@ -43,15 +43,13 @@ export function BusinessesTable({ rows, today }: { rows: AdminBusinessSummary[];
                       <Link
                         to={`/admin/businesses/${business.id}`}
                         onClick={(event) => event.stopPropagation()}
-                        className="block truncate rounded-sm font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="line-clamp-2 rounded-sm font-semibold [overflow-wrap:anywhere] whitespace-normal outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                       >
                         {business.name}
                       </Link>
                       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="truncate">
-                          {planText(row, today)}
-                          {` · ${owner?.name ?? "Sin propietario"}`}
-                        </span>
+                        {planText(row, today)}
+                        {!owner && " · Sin propietario"}
                         {business.status !== "active" && <BusinessStatusBadge status={business.status} />}
                       </p>
                     </div>

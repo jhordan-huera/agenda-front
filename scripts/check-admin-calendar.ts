@@ -74,6 +74,15 @@ const days = [
 ok(same(totalsOf(days, (date) => date.startsWith("2026-10")), { appointments: 9, unclosed: 2 }), "octubre: sin el 30 de septiembre que se ve en la cuadrícula");
 ok(same(totalsOf([], () => true), { appointments: 0, unclosed: 0 }), "sin días: cero");
 
+console.log("periodSummary y byWeekday (spec 081)");
+{
+  const { periodSummary, byWeekday } = await import("../src/features/admin/calendar/calendar-figures.ts");
+  const week = [...days.slice(1), { date: "2026-10-17", appointments: 0, cancelled: 1, unclosed: 0, businesses: 0 }, { date: "2026-10-18", appointments: 6, cancelled: 0, unclosed: 0, businesses: 1 }];
+  ok(periodSummary(week).busiest?.date === "2026-10-01" && periodSummary(week).average === 5, "el más lleno (el primero, si empatan) y el promedio de los días con citas", periodSummary(week));
+  ok(periodSummary([]).busiest === null && periodSummary([]).average === 0, "sin citas, ninguno");
+  ok(same(byWeekday(week), [0, 0, 0, 9, 0, 0, 6]), "por día, de lunes a domingo: el 1 y el 15 de octubre son jueves y el 18, domingo", byWeekday(week));
+}
+
 if (failures) {
   console.error(`\n${failures} comprobación(es) fallaron`);
   process.exit(1);

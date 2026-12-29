@@ -31,7 +31,7 @@ export function PaidPanel({ paid, next, className }: { paid: PaidMonths; next: P
             <span className="text-xs text-muted-foreground">Próximo: {formatDate(next.dueDate, "d 'de' MMMM")}</span>
             <span className="shrink-0 font-semibold tabular-nums">{formatUsdAmount(next.amount)}</span>
           </p>
-          <p className="truncate font-medium">{next.business.name}</p>
+          <p className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{next.business.name}</p>
         </div>
       )}
     </Panel>

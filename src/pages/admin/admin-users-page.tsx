@@ -1,4 +1,4 @@
-import { Building, Search, UserRound, UsersRound, UserX2, X } from "@/components/icons";
+import { Download, Search, X } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -7,25 +7,31 @@ import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FilterChips } from "@/features/admin/filter-chips";
-import { StatGrid } from "@/features/admin/stat-cards";
+import { FigureRowSkeleton } from "@/features/admin/figure-card";
+import { FilterSelect, ListToolbar, TOOLBAR_SELECT } from "@/features/admin/filter-select";
 import { useSetPasswordDialog } from "@/features/admin/use-set-password-dialog";
 import { useViewPreference } from "@/features/admin/use-view-preference";
 import { UserCard } from "@/features/admin/user-card";
 import { UserDetailDialog } from "@/features/admin/user-detail-dialog";
+import { AccountsCharts } from "@/features/admin/users/accounts-charts";
+import { AccountsFigures } from "@/features/admin/users/accounts-figures";
 import { UsersTable } from "@/features/admin/users-table";
 import { ViewToggle } from "@/features/admin/view-toggle";
 import { useAdminUsers, useSetUserActive } from "@/hooks/queries/use-admin";
+import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
+import { downloadCsv } from "@/lib/csv";
 import { getErrorMessage } from "@/lib/data";
-import { getFullName, normalizeSearch } from "@/lib/format";
+import { formatNumericDate, getFullName, normalizeSearch, toZonedDate } from "@/lib/format";
+import { ROLE_LABELS } from "@/lib/permissions";
+import { getZonedNow } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import type { AdminUserSummary } from "@/types";
 
 type UserFilter = "all" | "owners" | "team" | "no_business" | "super_admin" | "disabled";
 
 const FILTERS: { value: UserFilter; label: string }[] = [
-  { value: "all", label: "Todas" },
+  { value: "all", label: "Todas las cuentas" },
   { value: "owners", label: "Propietarios" },
   { value: "team", label: "Equipos" },
   { value: "no_business", label: "Sin negocio" },
@@ -64,6 +70,7 @@ export default function AdminUsersPage() {
   // La ficha (spec 072), igual: se conserva la cuenta al cerrar. Con la lista recargada, su versión nueva.
   const [detailDialog, setDetailDialog] = useState<{ open: boolean; row: AdminUserSummary | null }>({ open: false, row: null });
 
+  const today = getZonedNow(DEFAULT_TIMEZONE).date;
   const all = users.data ?? [];
   const term = normalizeSearch(search.trim());
   // Los números de los filtros cuentan con la búsqueda: lo que quedaría al tocarlos.
@@ -74,6 +81,23 @@ export default function AdminUsersPage() {
   );
   const rows = searched.filter((row) => matchesFilter(row, filter));
   const count = (value: UserFilter) => all.filter((row) => matchesFilter(row, value)).length;
+  /** Lo que se ve en la lista, con la búsqueda y el filtro. */
+  const exportCsv = () =>
+    downloadCsv(
+      [
+        ["Nombre", "Email", "Negocio", "Rol", "Última vez", "Alta", "Estado"],
+        ...rows.map(({ user, memberships, lastSignInAt }) => [
+          getFullName(user),
+          user.email,
+          memberships.map((m) => m.businessName).join(", "),
+          user.platformRole ? "Super admin" : memberships.map((m) => ROLE_LABELS[m.role]).join(", ") || "Sin negocio",
+          lastSignInAt ? formatNumericDate(toZonedDate(lastSignInAt)) : lastSignInAt === null ? "Nunca" : "",
+          formatNumericDate(toZonedDate(user.createdAt)),
+          user.isActive ? "Activa" : "Desactivada",
+        ]),
+      ],
+      `usuarios-${today}.csv`,
+    );
   const requestPassword = (row: AdminUserSummary) => {
     const name = getFullName(row.user);
     setPassword.request({ id: row.user.id, name, email: row.user.email, phone: row.user.phone });
@@ -83,48 +107,56 @@ export default function AdminUsersPage() {
   const detailRow = all.find((row) => row.user.id === detailDialog.row?.user.id) ?? detailDialog.row;
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Usuarios" />
       <PageHeader
         title="Usuarios"
-        description="Todas las cuentas de la plataforma: propietarios, equipos y registros sin negocio."
+        description="Todas las cuentas de la plataforma."
+        actions={
+          all.length > 0 && (
+            <Button variant="outline" size="lg" onClick={exportCsv} disabled={rows.length === 0}>
+              <Download /> Exportar CSV
+            </Button>
+          )
+        }
       />
-
-      <StatGrid
-        loading={users.isPending}
-        items={[
-          { label: "Cuentas", value: all.length, icon: UsersRound, hint: `${count("disabled")} desactivadas` },
-          { label: "Propietarios", value: count("owners"), icon: Building },
-          { label: "Equipos", value: count("team"), icon: UserRound, hint: "Administración, recepción y profesionales" },
-          { label: "Sin negocio", value: count("no_business"), icon: UserX2, hint: "Se registraron y no crearon su negocio" },
-        ]}
-      />
-
-      <div className="space-y-3">
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="search"
-              aria-label="Buscar usuarios"
-              placeholder="Buscar por nombre, email o negocio…"
-              className="h-9 bg-background pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <ViewToggle value={view} onChange={setView} />
-        </div>
-        <FilterChips
-          label="Tipo de cuenta"
-          value={filter}
-          onChange={setFilter}
-          options={FILTERS.map((option) => ({ ...option, count: searched.filter((row) => matchesFilter(row, option.value)).length }))}
-        />
-      </div>
 
       {users.isPending ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <>
+          <FigureRowSkeleton count={3} />
+          <Skeleton className="h-64 rounded-xl" />
+        </>
+      ) : (
+        users.data && (
+          <>
+            <AccountsFigures
+              rows={all}
+              today={today}
+              withoutBusiness={count("no_business")}
+              onlyWithout={filter === "no_business"}
+              onWithout={() => setFilter(filter === "no_business" ? "all" : "no_business")}
+            />
+            <AccountsCharts rows={all} today={today} />
+          </>
+        )
+      )}
+
+      <ListToolbar label="Buscar usuarios" placeholder="Buscar por nombre, email o negocio…" search={search} onSearch={setSearch}>
+        <FilterSelect
+          label="Tipo de cuenta"
+          none="all"
+          value={filter}
+          onChange={setFilter}
+          className={cn(TOOLBAR_SELECT, "@[42rem]:w-48")}
+          options={FILTERS.map((option) => ({ ...option, count: searched.filter((row) => matchesFilter(row, option.value)).length }))}
+        />
+        <div className="@max-[42rem]:hidden">
+          <ViewToggle value={view} onChange={setView} />
+        </div>
+      </ListToolbar>
+
+      {users.isPending ? (
+        <div className="grid grid-cols-1 gap-4 @[36rem]:grid-cols-2 @[62rem]:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-44 rounded-xl" />
           ))}
@@ -151,11 +183,12 @@ export default function AdminUsersPage() {
       ) : (
         <>
           {/* En el celular siempre tarjetas; desde tablets, lo que se eligió. */}
-          <ul className={view === "lista" ? "grid grid-cols-1 gap-4 md:hidden" : "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"}>
+          <ul className={cn("grid grid-cols-1 gap-3 sm:gap-4", view === "lista" ? "@[42rem]:hidden" : "@[36rem]:grid-cols-2 @[62rem]:grid-cols-3")}>
             {rows.map((row) => (
               <li key={row.user.id}>
                 <UserCard
                   row={row}
+                  today={today}
                   onOpen={() => openDetail(row)}
                   onPassword={() => requestPassword(row)}
                   onToggle={() => requestToggle(row)}
@@ -164,8 +197,8 @@ export default function AdminUsersPage() {
             ))}
           </ul>
           {view === "lista" && (
-            <div className="hidden md:block">
-              <UsersTable rows={rows} onOpen={openDetail} onPassword={requestPassword} onToggle={requestToggle} />
+            <div className="@max-[42rem]:hidden">
+              <UsersTable rows={rows} today={today} onOpen={openDetail} onPassword={requestPassword} onToggle={requestToggle} />
             </div>
           )}
         </>

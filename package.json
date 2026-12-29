@@ -35,7 +35,8 @@
     "check:whatsapp-chat": "node scripts/check-whatsapp-chat.ts",
     "check:prospects": "node scripts/check-prospects.ts",
     "check:overview": "node scripts/check-overview.ts",
-    "check:businesses": "node scripts/check-businesses.ts"
+    "check:businesses": "node scripts/check-businesses.ts",
+    "check:admin-modules": "node scripts/check-admin-modules.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
