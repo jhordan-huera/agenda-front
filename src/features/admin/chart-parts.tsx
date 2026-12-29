@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 /** Piezas comunes de los gráficos del inicio del super admin (spec 006). */
 
@@ -24,12 +25,15 @@ export function ChartLegend({ items }: { items: { label: string; color: string; 
   );
 }
 
-/** «Ver como tabla»: los datos del gráfico para quien no lo ve o quiere el detalle (como en Reportes). */
-export function ChartTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+/**
+ * «Ver como tabla»: los datos del gráfico para quien no lo ve o quiere el detalle (como en Reportes). `onHero`: sobre el degradado
+ * de la marca, el botón va con su color y la tabla, en una tarjeta.
+ */
+export function ChartTable({ head, rows, onHero }: { head: string[]; rows: ReactNode[][]; onHero?: boolean }) {
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Ver como tabla</summary>
-      <div className="mt-2 max-h-64 overflow-auto rounded-lg border">
+    <details className={onHero ? "mt-2 text-xs" : "text-sm"}>
+      <summary className={cn("w-fit cursor-pointer", onHero ? "text-hero-foreground/85 hover:text-hero-foreground" : "text-muted-foreground hover:text-foreground")}>Ver como tabla</summary>
+      <div className={cn("mt-2 max-h-64 overflow-auto rounded-lg border", onHero && "bg-card text-card-foreground")}>
         <table className="w-full text-left text-xs">
           <thead className="sticky top-0 bg-muted">
             <tr>

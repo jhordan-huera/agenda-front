@@ -52,29 +52,39 @@ const storedSheet = (sheet: ProspectsSheet, options: ProspectOptions): StoredPro
 /** Con la hoja de Google, lo que cambian otras personas aparece solo mientras la página está a la vista. */
 const SHEET_REFRESH_MS = 45_000;
 
+const prospectsQuery = (queryClient: QueryClient) => ({
+  queryKey: queryKeys.admin.prospects,
+  queryFn: async (): Promise<StoredProspects | null> => {
+    const [found, options] = await Promise.all([data.admin.getProspects(), optionsFor(queryClient)]);
+    // Con cambios en camino, lo leído puede ser de antes: vale lo que hay en pantalla hasta que la hoja conteste.
+    const shown = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
+    if (shown && waitingOps(queryClient).length > 0) return shown;
+    if (!found) return null;
+    if (found.source === "sheet") {
+      if (!owesStatuses(found.outdated)) return storedSheet(found, options);
+      // Recién publicado el código nuevo: se le pone la lista de estados. Si no se puede, se intenta en la próxima lectura.
+      const updated = await data.admin.updateProspectsSheetStatuses().catch(() => null);
+      if (updated) statusesSent();
+      return storedSheet(updated ?? found, options);
+    }
+    const bytes = fromBase64(found.content);
+    return { source: "excel", version: found.version, bytes, book: await readProspectsBook(bytes, options) };
+  },
+});
+
 /** Los prospectos. Un Excel que ya no se entiende llega como error, con lo que hay que corregir. */
 export function useProspects() {
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: queryKeys.admin.prospects,
-    queryFn: async (): Promise<StoredProspects | null> => {
-      const [found, options] = await Promise.all([data.admin.getProspects(), optionsFor(queryClient)]);
-      // Con cambios en camino, lo leído puede ser de antes: vale lo que hay en pantalla hasta que la hoja conteste.
-      const shown = queryClient.getQueryData<StoredProspects | null>(queryKeys.admin.prospects);
-      if (shown && waitingOps(queryClient).length > 0) return shown;
-      if (!found) return null;
-      if (found.source === "sheet") {
-        if (!owesStatuses(found.outdated)) return storedSheet(found, options);
-        // Recién publicado el código nuevo: se le pone la lista de estados. Si no se puede, se intenta en la próxima lectura.
-        const updated = await data.admin.updateProspectsSheetStatuses().catch(() => null);
-        if (updated) statusesSent();
-        return storedSheet(updated ?? found, options);
-      }
-      const bytes = fromBase64(found.content);
-      return { source: "excel", version: found.version, bytes, book: await readProspectsBook(bytes, options) };
-    },
+    ...prospectsQuery(queryClient),
     refetchInterval: (query) => (query.state.data?.source === "sheet" ? SHEET_REFRESH_MS : false),
   });
+}
+
+/** Para el Resumen (spec 080): sólo hace falta cuántos hay, así que la hoja se lee como mucho cada 10 minutos y sin reintentos. */
+export function useProspectsOnce() {
+  const queryClient = useQueryClient();
+  return useQuery({ ...prospectsQuery(queryClient), staleTime: 10 * 60_000, retry: false, refetchOnWindowFocus: false });
 }
 
 type Save =
