@@ -434,6 +434,7 @@ export const apiRepository: DataRepository = {
     updateProspectsSheetStatuses: () => api.post<ProspectsSheet>("/admin/prospects/sheet/statuses"),
     connectProspectsSheet: (input) => api.post<ProspectsSheet>("/admin/prospects/sheet", input),
     disconnectProspectsSheet: () => api.delete("/admin/prospects/sheet"),
+    listProspectOptOuts: () => api.get<string[]>("/admin/prospects/opt-outs"),
     getProspectOptions: () => api.get<ProspectOptions>("/admin/prospects/options"),
     saveProspectOptions: (options) => api.put<ProspectOptions>("/admin/prospects/options", options),
     saveProspects: (input) => api.put<{ version: string }>("/admin/prospects", input),

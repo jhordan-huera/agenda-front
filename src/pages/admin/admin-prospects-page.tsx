@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { CircleAlert, Download, ExternalLink, FileSpreadsheet, MoreHorizontal, Plus, Search, Settings2, Unplug, Upload } from "@/components/icons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -10,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddProspectDialog } from "@/features/admin/prospects/add-prospect-dialog";
 import { ConnectSheetDialog } from "@/features/admin/prospects/connect-sheet-dialog";
+import { DailyProspects } from "@/features/admin/prospects/daily-list";
 import { ProspectDialog } from "@/features/admin/prospects/prospect-dialog";
 import { ALL, ProspectFilters } from "@/features/admin/prospects/prospect-filters";
 import { ProspectList } from "@/features/admin/prospects/prospect-list";
@@ -30,7 +32,7 @@ const isOfPriority = (prospect: Prospect, value: string) => value === ALL || (pr
  * /admin → Prospectos: los negocios a quienes ofrecer Agenda360, con su estado y su historial. Viven en un Excel del
  * almacenamiento privado (spec 075) o en una hoja de Google que cambian varias personas, con una pestaña por especialidad
  * (spec 076). Ninguno pasa por la base de datos: ahí sólo está lo que se configura, los estados, las anotaciones, las prioridades y
- * los mensajes (spec 078).
+ * los mensajes (spec 078), y la lista del día (spec 079).
  */
 export default function AdminProspectsPage() {
   const prospects = useProspects();
@@ -47,6 +49,11 @@ export default function AdminProspectsPage() {
   const [configuring, setConfiguring] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [detail, setDetail] = useState<{ open: boolean; name: string | null }>({ open: false, name: null });
+
+  // El aviso de la mañana abre la lista del día (spec 079).
+  const [params, setParams] = useSearchParams();
+  const dailyOpen = params.get("lista") === "hoy";
+  const setDailyOpen = (open: boolean) => setParams(open ? { lista: "hoy" } : {}, { replace: true });
 
   const stored = prospects.data ?? null;
   const upload = useUploadProspects(stored);
@@ -205,6 +212,9 @@ export default function AdminProspectsPage() {
                 Actualizar la hoja
               </Button>
             </div>
+          )}
+          {book.options.daily && (
+            <DailyProspects book={book} daily={book.options.daily} today={today} sender={user?.firstName ?? "el equipo"} open={dailyOpen} onOpenChange={setDailyOpen} />
           )}
           <ProspectFilters
             search={search}

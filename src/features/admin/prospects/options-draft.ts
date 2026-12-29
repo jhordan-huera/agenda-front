@@ -1,5 +1,5 @@
-import type { ProspectOp, ProspectOptions } from "@/types";
-import { joinNotes, splitNotes } from "./priority";
+import type { ProspectDaily, ProspectOp, ProspectOptions } from "@/types";
+import { joinNotes, splitNotes } from "@/lib/prospect-priority";
 import type { ProspectsBook } from "./prospects";
 
 /**
@@ -28,6 +28,8 @@ export interface OptionsDraft {
   priorities: { id: string; was: string | null; name: string }[];
   /** `words`, separadas por comas. `rest`: el de las demás especialidades, que no lleva. */
   messages: { id: string; rest: boolean; name: string; words: string; text: string }[];
+  /** La lista del día (spec 079), con las cantidades como se escriben. */
+  daily?: Omit<ProspectDaily, "limit" | "maxNew"> & { limit: string; maxNew: string };
 }
 
 const newId = () => crypto.randomUUID();
@@ -44,6 +46,7 @@ export function draftOf(options: ProspectOptions): OptionsDraft {
     noteKinds: options.noteKinds.map((kind) => ({ id: newId(), name: kind.name, status: idOf(kind.status) })),
     priorities: options.priorities.map((name) => ({ id: newId(), was: name, name })),
     messages: options.messages.map(({ name, words, text }) => ({ id: newId(), rest: words.length === 0, name, words: words.join(", "), text })),
+    daily: options.daily && { ...options.daily, limit: String(options.daily.limit), maxNew: String(options.daily.maxNew) },
   };
 }
 
@@ -68,6 +71,7 @@ export function optionsOf(draft: OptionsDraft): ProspectOptions {
     noteKinds: draft.noteKinds.map(({ name, status }) => ({ name: name.trim(), status: status === null ? null : nameOf(status) })),
     priorities: draft.priorities.map(({ name }) => name.trim()),
     messages: draft.messages.map(({ rest, name, words, text }) => ({ name: name.trim(), words: rest ? [] : wordsOf(words), text: text.trim() })),
+    ...(draft.daily && { daily: { ...draft.daily, limit: Number(draft.daily.limit), maxNew: Number(draft.daily.maxNew) } }),
   };
 }
 
@@ -83,6 +87,7 @@ export function problemOf(draft: OptionsDraft): string | null {
   if (empty) return `Completa o quita el mensaje vacío de «${empty.name}» en Mensajes → Seguimiento.`;
   const wordless = draft.messages.find((message) => !message.rest && wordsOf(message.words).length === 0);
   if (wordless) return `Escribe las palabras de la especialidad del mensaje «${wordless.name.trim() || "sin nombre"}».`;
+  if (draft.daily && (!draft.daily.limit.trim() || !draft.daily.maxNew.trim())) return "Escribe cuántos negocios al día, en «Lista del día».";
   return null;
 }
 

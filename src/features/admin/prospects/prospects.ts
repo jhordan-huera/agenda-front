@@ -1,10 +1,9 @@
 import type { SpreadsheetSheet } from "@/features/clients/import/read-spreadsheet";
-import { normalizeSearch } from "@/lib/format";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
-import { addDaysISO, getDayOfWeek } from "@/lib/time";
+import { dateFromCell, isClosed, isDue, key, nextFor, openStep, readSheet as readList, statusOf, withNextSteps, type HistoryEntry, type Prospect, type ProspectsList } from "@/lib/prospects";
 import { toWhatsAppNumber } from "@/lib/whatsapp";
 import type { ISODate, ProspectOp, ProspectOptions, ProspectsSheet, ProspectValues } from "@/types";
-import { joinNotes, notesWithReason, priorityRank, splitNotes } from "./priority";
+import { joinNotes, notesWithReason, priorityRank, splitNotes } from "@/lib/prospect-priority";
 import type { CellChange, CellValue } from "./workbook";
 
 /**
@@ -19,9 +18,8 @@ export const HISTORY_SHEET = "Historial";
 /** Con lo que se anota un cambio de estado. */
 const STATUS_CHANGE = "Nota";
 
-const statusOf = (options: ProspectOptions, name: string) => options.statuses.find((status) => status.name === name);
-/** Ya no hay nada que hacer con él: va al final y su fecha no avisa. Un estado escrito a mano no cierra. */
-const isClosed = (options: ProspectOptions, status: string) => statusOf(options, status)?.closed ?? false;
+export { dateFromCell, isDue, nextFor, type HistoryEntry, type Prospect };
+
 /** Un contacto hace avanzar en el orden de los estados, nunca retroceder. Uno escrito a mano se queda. */
 function advance(options: ProspectOptions, from: string, to: string): string {
   const place = (name: string) => options.statuses.findIndex((status) => status.name === name);
@@ -44,44 +42,7 @@ const HISTORY_HEADERS = { date: "Fecha", name: "Negocio", what: "Qué pasó", de
 type ProspectField = keyof typeof PROSPECT_HEADERS;
 type HistoryField = keyof typeof HISTORY_HEADERS;
 
-export interface Prospect {
-  /** Su orden en la lista (en el Excel, su fila). */
-  row: number;
-  name: string;
-  /** La especialidad: en la hoja de Google, su pestaña. */
-  type: string;
-  zone: string;
-  phone: string;
-  website: string;
-  status: string;
-  nextStep: string;
-  /** null: sin fecha, o escrita de una forma que no se entiende. */
-  nextDate: ISODate | null;
-  /** Está al inicio de las notas de la celda; `notes` va sin ella. */
-  priority: string | null;
-  notes: string;
-  /**
-   * El próximo paso y su fecha salieron solos (del estado y del último contacto) y se guardan con el próximo cambio: aquí, lo que
-   * hay escrito de verdad. null: se ve lo que está escrito.
-   */
-  stored: NextStep | null;
-}
-
-type NextStep = { nextStep: string; nextDate: ISODate | null };
-
-export interface HistoryEntry {
-  row: number;
-  /** Como está en el Excel («23/12/2026»). */
-  date: string;
-  name: string;
-  what: string;
-  detail: string;
-}
-
-export interface ProspectsBook {
-  prospects: Prospect[];
-  history: HistoryEntry[];
-  options: ProspectOptions;
+export interface ProspectsBook extends ProspectsList {
   /** Sólo en el Excel: en qué columna está cada dato y la primera fila libre de cada hoja. */
   excel: {
     columns: { prospects: Record<ProspectField, number>; history: Record<HistoryField, number> };
@@ -91,8 +52,6 @@ export interface ProspectsBook {
 
 /** Un Excel que no sirve, con lo que hay que corregir. */
 export class ProspectsError extends Error {}
-
-const key = (text: string) => normalizeSearch(text.trim());
 
 function sheetNamed(sheets: SpreadsheetSheet[], name: string): SpreadsheetSheet {
   const sheet = sheets.find((candidate) => candidate.name === name);
@@ -106,54 +65,6 @@ function columnsOf<T extends string>(sheet: SpreadsheetSheet, headers: Record<T,
   const missing = entries.filter(([, title]) => !titles.includes(key(title))).map(([, title]) => `«${title}»`);
   if (missing.length) throw new ProspectsError(`En la hoja «${sheet.name}» falta${missing.length > 1 ? "n" : ""} ${missing.join(", ")} en la primera fila.`);
   return Object.fromEntries(entries.map(([field, title]) => [field, titles.indexOf(key(title)) + 1])) as Record<T, number>;
-}
-
-/** «24/12/2026» o «2026-12-24» → ISO; null si no es un día. */
-export function dateFromCell(text: string): ISODate | null {
-  const local = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
-  const iso = local ? `${local[3]}-${local[2].padStart(2, "0")}-${local[1].padStart(2, "0")}` : text.trim();
-  if (!/^\d{4}-\d\d-\d\d$/.test(iso)) return null;
-  const date = new Date(`${iso}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
-}
-
-/** Dentro de unos días; si cae domingo, el lunes. */
-function inDays(from: ISODate, days: number): ISODate {
-  const date = addDaysISO(from, days);
-  return days > 0 && getDayOfWeek(date) === 0 ? addDaysISO(date, 1) : date;
-}
-
-/**
- * Lo que sigue al pasar a un estado, según lo configurado. Lo que escribió alguien no se pisa: sólo se le pone fecha si no tiene o
- * si ya pasó. Con un estado que no lleva próximo paso, lo automático se quita.
- */
-export function nextFor(options: ProspectOptions, status: string, before: NextStep, today: ISODate): NextStep {
-  const automatic = options.statuses.some(({ followUp }) => followUp?.step === before.nextStep);
-  const own = before.nextStep ? !automatic : before.nextDate !== null;
-  const known = statusOf(options, status);
-  if (!known?.followUp) return own || !known ? before : { nextStep: "", nextDate: null };
-  if (own && before.nextDate !== null && before.nextDate >= today) return before;
-  return { nextStep: own && before.nextStep ? before.nextStep : known.followUp.step, nextDate: inDays(today, known.followUp.days) };
-}
-
-/** Lo escrito, si el próximo paso puede salir solo: no hay ninguno, y la fecha está vacía o se entiende. */
-const openStep = (nextStep: string, date: string): NextStep | null => (nextStep || (date && !dateFromCell(date)) ? null : { nextStep, nextDate: dateFromCell(date) });
-
-/**
- * A los ya contactados sin próximo paso (o que otra persona cambió en la hoja) les sale solo, contado desde su última anotación. Una
- * fecha sin próximo paso que no pasa de esa anotación es el día en que se les escribió, no lo que sigue.
- */
-function withNextSteps(prospects: Prospect[], history: HistoryEntry[], options: ProspectOptions): Prospect[] {
-  const last = new Map<string, ISODate>();
-  for (const entry of history) {
-    const [name, date] = [key(entry.name), dateFromCell(entry.date)];
-    if (date && date > (last.get(name) ?? "")) last.set(name, date);
-  }
-  return prospects.map((prospect) => {
-    const from = last.get(key(prospect.name));
-    const open = prospect.stored && from && statusOf(options, prospect.status)?.followUp && (prospect.nextDate === null || prospect.nextDate <= from);
-    return open ? { ...prospect, ...nextFor(options, prospect.status, { nextStep: "", nextDate: null }, from) } : { ...prospect, stored: null };
-  });
 }
 
 /** Lee las dos hojas por los títulos de sus columnas (en cualquier orden, y con columnas de más). */
@@ -197,27 +108,8 @@ export function readBook(sheets: SpreadsheetSheet[], options: ProspectOptions): 
   return { prospects: withNextSteps(prospects, history, options), history, options, excel: { columns, next } };
 }
 
-/** La hoja de Google: cada pestaña es una especialidad. Las filas sin nombre todavía no son de nadie: se saltan. */
-export function readSheet(sheet: ProspectsSheet, options: ProspectOptions): ProspectsBook {
-  let row = 0;
-  const prospects = sheet.tabs.flatMap(({ type, prospects: rows }) =>
-    rows
-      .filter((values) => values.name)
-      .map(
-        (values): Prospect => ({
-          ...values,
-          row: ++row,
-          type,
-          status: values.status || options.initialStatus,
-          nextDate: dateFromCell(values.nextDate ?? ""),
-          ...splitNotes(values.notes, options.priorities),
-          stored: openStep(values.nextStep, values.nextDate ?? ""),
-        }),
-      ),
-  );
-  const history = sheet.history.map((entry, index) => ({ ...entry, row: index }));
-  return { prospects: withNextSteps(prospects, history, options), history, options, excel: null };
-}
+/** El libro de la hoja de Google. */
+export const readSheet = (sheet: ProspectsSheet, options: ProspectOptions): ProspectsBook => ({ ...readList(sheet, options), excel: null });
 
 /** Los que están más de una vez (en la hoja de Google no se puede impedir): un cambio desde aquí va al primero. */
 export function repeatedNames(book: ProspectsBook): string[] {
@@ -236,9 +128,6 @@ export function historyOf(book: ProspectsBook, name: string): HistoryEntry[] {
   const day = (entry: HistoryEntry) => dateFromCell(entry.date) ?? "";
   return book.history.filter((entry) => key(entry.name) === key(name)).sort((a, b) => day(b).localeCompare(day(a)) || b.row - a.row);
 }
-
-/** Su próximo paso es hoy o ya pasó. */
-export const isDue = (prospect: Prospect, today: ISODate, options: ProspectOptions) => prospect.nextDate !== null && prospect.nextDate <= today && !isClosed(options, prospect.status);
 
 const GROUPS = ["Para hoy", "Más adelante", "Sin próximo paso", "Cerrados"] as const;
 
