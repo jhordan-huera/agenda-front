@@ -35,18 +35,18 @@ export function TodoStrip({ items }: { items: TodoItem[] }) {
   }
   const total = items.reduce((sum, item) => sum + item.count, 0);
   return (
-    <section aria-labelledby="todo-title" className="flex flex-col overflow-hidden rounded-xl bg-foreground/10 ring-1 ring-ink/35 xl:flex-row">
+    <section aria-labelledby="todo-title" className="flex flex-col overflow-hidden rounded-xl bg-foreground/10 ring-1 ring-ink/35 @[68rem]:flex-row">
       <h2
         id="todo-title"
-        className="flex shrink-0 items-center justify-between gap-3 bg-accent px-4 py-2.5 text-sm font-bold text-ink xl:flex-col xl:items-start xl:justify-center xl:gap-0.5 xl:px-5"
+        className="flex shrink-0 items-center justify-between gap-3 bg-accent px-4 py-2.5 text-sm font-bold text-ink @[68rem]:flex-col @[68rem]:items-start @[68rem]:justify-center @[68rem]:gap-0.5 @[68rem]:px-5"
       >
-        Por resolver <span className="text-xl leading-tight tabular-nums xl:text-2xl">{total}</span>
+        Por resolver <span className="text-xl leading-tight tabular-nums @[68rem]:text-2xl">{total}</span>
       </h2>
-      <ul className={cn("grid min-w-0 flex-1 gap-px pt-px sm:grid-cols-2 xl:pt-0 xl:pl-px", items.length < 4 ? "xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none" : items.length > 4 && "xl:grid-cols-3")}>
+      <ul className={cn("grid min-w-0 flex-1 gap-px pt-px @xl:grid-cols-2 @[68rem]:pt-0 @[68rem]:pl-px", items.length < 4 ? "@[54rem]:auto-cols-fr @[54rem]:grid-flow-col @[54rem]:grid-cols-none" : items.length > 4 && "@[54rem]:grid-cols-3")}>
         {items.map(({ key, title, detail, action, to }, index) => {
           const Icon = ICONS[key];
           return (
-            <li key={key} className={cn("grid min-w-0", items.length % 2 === 1 && index === items.length - 1 && "sm:max-xl:col-span-2", items.length === 5 && index === 4 && "xl:col-span-2")}>
+            <li key={key} className={cn("grid min-w-0", items.length % 2 === 1 && index === items.length - 1 && "@xl:@max-[54rem]:col-span-2", items.length === 5 && index === 4 && "@[54rem]:col-span-2")}>
               <ItemLink to={to}>
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-ink" aria-hidden>
                   <Icon className="size-[18px]" />
@@ -56,7 +56,7 @@ export function TodoStrip({ items }: { items: TodoItem[] }) {
                   <span className="block truncate text-xs text-muted-foreground">{detail}</span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ink">
-                  <span className={cn(items.length > 2 && items.length !== 4 && "xl:max-2xl:sr-only")}>{action}</span>
+                  <span className={cn("@max-[21rem]:sr-only", items.length > 2 && items.length !== 4 && "@[54rem]:@max-[84rem]:sr-only")}>{action}</span>
                   <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </span>
               </ItemLink>

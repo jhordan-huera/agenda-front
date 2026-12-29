@@ -29,11 +29,11 @@ export function BusinessesPanel({ businesses, previousMonth, className }: { busi
         <ul className="mt-1.5 divide-y">
           {rows.map(({ business, growth }) => (
             <li key={business.id} className="py-2.5 last:pb-0">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <Link to={`/admin/businesses/${business.id}`} className="min-w-0 truncate font-medium hover:underline">
                   {business.name}
                 </Link>
-                <span className="flex shrink-0 items-center gap-2">
+                <span className="flex shrink-0 items-center gap-1.5">
                   <span className="font-bold tabular-nums">{growth.current}</span>
                   <span className="sr-only">este mes y {growth.previous} en los mismos días del mes pasado</span>
                   <ChangeChip pair={growth} />

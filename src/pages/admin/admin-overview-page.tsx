@@ -66,14 +66,15 @@ export default function AdminOverviewPage() {
   const previousMonth = data && longMonth(data.growth.previousFrom.slice(0, 7));
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    // Las columnas dependen del sitio que queda (`@…`), no de la ventana: con el menú oculto o la barra del navegador abierta, cambia.
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Plataforma" />
       <PageHeader
         title={user ? `${getGreeting(now.minutes)}, ${user.firstName}` : "Resumen de la plataforma"}
         description={
           <>
             {capitalize(formatLongDate(now.date))}
-            {data && <span className="max-lg:hidden"> · {longMonth(data.growth.from.slice(0, 7))} frente a los mismos días de {previousMonth}</span>}
+            {data && <span className="@max-[68rem]:hidden"> · {longMonth(data.growth.from.slice(0, 7))} frente a los mismos días de {previousMonth}</span>}
           </>
         }
         actions={
@@ -91,8 +92,8 @@ export default function AdminOverviewPage() {
         data && (
           <>
             <MetricCards stats={data} onOpen={setDetail} />
-            <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-3">
-              <GrowthHero growth={data.growth} onOpen={setDetail} className={cn(data.billing?.paid ? "xl:col-span-2" : "xl:col-span-3")} />
+            <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-3">
+              <GrowthHero growth={data.growth} onOpen={setDetail} className={cn(data.billing?.paid ? "@[46rem]:col-span-2" : "@[46rem]:col-span-3")} />
               {data.billing?.paid && <PaidPanel paid={data.billing.paid} next={data.billing.next} />}
             </div>
             <GrowthDetailSheet metric={detail} growth={data.growth} onClose={() => setDetail(null)} />
@@ -103,8 +104,8 @@ export default function AdminOverviewPage() {
       {businesses.isError && !businesses.data ? (
         <ErrorState onRetry={() => businesses.refetch()} />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-[1.2fr_0.8fr_1.15fr]">
-          <BusinessesPanel businesses={list} previousMonth={previousMonth ?? "mes pasado"} className="md:max-xl:col-span-2" />
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 @[42rem]:grid-cols-2 @[52rem]:grid-cols-[1.28fr_0.8fr_1.2fr]">
+          <BusinessesPanel businesses={list} previousMonth={previousMonth ?? "mes pasado"} className="@[42rem]:@max-[52rem]:col-span-2" />
           {data && <PlansPanel stats={data} idle={idle(list, now.date).length} />}
           <OpportunitiesPanel businesses={list} today={now.date} />
         </div>
@@ -122,7 +123,7 @@ export default function AdminOverviewPage() {
 /** El Resumen mientras llegan sus datos: la forma de la página, para que nada salte cuando aparece. */
 function OverviewSkeleton() {
   return (
-    <div className="space-y-3 sm:space-y-4" aria-hidden>
+    <div className="@container space-y-3 sm:space-y-4" aria-hidden>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <Skeleton className="h-9 w-72 max-w-full" />
@@ -131,13 +132,13 @@ function OverviewSkeleton() {
         <Skeleton className="h-10 w-40" />
       </div>
       <Skeleton className="h-14 rounded-xl" />
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @[46rem]:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-32 rounded-xl" />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-3">
-        <Skeleton className="h-96 rounded-2xl xl:col-span-2" />
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-3">
+        <Skeleton className="h-96 rounded-2xl @[46rem]:col-span-2" />
         <Skeleton className="h-96 rounded-xl" />
       </div>
       <Skeleton className="h-80 rounded-xl" />
