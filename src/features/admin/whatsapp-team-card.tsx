@@ -120,14 +120,18 @@ function WhatsAppTeamDetails({ status }: { status: WhatsAppTeamStatus }) {
         </dl>
       )}
 
-      {!canLink && (
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/admin/whatsapp">
-            <MessageCircle aria-hidden /> Ver los mensajes
-          </Link>
-        </Button>
+      {canLink ? (
+        <LinkForm />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/admin/whatsapp">
+              <MessageCircle aria-hidden /> Ver los mensajes
+            </Link>
+          </Button>
+          <UnlinkButton status={status} />
+        </div>
       )}
-      {canLink ? <LinkForm /> : <UnlinkButton status={status} />}
     </div>
   );
 }

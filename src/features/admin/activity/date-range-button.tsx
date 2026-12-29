@@ -33,11 +33,11 @@ export function DateRangeButton({ value, onChange }: { value: DateRange; onChang
           type="button"
           variant="outline"
           aria-label={`Fechas: ${label}`}
-          className={cn("w-full justify-between font-normal sm:w-auto", filtered && "border-primary/40")}
+          className={cn("w-full justify-between font-normal sm:w-auto", filtered ? "border-primary bg-accent font-medium text-ink" : "bg-background")}
         >
           <span className="flex min-w-0 items-center gap-2">
             <CalendarDays className="text-muted-foreground" aria-hidden />
-            <span className="truncate">{label}</span>
+            <span className="truncate">{filtered ? label : "Fecha"}</span>
           </span>
           <ChevronDown className="text-muted-foreground" aria-hidden />
         </Button>

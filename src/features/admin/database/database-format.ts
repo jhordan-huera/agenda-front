@@ -51,14 +51,6 @@ export function formatMs(ms: number): string {
   return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
 }
 
-/** Los meses de la proyección: «menos de un mes», «unos 8 meses», «unos 3 años». */
-export function formatMonths(months: number): string {
-  if (months < 1) return "menos de un mes";
-  if (months < 1.5) return "un mes";
-  if (months < 24) return `unos ${Math.round(months)} meses`;
-  return `unos ${Math.round(months / 12)} años`;
-}
-
 /** Quién hace trabajar a la base (como en la API). */
 export const WORKER_LABELS: Record<DatabaseWorker, string> = {
   app: "La app (la API)",
