@@ -33,8 +33,8 @@ const since = (iso: string | null) => (iso ? `desde el ${formatDateTime(iso)}` :
 
 /**
  * «Mantenimiento» (historia 1): las tablas con más escrituras y sus filas muertas y su última limpieza, los
- * índices que nunca se usaron y las conexiones abiertas ahora. Las tablas se desplazan dentro de su
- * recuadro en el celular.
+ * índices que nunca se usaron y las conexiones abiertas ahora. En el celular, una tarjeta
+ * por fila (`table-cards`).
  */
 export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
   const { maintenance } = stats;
@@ -60,7 +60,7 @@ export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
               <h3 id="maintenance-writes" className="text-sm font-semibold">
                 Las tablas con más escrituras <span className="font-normal text-muted-foreground">({since(maintenance.since)})</span>
               </h3>
-              <div className="rounded-lg border">
+              <div className="table-cards table-cards-flush rounded-lg border max-lg:border-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -74,15 +74,15 @@ export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
                   <TableBody>
                     {maintenance.tables.map((table) => (
                       <TableRow key={`${table.schema}.${table.name}`}>
-                        <TableCell className="max-w-56 pl-3">
+                        <TableCell data-card="title" className="max-w-56 pl-3">
                           <span className="block truncate font-medium">{table.label ?? table.name}</span>
                           <span className="block truncate font-mono text-xs text-muted-foreground">
                             {table.schema === "public" ? table.name : `${table.schema}.${table.name}`}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{formatCount(table.writes)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{formatCount(table.liveRows)}</TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell data-label="Escrituras" className="text-right tabular-nums">{formatCount(table.writes)}</TableCell>
+                        <TableCell data-label="Vivas" className="text-right tabular-nums">{formatCount(table.liveRows)}</TableCell>
+                        <TableCell data-label="Muertas" className="text-right tabular-nums">
                           {hasManyDeadRows(table) ? (
                             <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
                               <CircleAlert className="size-3.5" aria-label="Más muertas que vivas" /> {formatCount(table.deadRows)}
@@ -91,7 +91,7 @@ export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
                             formatCount(table.deadRows)
                           )}
                         </TableCell>
-                        <TableCell className="pr-3 whitespace-nowrap text-muted-foreground">
+                        <TableCell data-label="Última limpieza" className="pr-3 whitespace-nowrap text-muted-foreground">
                           {table.lastVacuumAt ? formatDateTime(table.lastVacuumAt) : "Todavía no"}
                         </TableCell>
                       </TableRow>
@@ -109,7 +109,7 @@ export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
                 <p className="text-sm text-muted-foreground">Todos los índices de Agenda360 se usaron.</p>
               ) : (
                 <>
-                  <div className="max-h-80 overflow-y-auto rounded-lg border">
+                  <div className="table-cards table-cards-flush max-h-80 overflow-y-auto rounded-lg border max-lg:border-0">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -121,9 +121,9 @@ export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
                       <TableBody>
                         {maintenance.unusedIndexes.map((index) => (
                           <TableRow key={index.name}>
-                            <TableCell className="pl-3 font-mono text-xs">{index.name}</TableCell>
-                            <TableCell className="whitespace-nowrap">{index.tableLabel ?? index.table}</TableCell>
-                            <TableCell className="pr-3 text-right tabular-nums">{formatBytes(index.bytes)}</TableCell>
+                            <TableCell data-card="title" className="pl-3 font-mono text-xs">{index.name}</TableCell>
+                            <TableCell data-label="Tabla" className="whitespace-nowrap">{index.tableLabel ?? index.table}</TableCell>
+                            <TableCell data-label="Ocupa" className="pr-3 text-right tabular-nums">{formatBytes(index.bytes)}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -144,7 +144,7 @@ export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
                   ({maintenance.connections.total} de {maintenance.connections.max} como máximo)
                 </span>
               </h3>
-              <div className="rounded-lg border">
+              <div className="table-cards table-cards-flush rounded-lg border max-lg:border-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -157,10 +157,10 @@ export function DatabaseMaintenanceCard({ stats }: { stats: DatabaseStats }) {
                   <TableBody>
                     {maintenance.connections.byRole.map((row) => (
                       <TableRow key={`${row.role}|${row.state}`}>
-                        <TableCell className="pl-3 whitespace-nowrap">{WORKER_LABELS[row.who]}</TableCell>
-                        <TableCell className="font-mono text-xs">{row.role || "—"}</TableCell>
-                        <TableCell className="whitespace-nowrap">{connectionStateLabel(row.state)}</TableCell>
-                        <TableCell className="pr-3 text-right tabular-nums">{row.count}</TableCell>
+                        <TableCell data-card="title" className="pl-3 whitespace-nowrap">{WORKER_LABELS[row.who]}</TableCell>
+                        <TableCell data-label="Cuenta" className="font-mono text-xs">{row.role || "—"}</TableCell>
+                        <TableCell data-label="Estado" className="whitespace-nowrap">{connectionStateLabel(row.state)}</TableCell>
+                        <TableCell data-label="Cuántas" className="pr-3 text-right tabular-nums">{row.count}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

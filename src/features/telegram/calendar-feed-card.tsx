@@ -60,7 +60,7 @@ export function CalendarFeedCard({ professional, person, size, calendarInvites =
   return (
     <AgendaCard icon={CalendarPlus} title={TITLE[person]} size={size} description={DESCRIPTION[person]}>
       <div className="flex flex-wrap gap-2">
-        <Button asChild>
+        <Button asChild className="h-auto min-h-9 max-w-full whitespace-normal">
           <a href={pageUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink aria-hidden /> {own ? "Agregar mi agenda al calendario" : "Agregar su agenda al calendario"}
           </a>

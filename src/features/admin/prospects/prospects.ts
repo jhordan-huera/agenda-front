@@ -129,29 +129,40 @@ export function historyOf(book: ProspectsBook, name: string): HistoryEntry[] {
   return book.history.filter((entry) => key(entry.name) === key(name)).sort((a, b) => day(b).localeCompare(day(a)) || b.row - a.row);
 }
 
-const GROUPS = ["Para hoy", "Más adelante", "Sin próximo paso", "Cerrados"] as const;
+/** Falta escribirle por primera vez: sigue en el estado con el que entra. */
+export const isToContact = (prospect: Prospect, options: ProspectOptions) => prospect.status === options.initialStatus;
+
+/** La prioridad dice a quién escribirle primero: sólo cuenta mientras falta contactarlo. La escrita en la hoja no se toca. */
+export const activePriority = (prospect: Prospect, options: ProspectOptions) => (isToContact(prospect, options) ? prospect.priority : null);
 
 /**
- * La lista por partes, sólo las que tienen a alguien: los que tocan, los que tienen fecha, los demás y los cerrados. Dentro de cada
- * una, por fecha, por prioridad y como están en el Excel.
+ * La lista por partes, sólo las que tienen a alguien: los que faltan por contactar (2026-12-29), los que tocan, los que tienen fecha,
+ * los demás y los cerrados. Los primeros, por prioridad (con una fecha para después, al final); en las otras, por fecha, por prioridad
+ * y como están en el Excel.
  */
-export function groupProspects(prospects: Prospect[], today: ISODate, options: ProspectOptions): { title: (typeof GROUPS)[number]; prospects: Prospect[] }[] {
-  const groupOf = (prospect: Prospect) => (isClosed(options, prospect.status) ? 3 : isDue(prospect, today, options) ? 0 : prospect.nextDate ? 1 : 2);
-  const dateOf = (prospect: Prospect) => (isClosed(options, prospect.status) ? "" : (prospect.nextDate ?? ""));
+export function groupProspects(prospects: Prospect[], today: ISODate, options: ProspectOptions): { title: string; prospects: Prospect[] }[] {
+  const groups = [options.initialStatus, "Para hoy", "Más adelante", "Sin próximo paso", "Cerrados"];
+  const groupOf = (prospect: Prospect) => (isToContact(prospect, options) ? 0 : isClosed(options, prospect.status) ? 4 : isDue(prospect, today, options) ? 1 : prospect.nextDate ? 2 : 3);
+  const dateOf = (prospect: Prospect) => {
+    if (isClosed(options, prospect.status) || !prospect.nextDate) return "";
+    return isToContact(prospect, options) && prospect.nextDate <= today ? "" : prospect.nextDate;
+  };
   const sorted = [...prospects].sort((a, b) => dateOf(a).localeCompare(dateOf(b)) || priorityRank(a.priority, options.priorities) - priorityRank(b.priority, options.priorities) || a.row - b.row);
-  return GROUPS.map((title, index) => ({ title, prospects: sorted.filter((prospect) => groupOf(prospect) === index) })).filter((group) => group.prospects.length > 0);
+  return groups.map((title, index) => ({ title, prospects: sorted.filter((prospect) => groupOf(prospect) === index) })).filter((group) => group.prospects.length > 0);
 }
 
 export type ProspectFilter = "all" | "due" | (string & {});
 
-/** Los filtros que tienen a alguien, con cuántos: los estados de la lista primero y los escritos a mano después. */
+/** Los filtros que tienen a alguien, con cuántos: los que faltan por contactar, los de hoy, los demás estados y los escritos a mano. */
 export function filtersFor(prospects: Prospect[], today: ISODate, options: ProspectOptions): { value: ProspectFilter; label: string; count: number }[] {
   const custom = [...new Set(prospects.map((prospect) => prospect.status))].filter((status) => !statusOf(options, status));
   const states = [...options.statuses.map((status) => status.name), ...custom].map((status) => ({ value: status, label: status, count: prospects.filter((prospect) => prospect.status === status).length }));
+  const filled = states.filter((state) => state.count > 0);
   return [
     { value: "all", label: "Todos", count: prospects.length },
+    ...filled.filter((state) => state.value === options.initialStatus),
     { value: "due", label: "Para hoy", count: prospects.filter((prospect) => isDue(prospect, today, options)).length },
-    ...states.filter((state) => state.count > 0),
+    ...filled.filter((state) => state.value !== options.initialStatus),
   ];
 }
 

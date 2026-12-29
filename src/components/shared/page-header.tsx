@@ -13,7 +13,10 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
         <h1 className="text-3xl font-extrabold tracking-[-0.02em]">{title}</h1>
         {description && <p className="text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        // En el celular los botones llenan cada fila; desde sm, a su ancho y a la derecha.
+        <div className="flex flex-wrap items-center gap-2 max-sm:[&>*:not([data-size^=icon])]:grow sm:shrink-0 sm:justify-end sm:max-lg:max-w-[60%]">{actions}</div>
+      )}
     </div>
   );
 }

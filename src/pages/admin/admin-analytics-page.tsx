@@ -241,18 +241,18 @@ export default function AdminAnalyticsPage() {
               <TabsList
                 variant="line"
                 aria-label="Secciones de la analítica"
-                className="w-full justify-between gap-2 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4"
+                className="w-full justify-between gap-1 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4"
               >
                 {tabs.map(({ value, label, short, icon: Icon }) => (
                   <TabsTrigger
                     key={value}
                     value={value}
                     aria-label={label}
-                    className="flex-none px-1 text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
+                    className="flex-none px-0.5 text-[0.8125rem] sm:px-1 sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
                   >
                     <Icon aria-hidden className="hidden sm:block" />
-                    <span className="sm:hidden">{short}</span>
-                    <span className="hidden sm:inline">{label}</span>
+                    <span className="xl:hidden">{short}</span>
+                    <span className="hidden xl:inline">{label}</span>
                   </TabsTrigger>
                 ))}
               </TabsList>

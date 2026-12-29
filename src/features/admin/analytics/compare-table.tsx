@@ -38,7 +38,7 @@ function SortHead({ metric, active, direction, onSort, className }: { metric: Me
     <th
       scope="col"
       aria-sort={active ? (direction === "desc" ? "descending" : "ascending") : undefined}
-      className={cn("px-3 py-2.5 align-bottom text-xs font-medium text-muted-foreground", className)}
+      className={cn("px-2 py-2.5 align-bottom text-xs font-medium text-muted-foreground", className)}
     >
       <button
         type="button"
@@ -106,8 +106,8 @@ interface CompareTableProps {
  * La tabla de «Comparar» (spec 066, historia 2): un negocio por fila con sus cifras principales y, si la cifra elegida
  * no es una de ellas, su columna con barra junto al nombre. Las citas llevan la barra del periodo y una fina del
  * anterior. Los títulos ordenan; la fila se abre con un toque o con Enter y el nombre lleva a la ficha. Con filtros,
- * una fila de totales al final. A lo ancho de un computador cabe entera; en el celular se desplaza de lado con el
- * nombre fijo.
+ * una fila de totales al final. A lo ancho de un computador cabe entera; en el celular, cada negocio es una tarjeta
+ * (`table-cards`) y se ordena con «Ordenar por».
  */
 export function CompareTable({ rows, metric, direction, ctx, columns, totals, onSort, onOpen }: CompareTableProps) {
   const hintId = useId();
@@ -209,11 +209,11 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
   return (
     // `relative`: lo que va fuera de la vista (los textos para el lector de pantalla) queda dentro de la caja que se
     // desplaza y no ensancha la página en el celular.
-    <div className={cn("relative overflow-x-auto", rows.length > TALL_TABLE && "max-h-[40rem] overflow-y-auto overscroll-contain")}>
+    <div className={cn("table-cards relative overflow-x-auto", rows.length > TALL_TABLE && "max-h-[40rem] overflow-y-auto overscroll-contain")}>
       <span id={hintId} className="sr-only">
         Pulsa Enter para ver sus cifras
       </span>
-      <table className="w-full min-w-[56rem] border-separate border-spacing-0 text-sm">
+      <table className="w-full min-w-[52rem] border-separate border-spacing-0 text-sm">
         <caption className="sr-only">
           Negocios por {columnLabel(metric).toLowerCase()}, {direction === "desc" ? "de mayor a menor" : "de menor a mayor"}
         </caption>
@@ -233,7 +233,7 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
                 direction={direction}
                 onSort={onSort}
                 className={cn(
-                  column.key === "citas" || column.chosen ? "min-w-[13rem] text-left" : "text-right [&>button]:ml-auto [&>button]:justify-end",
+                  column.key === "citas" || column.chosen ? "min-w-[9rem] text-left" : "text-right [&>button]:ml-auto [&>button]:justify-end",
                 )}
               />
             ))}
@@ -249,12 +249,12 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
               onKeyDown={(event) => openWithKeyboard(event, business)}
               className="group cursor-pointer outline-none [&>td]:border-b [&>td]:border-border/60 [&>th]:border-b [&>th]:border-border/60 last:[&>td]:border-b-0 last:[&>th]:border-b-0 hover:[&>*]:bg-muted/40 focus-visible:[&>*]:bg-accent"
             >
-              <td className="px-3 py-3 text-right text-xs font-semibold text-muted-foreground tabular-nums">{index + 1}</td>
+              <td data-card="hide" className="px-3 py-3 text-right text-xs font-semibold text-muted-foreground tabular-nums">{index + 1}</td>
               <th scope="row" className={cn(STICKY, "px-3 py-3 text-left font-normal group-hover:bg-muted/40 group-focus-visible:bg-accent")}>
                 <BusinessCell business={business} />
               </th>
               {list.map((column) => (
-                <td key={column.key} className="px-3 py-3">
+                <td key={column.key} data-label={columnLabel(metricOf(column.key))} className="px-2 py-3">
                   {cell(column, business, index)}
                 </td>
               ))}
@@ -264,12 +264,12 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
         {totals && (
           <tfoot>
             <tr className="bg-muted/40 [&>*]:border-t">
-              <td className="px-3 py-3" />
+              <td data-card="hide" className="px-2 py-3" />
               <th scope="row" className={cn(STICKY, "bg-muted px-3 py-3 text-left text-sm font-semibold")}>
                 Total de {plural(totals.businesses, "negocio", "negocios")}
               </th>
               {list.map((column) => (
-                <td key={column.key} className="px-3 py-3">
+                <td key={column.key} data-label={columnLabel(metricOf(column.key))} className="px-2 py-3">
                   {total(column, totals)}
                 </td>
               ))}

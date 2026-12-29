@@ -423,8 +423,8 @@ function ProfessionalBreakdownCard({
           Citas del periodo de cada agenda. Ocupación: horas con citas sobre las horas de su horario (sin bloqueos).
         </CardDescription>
       </CardHeader>
-      {/* En el móvil y la tablet, una tarjeta por profesional; la tabla (ocho columnas) desde lg. */}
-      <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
+      {/* En el móvil y la tablet, una tarjeta por profesional; la tabla (ocho columnas) desde xl: antes el menú no le deja sitio. */}
+      <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:hidden">
         {rows.map(({ professionalId, summary, occupancy }) => {
           const professional = professionalsById.get(professionalId);
           const stats = [
@@ -459,7 +459,7 @@ function ProfessionalBreakdownCard({
           );
         })}
       </CardContent>
-      <CardContent className="hidden overflow-x-auto lg:block">
+      <CardContent className="hidden overflow-x-auto xl:block">
         <Table>
           <TableHeader>
             <TableRow>

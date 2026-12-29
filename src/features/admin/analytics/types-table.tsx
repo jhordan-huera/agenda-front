@@ -115,7 +115,7 @@ export function TypesTable({ rows }: { rows: TypeRow[] }) {
     });
 
   return (
-    <div className="relative overflow-x-auto">
+    <div className="table-cards relative overflow-x-auto">
       <table className="w-full min-w-[52rem] border-separate border-spacing-0 text-sm">
         <caption className="sr-only">Cada tipo de negocio, de más a menos citas</caption>
         <thead>
@@ -160,24 +160,26 @@ export function TypesTable({ rows }: { rows: TypeRow[] }) {
                       <span className="sr-only">{expanded ? ". Cerrar el detalle" : ". Ver el detalle"}</span>
                     </button>
                   </th>
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatCount(row.appointments)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {row.category.businesses} <span className="text-muted-foreground">({row.category.withData})</span>
+                  <td data-label="Citas" className="px-3 py-2 text-right font-semibold tabular-nums">{formatCount(row.appointments)}</td>
+                  <td data-label="Negocios (con 10 o más)" className="px-3 py-2 text-right tabular-nums">
+                    <span>
+                      {row.category.businesses} <span className="text-muted-foreground">({row.category.withData})</span>
+                    </span>
                   </td>
-                  <td className="px-3 py-2">
+                  <td data-label="Valor típico" className="px-3 py-2">
                     <TypicalRates row={row} />
                   </td>
-                  <td className="px-3 py-2 text-xs tabular-nums">
+                  <td data-label="Días fuertes" className="px-3 py-2 text-xs tabular-nums">
                     {row.topDays.length ? row.topDays.map((item) => `${shortDay(item.day)} ${item.appointments}`).join(", ") : "—"}
                   </td>
-                  <td className="px-3 py-2 text-xs tabular-nums">
+                  <td data-label="Horas fuertes" className="px-3 py-2 text-xs tabular-nums">
                     {row.topHours.length ? row.topHours.map((item) => `${hourLabel(item.hour)} ${item.appointments}`).join(", ") : "—"}
                   </td>
                 </tr>
                 {expanded && (
-                  <tr id={detailId} className="bg-muted/20 [&>td]:border-b [&>td]:border-border/60">
+                  <tr id={detailId} data-card="full" className="bg-muted/20 [&>td]:border-b [&>td]:border-border/60">
                     <td colSpan={6} className="p-0">
-                      <div className="sticky left-0 max-w-[calc(100vw-2rem)] md:max-w-none">
+                      <div className="sticky left-0">
                         <TypeDetail row={row} />
                       </div>
                     </td>
