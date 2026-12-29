@@ -1,7 +1,8 @@
 import { formatUsdAmount } from "@/lib/constants/business";
 import { getPlan } from "@/lib/constants/plans";
 import { formatDate, plural } from "@/lib/format";
-import type { AdminBusinessSummary, AdminPlanRequest, DailyCounts, ISODate, PlatformBilling, PlatformStats, ReferralReward } from "@/types";
+import type { AdminBusinessSummary, AdminPlanRequest, DailyCounts, ISODate, PaidMonths, PlatformBilling, PlatformStats, ReferralReward } from "@/types";
+import type { ChartColumn } from "../columns-chart";
 import { idle, nearLimit, nextPlan, topGrowing } from "../sales-lists";
 
 /**
@@ -173,3 +174,7 @@ export const usd = (amount: number) => (Number.isInteger(amount) ? shortUsd(amou
 /** «ene», «sep»… de «AAAA-MM». */
 export const shortMonth = (month: string) => formatDate(`${month}-01`, "MMM").replace(".", "").slice(0, 3);
 export const longMonth = (month: string) => formatDate(`${month}-01`, "MMMM");
+
+/** Lo cobrado cada mes, para sus columnas. */
+export const paidColumns = (paid: PaidMonths): ChartColumn[] =>
+  paid.byMonth.map(({ month, amount }) => ({ key: month, label: shortMonth(month), value: amount, text: shortUsd(amount), spoken: `${longMonth(month)}: ${formatUsdAmount(amount)}` }));

@@ -13,7 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { draftOf, moved, newKind, newMessage, newPriority, newStatus, problemOf, usesOfPriority, usesOfStatus, withoutStatus, type DraftStatus, type OptionsDraft } from "./options-draft";
+import { countsAsReply } from "./prospect-figures";
+import { draftOf, moved, newKind, newMessage, newPriority, newStatus, optionsOf, problemOf, usesOfPriority, usesOfStatus, withoutStatus, type DraftStatus, type OptionsDraft } from "./options-draft";
 import type { ProspectsBook } from "./prospects";
 import { prospectsErrorText, useSaveProspectOptions } from "./use-prospects";
 
@@ -188,6 +189,7 @@ function Statuses({ draft, change, book }: TabProps) {
               {isOpen && (
                 <StatusFields
                   status={status}
+                  replied={status.replied ?? countsAsReply(optionsOf(draft), status.name.trim())}
                   set={(values) => set(status.id, values)}
                   move={(by) => change({ statuses: moved(draft.statuses, status.id, by) })}
                   first={index === 0}
@@ -218,6 +220,8 @@ function keepReason(draft: OptionsDraft, status: DraftStatus, uses: number): str
 
 interface StatusFieldsProps {
   status: DraftStatus;
+  /** Lo elegido o, sin elegirlo, lo que se deduce. */
+  replied: boolean;
   set: (values: Partial<DraftStatus>) => void;
   move: (by: -1 | 1) => void;
   first: boolean;
@@ -226,7 +230,7 @@ interface StatusFieldsProps {
   onRemove: () => void;
 }
 
-function StatusFields({ status, set, move, first, last, keep, onRemove }: StatusFieldsProps) {
+function StatusFields({ status, replied, set, move, first, last, keep, onRemove }: StatusFieldsProps) {
   const toggle = (id: string, label: string, checked: boolean, onChange: (value: boolean) => void) => (
     <div className="flex items-center justify-between gap-3 sm:col-span-2">
       <Label htmlFor={`${id}-${status.id}`} className="font-normal">
@@ -270,6 +274,7 @@ function StatusFields({ status, set, move, first, last, keep, onRemove }: Status
       )}
       {toggle("cierra", "Ya no hay nada que hacer: va al final y no avisa", status.closed, (closed) => set({ closed }))}
       {toggle("resalta", "Resaltarlo en la lista", status.highlighted, (highlighted) => set({ highlighted }))}
+      {toggle("respuesta", "Significa que respondió: cuenta en las gráficas", replied, (replied) => set({ replied }))}
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
         <Button type="button" variant="outline" size="sm" disabled={first} onClick={() => move(-1)}>
           <ArrowUp /> Subir

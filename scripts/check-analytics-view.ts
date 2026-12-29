@@ -128,6 +128,27 @@ const snapshot = {
   // Una foto a medias: sólo lo que leen las funciones.
 } as any;
 
+/* ------------------------------------------------------------------- los días -- */
+
+console.log("Los días (spec 081)");
+{
+  const { daysOf, dayRows, dayPeak, pairOf, trend, rateChange } = (await import(pathToFileURL(path.join(SRC, "features/admin/analytics/analytics-days.ts")).href)) as typeof import("../src/features/admin/analytics/analytics-days.ts");
+  const days = (appointments: number[], online: number[], completed: number[], noShow: number[]) => ({ appointments, online, completed, noShow, revenue: completed.map((value) => value * 10) });
+  const with_ = (status: string, current: ReturnType<typeof days>, previous: ReturnType<typeof days>) => ({ status, daily: { current, previous } });
+  const one = with_("active", days([1, 2, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]), days([1, 1], [0, 0], [1, 0], [0, 1]));
+  const two = with_("active", days([3, 0, 4], [0, 0, 3], [3, 0, 4], [0, 0, 0]), days([2, 0], [1, 0], [2, 0], [0, 0]));
+  const off = with_("suspended", days([9, 9, 9], [9, 9, 9], [9, 9, 9], [0, 0, 0]), days([9, 9], [9, 9], [9, 9], [0, 0]));
+  const all = daysOf({ businesses: [one, two, off] } as any)!;
+  ok(same(all.current.appointments, [4, 2, 4]) && same(all.previous.appointments, [3, 1]), "suma los negocios activos, día por día", all);
+  const rows = dayRows(all, "appointments", "2026-11-29");
+  ok(same(rows.map((row) => [row.date, row.label, row.current, row.previous]), [["2026-11-29", "29 nov", 4, 3], ["2026-11-30", "30 nov", 2, 1], ["2026-12-01", "1 dic", 4, null]]), "cada día con su fecha y el del periodo anterior; sin él, nada", rows);
+  ok(dayPeak(rows).peak?.label === "29 nov" && Math.abs(dayPeak(rows).average - 10 / 3) < 1e-9 && dayPeak([]).average === 0, "el promedio y el día con más");
+  ok(same(pairOf(all, "revenue"), { current: 90, previous: 30 }), "los ingresos de los dos periodos", pairOf(all, "revenue"));
+  ok(rateChange(all, "online").points === 15 && rateChange(all, "noShow").points === -15, "los puntos: online 40 % antes 25 %, inasistencias 10 % antes 25 %", [rateChange(all, "online"), rateChange(all, "noShow")]);
+  ok(trend(Array.from({ length: 30 }, () => 1)).length === 10 && same(trend(Array.from({ length: 31 }, () => 1)).slice(-2), [4, 4]) && trend(Array.from({ length: 31 }, () => 1)).reduce((sum, value) => sum + value, 0) === 31, "la mini gráfica, en 10 tramos o menos, con el último entero");
+  ok(daysOf({ businesses: [one, { status: "active" }] } as any) === null && daysOf({ businesses: [] }) === null, "una foto de antes no los trae");
+}
+
 /* ------------------------------------------------------------------- la franja -- */
 
 console.log("La franja");
@@ -219,8 +240,8 @@ const files = (dir: string): string[] =>
     const full = path.join(dir, name);
     return statSync(full).isDirectory() ? files(full) : /\.tsx?$/.test(name) ? [full] : [];
   });
-// La hoja del negocio y su gráfica no cambian en esta spec: siguen con «Ver como tabla».
-const SHEET = ["business-analytics-sheet.tsx", "business-months-chart.tsx"];
+// La hoja del negocio, su gráfica y la tarjeta de los días (spec 081) la llevan: sus cifras no están escritas en otro sitio.
+const SHEET = ["days-hero.tsx", "business-analytics-sheet.tsx", "business-months-chart.tsx"];
 const analytics = [...files(path.join(SRC, "features/admin/analytics")), path.join(SRC, "pages/admin/admin-analytics-page.tsx")].filter(
   (file) => !SHEET.includes(path.basename(file)),
 );

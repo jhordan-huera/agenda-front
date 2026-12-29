@@ -4,11 +4,14 @@ import { CheckCircle2, ExternalLink, MessageCircle } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { queryKeys } from "@/hooks/queries/query-keys";
 import { data } from "@/lib/data";
 import { capitalize, plural } from "@/lib/format";
 import { dailyList, type DailyList } from "@/lib/prospects";
+import { cn } from "@/lib/utils";
 import type { ISODate, ProspectDaily } from "@/types";
+import { HERO_CARD } from "../overview/hero";
 import { CopyPhone } from "./copy-phone";
 import { MessageComposer } from "./message-composer";
 import { activePriority, contactDraft, editProspect, nextFor, type Prospect, type ProspectsBook, wroteTo } from "./prospects";
@@ -37,9 +40,9 @@ export function DailyProspects({ book, daily, today, sender, open, onOpenChange 
 
   // Sin saber quién pidió BAJA no se propone a nadie.
   if (!optOuts.data) {
-    if (!optOuts.isError) return null;
+    if (!optOuts.isError) return <Skeleton className="min-h-56 rounded-2xl" />;
     return (
-      <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-muted/50 px-4 py-3 text-sm">
+      <div role="status" className="flex flex-col items-start justify-center gap-3 rounded-2xl bg-card p-5 text-sm ring-1 ring-foreground/10">
         <p>No se pudo preparar la lista de hoy.</p>
         <Button variant="outline" size="sm" onClick={() => optOuts.refetch()}>
           Reintentar
@@ -59,22 +62,38 @@ export function DailyProspects({ book, daily, today, sender, open, onOpenChange 
 
   return (
     <>
-      <section aria-label="Lista de hoy" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border bg-card px-4 py-4 sm:px-5">
-        <div className="min-w-0">
-          <h2 className="font-semibold">Lista de hoy</h2>
-          <p className="text-sm text-muted-foreground">
-            {done ? (list.written ? `Listo: les escribiste a ${plural(list.written, "negocio", "negocios")}.` : "Hoy no te toca escribirle a nadie.") : `Por escribir: ${describe(list)}.`}
+      <section aria-labelledby="daily-title" className={cn(HERO_CARD, "min-h-56")}>
+        <h2 id="daily-title" className="text-sm font-medium">
+          Lista de hoy
+        </h2>
+        {done ? (
+          <p className="my-auto flex items-center gap-3 py-6 text-lg leading-snug font-semibold">
+            <CheckCircle2 className="size-8 shrink-0" aria-hidden />
+            {list.written ? `Listo: les escribiste a ${plural(list.written, "negocio", "negocios")}.` : "Hoy no te toca escribirle a nadie."}
           </p>
-        </div>
-        {!done && (
-          <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
-            <span className="text-sm text-muted-foreground tabular-nums">
-              {list.written} de {total}
-            </span>
-            <Button onClick={() => onOpenChange(true)}>
-              <MessageCircle /> {list.written ? "Seguir" : "Empezar"}
-            </Button>
-          </div>
+        ) : (
+          <>
+            <p className="mt-1.5 flex items-center gap-3.5">
+              <span className="text-5xl leading-none font-extrabold tracking-[-0.06em] tabular-nums sm:text-6xl">{list.pending.length}</span>
+              <span className="min-w-0">
+                <span className="block font-medium">por escribir</span>
+                <span className="block text-xs text-hero-foreground/85">{describe(list)}</span>
+              </span>
+            </p>
+            <div className="mt-5">
+              <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-hero-foreground/20">
+                <span className="block h-full rounded-full bg-hero-foreground" style={{ width: `${(list.written / total) * 100}%` }} />
+              </span>
+              <p className="mt-2 text-xs text-hero-foreground/85 tabular-nums">
+                {list.written} de {total} escritos hoy
+              </p>
+            </div>
+            <div className="mt-auto pt-4">
+              <Button size="lg" onClick={() => onOpenChange(true)} className="w-full bg-hero-foreground text-hero hover:bg-hero-foreground/90 focus-visible:ring-hero-foreground/60">
+                <MessageCircle /> {list.written ? "Seguir escribiendo" : "Empezar"}
+              </Button>
+            </div>
+          </>
         )}
       </section>
       <Dialog open={open} onOpenChange={onOpenChange}>

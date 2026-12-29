@@ -6,12 +6,12 @@
  *   y la dirección (`?estado=` y `?mes=`, también las de antes).
  * - Los motivos de un toque, frente a la validación que usa la API.
  * - Al día y los próximos cobros (spec 069): cuándo sale «Todo al día», cómo se dice cada fecha y el total.
- * - La franja compartida con la analítica: una sola definición.
+ * - Las columnas de lo cobrado (spec 081).
  *
  * Node ejecuta los .ts directamente; el gancho de abajo resuelve el alias `@/` y los imports sin extensión de src/ como
  * lo hace Vite. Sale con código 1 si algo falla.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -152,7 +152,7 @@ for (const filter of ["in_review", "overdue", "due", "rejected"] as const) {
   ok(!board.isSettled({ counts: { ...zero, paid: 2, [filter]: 1 } }), `con uno en «${filter}», no`);
 }
 ok(
-  same([board.upcomingText("2026-12-20", TODAY), board.upcomingText("2026-12-21", TODAY), board.upcomingText("2027-01-07", TODAY)], ["Hoy", "Mañana", "7 ene · en 18 días"]),
+  same([board.upcomingText("2026-12-20", TODAY), board.upcomingText("2026-12-21", TODAY), board.upcomingText("2027-01-07", TODAY)], [{ day: "Hoy", left: null }, { day: "Mañana", left: null }, { day: "7 ene", left: "en 18 días" }]),
   "cuándo: hoy, mañana o la fecha y cuánto falta (sin el año, aunque sea el siguiente)",
 );
 const upcoming = (dueDate: string, amount: number) => ({ business: { id: dueDate, name: dueDate }, dueDate, baseAmount: amount, referralDiscount: 0, referralCount: 0, amount });
@@ -167,12 +167,13 @@ ok(
 );
 ok(board.upcomingTotal([upcoming("a", 14.99), upcoming("b", 14.99), upcoming("c", 0.1), upcoming("d", 0.2)]) === 30.28, "el total, sin arrastrar decimales");
 
-console.log("La franja");
-const read = (file: string) => readFileSync(path.join(SRC, file), "utf8");
-ok(
-  ["features/admin/analytics/analytics-kpis.tsx", "pages/admin/admin-billing-page.tsx"].every((file) => /from "(\.\.|@\/features\/admin)\/figure-strip"/.test(read(file)) && !read(file).includes("gap-px")),
-  "la analítica y «Cobros» usan la misma",
-);
+console.log("Las gráficas (spec 081)");
+{
+  const { paidColumns, usd } = (await import(pathToFileURL(path.join(SRC, "features/admin/overview/overview.ts")).href)) as typeof import("../src/features/admin/overview/overview.ts");
+  const columns = paidColumns({ current: 1250, previous: 9.99, byMonth: [{ month: "2026-11", amount: 9.99 }, { month: "2026-12", amount: 1250 }] });
+  ok(same(columns.map(({ label, text, spoken }) => [label, text, spoken]), [["nov", "$9,99", "noviembre: $9,99"], ["dic", "$1.250", "diciembre: $1250,00"]]), "cada mes con su cifra, y entera para el lector de pantalla", columns);
+  ok(same([usd(146), usd(146.5)], ["$146", "$146,50"]), "sin centavos si no hay");
+}
 
 if (failures) {
   console.error(`\n${failures} comprobaciones de «Cobros» fallaron`);

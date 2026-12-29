@@ -80,7 +80,7 @@ function Figure({ value, detail, muted }: { value: ReactNode; detail?: ReactNode
   return (
     <div className="text-right leading-tight">
       <p className={cn("text-sm font-semibold tabular-nums", muted && "text-muted-foreground")}>{value}</p>
-      {detail !== null && detail !== undefined && <p className="mt-0.5 text-[0.6875rem] text-muted-foreground tabular-nums">{detail}</p>}
+      {detail !== null && detail !== undefined && <p className="mt-0.5 text-[0.6875rem] whitespace-nowrap text-muted-foreground tabular-nums">{detail}</p>}
     </div>
   );
 }
@@ -219,7 +219,7 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
         </caption>
         <thead className={cn(rows.length > TALL_TABLE && "sticky top-0 z-20")}>
           <tr className="bg-muted/60 [&>th]:border-b">
-            <th scope="col" className="w-10 px-3 py-2.5 text-right align-bottom text-xs font-medium text-muted-foreground">
+            <th scope="col" className="w-10 px-3 @max-[60rem]:hidden py-2.5 text-right align-bottom text-xs font-medium text-muted-foreground">
               #
             </th>
             <th scope="col" className={cn(STICKY, "z-30 min-w-[13rem] bg-muted px-3 py-2.5 text-left align-bottom text-xs font-medium text-muted-foreground")}>
@@ -233,7 +233,7 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
                 direction={direction}
                 onSort={onSort}
                 className={cn(
-                  column.key === "citas" || column.chosen ? "min-w-[9rem] text-left" : "text-right [&>button]:ml-auto [&>button]:justify-end",
+                  column.key === "citas" || column.chosen ? "min-w-[8rem] text-left" : "text-right [&>button]:ml-auto [&>button]:justify-end",
                 )}
               />
             ))}
@@ -249,12 +249,12 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
               onKeyDown={(event) => openWithKeyboard(event, business)}
               className="group cursor-pointer outline-none [&>td]:border-b [&>td]:border-border/60 [&>th]:border-b [&>th]:border-border/60 last:[&>td]:border-b-0 last:[&>th]:border-b-0 hover:[&>*]:bg-muted/40 focus-visible:[&>*]:bg-accent"
             >
-              <td data-card="hide" className="px-3 py-3 text-right text-xs font-semibold text-muted-foreground tabular-nums">{index + 1}</td>
-              <th scope="row" className={cn(STICKY, "px-3 py-3 text-left font-normal group-hover:bg-muted/40 group-focus-visible:bg-accent")}>
+              <td data-card="hide" className="px-3 py-3 @max-[60rem]:hidden text-right text-xs font-semibold text-muted-foreground tabular-nums">{index + 1}</td>
+              <th scope="row" className={cn(STICKY, "px-3 py-3 @min-[52rem]:@max-[54rem]:max-w-48 text-left font-normal group-hover:bg-muted/40 group-focus-visible:bg-accent")}>
                 <BusinessCell business={business} />
               </th>
               {list.map((column) => (
-                <td key={column.key} data-label={columnLabel(metricOf(column.key))} className="px-2 py-3">
+                <td key={column.key} data-label={columnLabel(metricOf(column.key))} className="px-2 py-3 @min-[52rem]:@max-[54rem]:px-1">
                   {cell(column, business, index)}
                 </td>
               ))}
@@ -264,12 +264,12 @@ export function CompareTable({ rows, metric, direction, ctx, columns, totals, on
         {totals && (
           <tfoot>
             <tr className="bg-muted/40 [&>*]:border-t">
-              <td data-card="hide" className="px-2 py-3" />
+              <td data-card="hide" className="px-2 py-3 @max-[60rem]:hidden" />
               <th scope="row" className={cn(STICKY, "bg-muted px-3 py-3 text-left text-sm font-semibold")}>
                 Total de {plural(totals.businesses, "negocio", "negocios")}
               </th>
               {list.map((column) => (
-                <td key={column.key} data-label={columnLabel(metricOf(column.key))} className="px-2 py-3">
+                <td key={column.key} data-label={columnLabel(metricOf(column.key))} className="px-2 py-3 @min-[52rem]:@max-[54rem]:px-1">
                   {total(column, totals)}
                 </td>
               ))}

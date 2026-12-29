@@ -8,29 +8,25 @@ import { PageTitle } from "@/components/shared/page-title";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { monthLabel } from "@/features/admin/analytics/analytics-period";
-import { figuresOf, isSettled, monthName, viewFromParams, viewParams, type BoardView, type Figure } from "@/features/admin/billing/billing-board";
+import { figuresOf, isSettled, viewFromParams, viewParams, type BoardView } from "@/features/admin/billing/billing-board";
 import { ChargeDialog, type ChargeDialogKind } from "@/features/admin/billing/charge-dialogs";
 import { ChargeList, type ChargeAction } from "@/features/admin/billing/charge-list";
 import { ChargeSheet } from "@/features/admin/billing/charge-sheet";
-import { SettledCard } from "@/features/admin/billing/settled-card";
+import { MonthPanel } from "@/features/admin/billing/month-panel";
+import { PaidHero } from "@/features/admin/billing/paid-hero";
 import { UpcomingList } from "@/features/admin/billing/upcoming-list";
-import { FIGURE_CELL, FIGURE_GRID, FigureCell } from "@/features/admin/figure-strip";
+import { FilterChips } from "@/features/admin/filter-chips";
 import { useAdminBilling } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
-import { formatUsdAmount } from "@/lib/constants/business";
 import { getZonedNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { AdminBillingCharge } from "@/types";
 
-const STRIP = cn(FIGURE_GRID, "lg:grid-cols-4");
-/** En el celular, un poco más juntas: la lista empieza antes y «Cobrado en septiembre» cabe en una línea. */
-const COMPACT = "max-md:px-3 max-md:py-2.5";
-
 /**
- * «Cobros» de /admin (spec 029), como «Tablero compacto» (spec 068): cuánto dinero hay por revisar, atrasado, por pagar
- * y cobrado, una fila por cobro y un panel para revisar el comprobante y decidir. Con el mes actual sale todo lo
- * pendiente, también lo de antes; con uno pasado, sólo lo suyo. El estado y el mes van en la dirección. Sin nada
- * pendiente, la franja cede su lugar a «Todo al día» y, en el mes actual, se ven los próximos cobros (spec 069).
+ * «Cobros» de /admin (spec 029; «Tablero compacto», spec 068; con sus gráficas, spec 081): lo cobrado en el mes y en los anteriores, cómo se
+ * reparte el dinero del mes o «Todo al día» (spec 069), una fila por cobro y un panel para revisar el comprobante y decidir. Con el mes
+ * actual sale todo lo pendiente, también lo de antes, y los próximos cobros; con uno pasado, sólo lo suyo. El estado y el mes van en la
+ * dirección.
  */
 export default function AdminBillingPage() {
   const [params, setParams] = useSearchParams();
@@ -42,7 +38,9 @@ export default function AdminBillingPage() {
   const settled = list.data !== undefined && isSettled(list.data);
   // Al día, una cifra en la dirección (del Resumen, o de un enlace viejo) no tiene nada que mostrar: se ignora.
   const figure = settled ? null : view.figure;
-  const upcoming = list.data?.month === currentMonth ? list.data.upcoming : [];
+  const isCurrentMonth = list.data?.month === currentMonth;
+  const upcoming = isCurrentMonth ? list.data!.upcoming : [];
+  const figures = list.data ? figuresOf(list.data) : [];
 
   // El cobro elegido se conserva al cerrar, para que el texto no cambie durante la animación.
   const [sheet, setSheet] = useState<{ open: boolean; charge: AdminBillingCharge | null }>({ open: false, charge: null });
@@ -91,7 +89,7 @@ export default function AdminBillingPage() {
   };
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Cobros" />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-extrabold tracking-[-0.02em] outline-none">
@@ -116,60 +114,42 @@ export default function AdminBillingPage() {
       ) : !list.data ? (
         <BoardSkeleton />
       ) : months!.length === 1 && Object.values(list.data.counts).every((count) => count === 0) ? (
-        <div className="space-y-3 md:space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <EmptyState icon={WalletCards} title="Todavía no hay cobros" description="El primero sale solo el día de pago de un negocio con un plan de pago." />
           {upcoming.length > 0 && <UpcomingList upcoming={upcoming} today={today} />}
         </div>
-      ) : settled ? (
-        <div ref={board} className={cn("space-y-3 md:space-y-4", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData}>
-          <SettledCard
-            month={list.data.month}
-            isCurrentMonth={list.data.month === currentMonth}
-            paidAmount={list.data.amounts.paid}
-            paidCount={list.data.counts.paid}
-            upcoming={upcoming}
-            today={today}
-          />
-          <div className={cn(upcoming.length > 0 && "grid items-start gap-3 md:gap-4 lg:grid-cols-2")}>
-            {upcoming.length > 0 && <UpcomingList upcoming={upcoming} today={today} />}
-            {list.data.counts.paid + list.data.counts.void > 0 && (
-              <ChargeList
-                list={list.data}
-                figure={null}
-                showVoid={showVoid}
-                month={list.data.month}
-                isCurrentMonth={list.data.month === currentMonth}
-                today={today}
-                settled
-                onToggleVoid={() => changeView({ figure: null, showVoid: !showVoid })}
-                onAction={handleAction}
-              />
-            )}
-          </div>
-        </div>
       ) : (
-        <div ref={board} className={cn("space-y-3 md:space-y-4", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData}>
-          <section aria-label="Cuánto dinero hay en cada estado" className={STRIP}>
-            {figuresOf(list.data).map((item) => (
-              <BillingFigure
-                key={item.key}
-                figure={item}
-                label={item.key === "paid" ? `Cobrado en ${monthName(list.data.month, today)}` : item.label}
-                pressed={figure === item.key}
-                onClick={() => changeView({ figure: figure === item.key ? null : item.key, showVoid: false })}
-              />
-            ))}
-          </section>
-          <ChargeList
-            list={list.data}
-            figure={figure}
-            showVoid={showVoid}
-            month={list.data.month}
-            isCurrentMonth={list.data.month === currentMonth}
-            today={today}
-            onToggleVoid={() => changeView({ figure: null, showVoid: !showVoid })}
-            onAction={handleAction}
-          />
+        <div ref={board} className={cn("space-y-3 sm:space-y-4", list.isPlaceholderData && "opacity-60")} aria-busy={list.isPlaceholderData}>
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-[1.65fr_1fr]">
+            <PaidHero month={list.data.month} isCurrentMonth={isCurrentMonth} amount={list.data.amounts.paid} paid={list.data.paid} today={today} />
+            <MonthPanel list={list.data} month={list.data.month} isCurrentMonth={isCurrentMonth} today={today} />
+          </div>
+          {(!settled || list.data.counts.paid + list.data.counts.void > 0) && (
+            <ChargeList
+              list={list.data}
+              figure={figure}
+              showVoid={showVoid}
+              month={list.data.month}
+              isCurrentMonth={isCurrentMonth}
+              today={today}
+              settled={settled}
+              filters={
+                !settled && (
+                  <FilterChips
+                    label="Qué cobros ver"
+                    value={figure ?? "all"}
+                    onChange={(value) => changeView({ figure: value === "all" ? null : value, showVoid: false })}
+                    options={[
+                      { value: "all", label: "Todos", count: figures.reduce((sum, item) => sum + item.count, 0) },
+                      ...figures.map(({ key, label, count }) => ({ value: key, label, count })),
+                    ]}
+                  />
+                )
+              }
+              onToggleVoid={() => changeView({ figure: null, showVoid: !showVoid })}
+              onAction={handleAction}
+            />
+          )}
           {upcoming.length > 0 && <UpcomingList upcoming={upcoming} today={today} />}
         </div>
       )}
@@ -202,41 +182,13 @@ export default function AdminBillingPage() {
   );
 }
 
-/** Una cifra de la franja: su monto, cuántos son y, al tocarla, sólo esos cobros. */
-function BillingFigure({ figure, label, pressed, onClick }: { figure: Figure; label: string; pressed: boolean; onClick: () => void }) {
-  const amount = formatUsdAmount(figure.amount);
-  return (
-    <FigureCell
-      label={label}
-      value={
-        figure.count === 0 ? (
-          "Nada"
-        ) : (
-          <span className={cn(figure.key === "late" && "text-destructive", figure.key === "review" && "text-ink")}>{amount}</span>
-        )
-      }
-      spoken={figure.count === 0 ? "Nada" : amount}
-      detail={figure.count === 0 ? null : figure.detail}
-      empty={figure.count === 0}
-      pressed={pressed}
-      onClick={onClick}
-      className={COMPACT}
-    />
-  );
-}
-
-/** Mientras llega: la franja y unas filas con el mismo alto, para que nada salte. */
+/** Mientras llega: la forma de la página, para que nada salte. */
 function BoardSkeleton() {
   return (
-    <div className="space-y-3 md:space-y-4" role="status" aria-label="Cargando los cobros">
-      <div className={STRIP}>
-        {[0, 1, 2, 3].map((index) => (
-          <div key={index} className={cn(FIGURE_CELL, COMPACT)}>
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-[1.875rem] w-24" />
-            <Skeleton className="h-4 w-20" />
-          </div>
-        ))}
+    <div className="space-y-3 sm:space-y-4" role="status" aria-label="Cargando los cobros">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-[1.65fr_1fr]">
+        <Skeleton className="h-80 rounded-2xl" />
+        <Skeleton className="h-64 rounded-xl @[46rem]:h-80" />
       </div>
       <Skeleton className="h-80 rounded-xl" />
     </div>

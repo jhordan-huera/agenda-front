@@ -1,5 +1,5 @@
 import { Ban, ChevronDown, FileText, HandCoins } from "@/components/icons";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -27,7 +27,9 @@ interface ChargeListProps {
   /** Con un mes pasado, lo pendiente es sólo de ese mes. */
   isCurrentMonth: boolean;
   today: ISODate;
-  /** Al día (spec 069): la tarjeta «Todo al día» ya lo dice, así que la lista no repite «Nada por revisar…». */
+  /** Los filtros, dentro de la misma tarjeta. */
+  filters?: ReactNode;
+  /** Al día (spec 069): la tarjeta del mes ya lo dice, así que la lista no repite «Nada por revisar…». */
   settled?: boolean;
   onToggleVoid: () => void;
   onAction: (action: ChargeAction, charge: AdminBillingCharge) => void;
@@ -37,7 +39,7 @@ interface ChargeListProps {
  * Los cobros de la vista (spec 068, historia 2): una fila por cobro, en grupos y con lo que hay que resolver primero.
  * Los anulados del mes, en una línea al pie que se abre.
  */
-export function ChargeList({ list, figure, showVoid, month, isCurrentMonth, today, settled, onToggleVoid, onAction }: ChargeListProps) {
+export function ChargeList({ list, figure, showVoid, month, isCurrentMonth, today, filters, settled, onToggleVoid, onAction }: ChargeListProps) {
   const groups = groupsOf(list, figure, month, today);
   const nothingPending = !settled && figure === null && !groups.some((group) => group.key !== "paid");
   const voided = figure === null ? list.charges.filter((charge) => filterOf(charge) === "void") : [];
@@ -47,6 +49,7 @@ export function ChargeList({ list, figure, showVoid, month, isCurrentMonth, toda
 
   return (
     <div className="@container overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
+      {filters && <div className="border-b px-4 py-3.5">{filters}</div>}
       {nothingPending && (
         <p className="border-b px-4 py-4 text-sm text-muted-foreground last:border-b-0">
           {isCurrentMonth ? "Nada por revisar ni por cobrar." : `No queda nada por cobrar de ${monthName(month, today)}.`}

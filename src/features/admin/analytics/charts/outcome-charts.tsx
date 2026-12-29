@@ -65,38 +65,28 @@ function SplitBar({ title, parts }: { title: string; parts: Part[] }) {
 }
 
 /**
- * «Las citas del periodo» (spec 057, RF-020; en barras partidas, spec 066): cómo terminaron todas las del periodo
- * («Sin cerrar», en gris: ya pasaron y siguen Pendientes o Confirmadas) y quién agendó las que no se cancelaron: la página
- * de reservas o el negocio. Las fotos de antes de la spec 057 no traen estas cifras.
+ * «Quién agendó las citas» (specs 057 y 066): quién agendó las que no se cancelaron, la página de reservas o el negocio. Cómo terminaron
+ * está arriba, en todas las pestañas (spec 081). Las fotos de antes de la spec 057 no traen estas cifras.
  */
 export function PeriodAppointmentsCard({ platform }: { platform: PlatformTotals }) {
-  const { colors, steps } = useAnalyticsChartColors();
-  const [first, second, third] = steps(3);
-  const { outcomes, booked } = platform;
+  const { steps } = useAnalyticsChartColors();
+  const [first, , third] = steps(3);
+  const { booked } = platform;
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle>Las citas del periodo</CardTitle>
-        <CardDescription>Cómo terminaron y quién las agendó.</CardDescription>
+        <CardTitle>Quién agendó las citas</CardTitle>
+        <CardDescription>Las del periodo, sin las canceladas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {!outcomes || booked === undefined ? (
+        {booked === undefined ? (
           <p className="flex h-44 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
             Estas cifras son de antes de las gráficas: salen en las de mañana.
           </p>
         ) : (
           <>
             <SplitBar
-              title="Cómo terminaron"
-              parts={[
-                { key: "completed", label: "Atendidas", value: outcomes.completed, color: first },
-                { key: "noShow", label: "No asistió", value: outcomes.noShow, color: second },
-                { key: "cancelled", label: "Canceladas", value: outcomes.cancelled, color: third },
-                { key: "unclosed", label: "Sin cerrar", value: outcomes.unclosed, color: colors.previous },
-              ]}
-            />
-            <SplitBar
-              title="Quién las agendó"
+              title="Agendadas"
               parts={[
                 { key: "online", label: "Página de reservas", value: platform.online, color: third },
                 { key: "panel", label: "El negocio", value: Math.max(0, booked - platform.online), color: first },
