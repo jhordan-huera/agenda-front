@@ -5,26 +5,34 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BillingOverviewCard } from "@/features/admin/billing-overview-card";
 import { CreateBusinessDialog } from "@/features/admin/create-business-dialog";
-import { GrowthSection } from "@/features/admin/growth-section";
-import { HealthSection } from "@/features/admin/health-section";
-import { PlanRequestsCard } from "@/features/admin/plan-requests-card";
+import { GrowthDetailSheet } from "@/features/admin/growth-detail-sheet";
+import type { GrowthMetric } from "@/features/admin/growth-labels";
+import { BusinessesPanel } from "@/features/admin/overview/businesses-panel";
+import { GrowthHero } from "@/features/admin/overview/growth-hero";
+import { HealthPanel } from "@/features/admin/overview/health-panel";
+import { healthTiles, problemsOf } from "@/features/admin/overview/health-tiles";
+import { MetricCards } from "@/features/admin/overview/metric-cards";
+import { OpportunitiesPanel } from "@/features/admin/overview/opportunities-panel";
+import { longMonth, todoOf } from "@/features/admin/overview/overview";
+import { PaidPanel } from "@/features/admin/overview/paid-panel";
+import { PlansPanel } from "@/features/admin/overview/plans-panel";
+import { TodoStrip } from "@/features/admin/overview/todo-strip";
 import { ReferralRewardsSection } from "@/features/admin/referral-rewards-section";
-import { SalesSection } from "@/features/admin/sales-section";
+import { idle } from "@/features/admin/sales-lists";
+import { useSession } from "@/features/auth/use-session";
 import { getGreeting } from "@/features/dashboard/dashboard-metrics";
 import { useCurrentUser } from "@/hooks/queries/use-account";
 import { useAdminBusinesses, useAdminPlanRequests, useAdminStats, useReferralRewards } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
-import { PLANS } from "@/lib/constants/plans";
-import { capitalize, formatLongDate, plural } from "@/lib/format";
+import { capitalize, formatLongDate } from "@/lib/format";
 import { getZonedNow } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 /**
- * Inicio del super admin con los datos importantes (spec 006): el crecimiento del mes, la salud del
- * sistema, los negocios para vender y los descuentos por referidos (spec 023). Arriba, el saludo, los
- * negocios por plan, los comprobantes de mensualidades por revisar y los cobros atrasados (spec 029) y las
- * solicitudes de cambio de plan pendientes (sólo si hay).
+ * El Resumen del super admin, como centro de control (spec 080): lo que hay por resolver, las cifras del mes, la tarjeta grande con el
+ * día a día, lo cobrado, los negocios, las oportunidades y la salud del sistema. Los descuentos por referidos (spec 023), al final y
+ * sólo si hay alguno sin aplicar.
  */
 export default function AdminOverviewPage() {
   const stats = useAdminStats();
@@ -32,6 +40,7 @@ export default function AdminOverviewPage() {
   const requests = useAdminPlanRequests();
   const userQuery = useCurrentUser();
   const user = userQuery.data;
+  const { session } = useSession();
   // La página sale toda junta, con sus datos: si cada sección apareciera al llegar lo suyo (la línea de los negocios
   // por plan, los cobros, las solicitudes, el crecimiento), las de abajo saltarían (Speed Insights, 2026-11-15).
   const rewards = useReferralRewards();
@@ -39,33 +48,32 @@ export default function AdminOverviewPage() {
     (query) => query.data !== undefined || query.isError || query.fetchStatus === "idle",
   );
   const [creating, setCreating] = useState(false);
+  const [detail, setDetail] = useState<GrowthMetric | null>(null);
   const data = stats.data;
   const now = getZonedNow(DEFAULT_TIMEZONE);
-  const pendingRequests = (requests.data ?? []).filter((request) => request.status === "pending").length;
-  const byPlan = data && PLANS.map((plan) => `${data.businessesByPlan[plan.id]} ${plan.name}`).join(" · ");
 
   if (!ready) {
     return (
-      <div className="space-y-8" aria-busy="true">
+      <div className="space-y-3 sm:space-y-4" aria-busy="true">
         <PageTitle title="Plataforma" />
         <OverviewSkeleton />
       </div>
     );
   }
 
+  const list = businesses.data ?? [];
+  const tiles = data ? healthTiles(data.health, now.date, session?.platformOwner ? "/admin/database" : undefined) : [];
+  const previousMonth = data && longMonth(data.growth.previousFrom.slice(0, 7));
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-4">
       <PageTitle title="Plataforma" />
       <PageHeader
         title={user ? `${getGreeting(now.minutes)}, ${user.firstName}` : "Resumen de la plataforma"}
         description={
           <>
             {capitalize(formatLongDate(now.date))}
-            {data && (
-              <span className="block">
-                {plural(data.businesses.active, "negocio activo", "negocios activos")} de {data.businesses.total} · {byPlan}
-              </span>
-            )}
+            {data && <span className="max-lg:hidden"> · {longMonth(data.growth.from.slice(0, 7))} frente a los mismos días de {previousMonth}</span>}
           </>
         }
         actions={
@@ -75,26 +83,34 @@ export default function AdminOverviewPage() {
         }
       />
 
-      {/* Los cobros por revisar o atrasados (spec 029): sin ninguno, no ocupan lugar. */}
-      <BillingOverviewCard billing={data?.billing} />
+      {data && <TodoStrip items={todoOf({ billing: data.billing, requests: requests.data ?? [], rewards: rewards.data ?? [], problems: problemsOf(tiles) })} />}
 
-      {/* Las pendientes se resuelven aquí mismo; sin pendientes, no ocupan lugar. */}
-      {pendingRequests > 0 && <PlanRequestsCard />}
-
-      {stats.isError ? (
+      {stats.isError && !data ? (
         <ErrorState onRetry={() => stats.refetch()} />
       ) : (
-        <>
-          <GrowthSection growth={data?.growth} />
-          <HealthSection health={data?.health} today={now.date} />
-        </>
+        data && (
+          <>
+            <MetricCards stats={data} onOpen={setDetail} />
+            <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-3">
+              <GrowthHero growth={data.growth} onOpen={setDetail} className={cn(data.billing?.paid ? "xl:col-span-2" : "xl:col-span-3")} />
+              {data.billing?.paid && <PaidPanel paid={data.billing.paid} next={data.billing.next} />}
+            </div>
+            <GrowthDetailSheet metric={detail} growth={data.growth} onClose={() => setDetail(null)} />
+          </>
+        )
       )}
 
-      {businesses.isError ? (
+      {businesses.isError && !businesses.data ? (
         <ErrorState onRetry={() => businesses.refetch()} />
       ) : (
-        <SalesSection businesses={businesses.data ?? []} loading={businesses.isPending} today={now.date} />
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-[1.2fr_0.8fr_1.15fr]">
+          <BusinessesPanel businesses={list} previousMonth={previousMonth ?? "mes pasado"} className="md:max-xl:col-span-2" />
+          {data && <PlansPanel stats={data} idle={idle(list, now.date).length} />}
+          <OpportunitiesPanel businesses={list} today={now.date} />
+        </div>
       )}
+
+      {data && <HealthPanel tiles={tiles} emailsByDay={data.health.emailsByDay} />}
 
       <ReferralRewardsSection />
 
@@ -106,16 +122,25 @@ export default function AdminOverviewPage() {
 /** El Resumen mientras llegan sus datos: la forma de la página, para que nada salte cuando aparece. */
 function OverviewSkeleton() {
   return (
-    <div className="space-y-8" aria-hidden>
+    <div className="space-y-3 sm:space-y-4" aria-hidden>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
-          <Skeleton className="h-9 w-72" />
+          <Skeleton className="h-9 w-72 max-w-full" />
           <Skeleton className="h-5 w-96 max-w-full" />
         </div>
         <Skeleton className="h-10 w-40" />
       </div>
-      <Skeleton className="h-[38rem] rounded-xl" />
-      <Skeleton className="h-64 rounded-xl" />
+      <Skeleton className="h-14 rounded-xl" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-32 rounded-xl" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-3">
+        <Skeleton className="h-96 rounded-2xl xl:col-span-2" />
+        <Skeleton className="h-96 rounded-xl" />
+      </div>
+      <Skeleton className="h-80 rounded-xl" />
     </div>
   );
 }

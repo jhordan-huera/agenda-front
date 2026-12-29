@@ -13,6 +13,7 @@ import { formatReferralAmount, REFERRAL_DISCOUNT } from "@/lib/constants/busines
 import { getErrorMessage } from "@/lib/data";
 import { formatDate, plural, toZonedDate } from "@/lib/format";
 import type { ReferralReward } from "@/types";
+import { REWARDS_ID } from "./overview/overview";
 
 /** Los descuentos de cada negocio que recomendó, juntos: varios el mismo mes se suman. */
 function byReferrer(rewards: ReferralReward[]) {
@@ -27,7 +28,7 @@ function byReferrer(rewards: ReferralReward[]) {
 }
 
 /**
- * «Descuentos por referidos» del Inicio de /admin (spec 023), junto a «Negocios para vender»: los ganados
+ * «Descuentos por referidos» del Inicio de /admin (spec 023), al final: los ganados
  * y pendientes, de quién y por quién, desde cuándo y el monto (los de un mismo negocio, sumados). «Marcar
  * como aplicado» se confirma aquí mismo y queda en la actividad de la plataforma.
  */
@@ -39,8 +40,11 @@ export function ReferralRewardsSection() {
   const confirming = dialog.reward;
   const groups = byReferrer(rewards.data ?? []);
 
+  // Sin ninguno, no ocupa lugar (spec 080): con alguno, «Por resolver» trae hasta aquí. Mientras se confirma, sigue la ventana.
+  if (!rewards.isError && groups.length === 0 && !dialog.open) return null;
+
   return (
-    <section aria-labelledby="referral-rewards-title" className="space-y-3">
+    <section id={REWARDS_ID} aria-labelledby="referral-rewards-title" className="scroll-mt-24 space-y-3">
       <div>
         <h2 id="referral-rewards-title" className="text-lg font-bold">
           Descuentos por referidos
