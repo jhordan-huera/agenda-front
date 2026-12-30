@@ -1,10 +1,10 @@
-import { ArrowRight, CircleCheck, CreditCard, Gift, Receipt, TriangleAlert, WalletCards, type AppIcon } from "@/components/icons";
+import { ArrowRight, CircleCheck, CreditCard, Gift, Hourglass, Receipt, TriangleAlert, WalletCards, type AppIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 import type { TodoItem } from "./overview";
 
-const ICONS: Record<TodoItem["key"], AppIcon> = { health: TriangleAlert, review: Receipt, overdue: WalletCards, plans: CreditCard, rewards: Gift };
+const ICONS: Record<TodoItem["key"], AppIcon> = { health: TriangleAlert, review: Receipt, overdue: WalletCards, plans: CreditCard, stalled: Hourglass, rewards: Gift };
 
 const LINK = "group flex min-w-0 items-center gap-3 bg-card px-4 py-3.5 outline-none hover:bg-accent/40 focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -25,7 +25,7 @@ function ItemLink({ to, children }: { to: string; children: ReactNode }) {
 export function TodoStrip({ items }: { items: TodoItem[] }) {
   if (items.length === 0) {
     return (
-      <p className="flex items-center gap-2.5 rounded-xl bg-card px-4 py-3 text-sm ring-1 ring-foreground/10">
+      <p className="panel-rise flex items-center gap-2.5 rounded-xl bg-card px-4 py-3 text-sm ring-1 ring-foreground/10">
         <CircleCheck className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
         <span>
           <span className="font-semibold">Todo al día.</span> <span className="text-muted-foreground">No tienes nada por resolver.</span>
@@ -35,7 +35,7 @@ export function TodoStrip({ items }: { items: TodoItem[] }) {
   }
   const total = items.reduce((sum, item) => sum + item.count, 0);
   return (
-    <section aria-labelledby="todo-title" className="flex flex-col overflow-hidden rounded-xl bg-foreground/10 ring-1 ring-ink/35 @[68rem]:flex-row">
+    <section aria-labelledby="todo-title" className="panel-rise flex flex-col overflow-hidden rounded-xl bg-foreground/10 ring-1 ring-ink/35 @[68rem]:flex-row">
       <h2
         id="todo-title"
         className="flex shrink-0 items-center justify-between gap-3 bg-accent px-4 py-2.5 text-sm font-bold text-ink @[68rem]:flex-col @[68rem]:items-start @[68rem]:justify-center @[68rem]:gap-0.5 @[68rem]:px-5"
@@ -52,8 +52,8 @@ export function TodoStrip({ items }: { items: TodoItem[] }) {
                   <Icon className="size-[18px]" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{detail}</span>
+                  <span className="block text-sm leading-snug font-semibold">{title}</span>
+                  <span className="line-clamp-3 text-xs text-muted-foreground [overflow-wrap:anywhere]">{detail}</span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ink">
                   <span className={cn("@max-[21rem]:sr-only", items.length > 2 && items.length !== 4 && "@[54rem]:@max-[84rem]:sr-only")}>{action}</span>

@@ -39,7 +39,7 @@ export function CategoriesCharts({ categories, businesses }: { categories: Admin
                   </span>
                 </p>
                 <span aria-hidden className="mt-1.5 block h-2 overflow-hidden rounded-full bg-muted">
-                  <span className="block h-full rounded-full" style={{ width: `${(weight(category) / max) * 100}%`, backgroundColor: colors.series }} />
+                  <span className="panel-grow-x block h-full rounded-full" style={{ width: `${(weight(category) / max) * 100}%`, backgroundColor: colors.series }} />
                 </span>
               </li>
             ))}

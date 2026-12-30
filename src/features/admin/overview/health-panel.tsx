@@ -24,7 +24,7 @@ function EmailBars({ days }: { days: PlatformStats["health"]["emailsByDay"] }) {
   return (
     <div role="img" aria-label={`En 14 días: ${plural(sent, "enviado", "enviados")} y ${plural(failed, "fallido", "fallidos")}.`} className="flex h-6 items-end gap-0.5">
       {days.map((day, index) => (
-        <span key={day.date} title={`${formatDate(day.date, "d MMM")}: ${day.sent} · ${plural(day.failed, "fallido", "fallidos")}`} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+        <span key={day.date} title={`${formatDate(day.date, "d MMM")}: ${day.sent} · ${plural(day.failed, "fallido", "fallidos")}`} className="panel-grow-y flex h-full min-w-0 flex-1 flex-col justify-end">
           <span style={{ height: `${(day.failed / max) * 100}%`, backgroundColor: colors.failed }} />
           <span className="min-h-px" style={{ height: `${(day.sent / max) * 100}%`, backgroundColor: index === days.length - 1 ? colors.series : colors.soft }} />
         </span>
@@ -65,7 +65,7 @@ export function HealthPanel({ tiles, emailsByDay }: { tiles: HealthTile[]; email
               <div className="space-y-1.5 pt-1.5 empty:hidden">
                 {tile.share !== undefined && (
                   <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                    <div className={cn("h-full rounded-full", status.bar)} style={{ width: `${Math.min(100, Math.max(2, tile.share * 100))}%` }} />
+                    <div className={cn("panel-grow-x h-full rounded-full", status.bar)} style={{ width: `${Math.min(100, Math.max(2, tile.share * 100))}%` }} />
                   </div>
                 )}
                 {tile.key === "emails" && emailsByDay && <EmailBars days={emailsByDay} />}

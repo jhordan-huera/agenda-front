@@ -30,7 +30,7 @@ const HERO_DESTRUCTIVE =
 export function BusinessHero({ business, plan, categoryName, onManage, onToggleStatus }: BusinessHeroProps) {
   const suspended = business.status === "suspended";
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-linear-to-br from-hero to-hero-end p-5 text-hero-foreground sm:p-6">
+    <section className="panel-rise relative overflow-hidden rounded-2xl bg-linear-to-br from-hero to-hero-end p-5 text-hero-foreground sm:p-6">
       {/* La cuadrícula es un velo blanco al 7 % sobre el degradado, en los dos modos; el `black` de la máscara sólo dice dónde se ve. */}
       <div
         aria-hidden

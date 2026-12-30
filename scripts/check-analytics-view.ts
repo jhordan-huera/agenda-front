@@ -230,6 +230,14 @@ ok(
     /animation:\s*none/.test(reduce),
   "con «reducir movimiento», ninguna",
 );
+// Las tarjetas de todo el panel (spec 082): las mismas medidas, y nada con «reducir movimiento».
+const cards = css.slice(css.indexOf(".panel-rise,"));
+const cardsReduce = cards.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+ok(
+  [".panel-rise", '[data-admin-panel] [data-slot="card"]', ".panel-grow-x", ".panel-grow-y"].every((selector) => cardsReduce.includes(selector)) && /animation:\s*none/.test(cardsReduce),
+  "ni en las tarjetas del resto del panel",
+);
+ok((cards.match(new RegExp(`analytics-grow-[xy] ${motion.GROW_MS}ms`, "g")) ?? []).length === 2, "cuyas barras crecen igual");
 ok(motion.growDelay(0) === "0ms" && motion.growDelay(3) === "120ms" && motion.growDelay(50) === "240ms" && motion.growDelay(-1) === "0ms", "growDelay: de 40 en 40 ms, con tope");
 
 /* ------------------------------------------------------- sin «Ver como tabla» -- */

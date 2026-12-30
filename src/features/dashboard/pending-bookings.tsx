@@ -6,6 +6,8 @@ import { DashCard, DashCardHeader } from "./dash-card";
 
 interface PendingBookingsProps {
   appointments: Appointment[];
+  /** Cuántas hay en total: aquí salen sólo las primeras. */
+  total: number;
   now: ZonedNow;
   /** Los nombres de los pacientes de la cita ("Ana Torres y Carlos Pérez"). */
   clientName: (appointment: Appointment) => string;
@@ -19,6 +21,7 @@ interface PendingBookingsProps {
 /** Citas por confirmar (sobre todo las que llegan de la página de reservas): se confirman aquí mismo. */
 export function PendingBookings({
   appointments,
+  total,
   now,
   clientName,
   serviceName,
@@ -31,7 +34,7 @@ export function PendingBookings({
       <DashCardHeader
         id="pending-heading"
         title="Por confirmar"
-        aside={<span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground tabular-nums">{appointments.length}</span>}
+        aside={<span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground tabular-nums">{total}</span>}
       />
       {appointments.length === 0 ? (
         <p className="text-muted-foreground">No tienes citas por confirmar.</p>

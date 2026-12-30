@@ -108,6 +108,8 @@ import type {
   WhatsAppTeamConversation,
   WhatsAppTeamStatus,
   WhatsAppSummary,
+  FirstSteps,
+  StalledNotice,
 } from "@/types";
 import { DataError } from "./errors";
 import type { AdminCreateBusinessResult, DataRepository, NoticeRepository } from "./repository";
@@ -136,6 +138,9 @@ export const apiRepository: DataRepository = {
       (await api.get<{ available: boolean }>("/businesses/slug-availability", { slug, exclude: excludeBusinessId }))
         .available,
     getReferrals: (businessId) => api.get<BusinessReferrals>(`${business(businessId)}/referrals`),
+    getFirstSteps: (businessId) => api.get<FirstSteps>(`${business(businessId)}/first-steps`),
+    markLinkShared: (businessId) => api.post<{ ok: true }>(`${business(businessId)}/first-steps/link`),
+    closeFirstSteps: (businessId) => api.post<{ ok: true }>(`${business(businessId)}/first-steps/close`),
   },
 
   professionals: {
@@ -308,6 +313,7 @@ export const apiRepository: DataRepository = {
       api.post<BookingConfirmation>(`/public/businesses/${id(slug)}/bookings`, { ...input, captchaToken }),
     getCaptchaSiteKey: async () => (await api.get<{ siteKey: string | null }>("/public/captcha")).siteKey,
     getPayment: (token) => api.get<PublicPayment>(`/public/payments/${id(token)}`),
+    setPayAtVisit: (token, atVisit) => api.post<PublicPayment>(`/public/payments/${id(token)}/at-visit`, { atVisit }),
     requestReceiptUpload: (token, input) => api.post<PaymentReceiptUpload>(`/public/payments/${id(token)}/receipts`, input),
     completeReceiptUpload: (token, receiptId) =>
       api.post<PaymentReceipt>(`/public/payments/${id(token)}/receipts/${id(receiptId)}/complete`),
@@ -443,6 +449,8 @@ export const apiRepository: DataRepository = {
     saveProspects: (input) => api.put<{ version: string }>("/admin/prospects", input),
     listWhatsAppTeamChats: () => api.get<WhatsAppTeamChat[]>("/admin/whatsapp-team/chats"),
     getWhatsAppTeamChat: (professionalId) => api.get<WhatsAppTeamConversation>(`/admin/whatsapp-team/chats/${id(professionalId)}`),
+    getStalledNotice: () => api.get<StalledNotice>("/admin/stalled-notice"),
+    setStalledNotice: (days) => api.put<StalledNotice>("/admin/stalled-notice", { days }),
     setPaymentReminders: (businessId, input) => api.put<Business>(`/admin/businesses/${id(businessId)}/payment-reminders`, input),
     setReferredBy: (businessId, referredBy) =>
       api.put<AdminBusinessReferrals>(`/admin/businesses/${id(businessId)}/referred-by`, { referredBy }),

@@ -39,7 +39,7 @@ export function DayHero({ date, today, appointments, filters, onOpen, className 
                 <span className="font-bold tabular-nums">{business.appointments}</span>
               </p>
               <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hero-foreground/20">
-                <span className="block h-full rounded-full bg-hero-foreground" style={{ width: `${(business.appointments / max) * 100}%` }} />
+                <span className="panel-grow-x block h-full rounded-full bg-hero-foreground" style={{ width: `${(business.appointments / max) * 100}%` }} />
               </span>
             </li>
           ))}

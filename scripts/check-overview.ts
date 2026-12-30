@@ -65,6 +65,9 @@ ok(items[4].title === "3 descuentos" && items[4].detail === "Cuatro y 1 más", "
 items = todoOf({ ...none, billing: { inReview: 2, overdue: 1 } });
 ok(items[0].detail === "Por revisar" && items[1].detail === "De las mensualidades", "una API anterior no dice de quién son, y se entiende igual", items);
 
+items = todoOf({ ...none, stalled: [{ id: "s", name: "Seis", days: 4 }, { id: "t", name: "Siete", days: 3 }] });
+ok(items.length === 1 && items[0].title === "2 negocios sin empezar" && items[0].detail === "Seis y 1 más" && items[0].to === "/admin/businesses/s", "los negocios sin empezar (spec 082) abren el más antiguo", items);
+
 console.log("Oportunidades");
 const TODAY = "2026-12-29";
 const summary = (name: string, plan: "free" | "pro" | "business", used: number, limit: number | null, growth: [number, number], daysIdle = 0) =>

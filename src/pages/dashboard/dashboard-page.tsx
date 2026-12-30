@@ -18,22 +18,28 @@ import { dayBounds, freeHoursLeft } from "@/features/dashboard/day-plan";
 import { DayRibbon } from "@/features/dashboard/day-ribbon";
 import { NextUp } from "@/features/dashboard/next-up";
 import { PendingBookings } from "@/features/dashboard/pending-bookings";
-import { PendingPaymentsTile } from "@/features/dashboard/pending-payments-tile";
 import { PlanLimitBanner } from "@/features/dashboard/plan-limit-banner";
+import { TodayCard } from "@/features/dashboard/today-card";
 import { TodayList } from "@/features/dashboard/today-list";
+import { todayTodo } from "@/features/dashboard/today-todo";
 import { WeekBars } from "@/features/dashboard/week-bars";
+import { FirstStepsCard } from "@/features/first-steps/first-steps-card";
 import { InstallAppCard } from "@/features/install/install-app";
 import { ScanButton } from "@/features/loyalty/scan-dialog";
 import { BlockedTimeFormDialog } from "@/features/schedule/blocked-time-form-dialog";
 import { useAgendas } from "@/features/professionals/use-agendas";
 import { useCurrentBusiness, useCurrentUser, usePlanUsage } from "@/hooks/queries/use-account";
 import { useAppointments, usePendingPaymentsSummary, useUpdateAppointmentStatus } from "@/hooks/queries/use-appointments";
+import { useFirstSteps } from "@/hooks/queries/use-first-steps";
 import { useLookups } from "@/hooks/queries/use-lookups";
 import { useBlockedTimes, useSchedules } from "@/hooks/queries/use-schedule";
+import { useToCloseCount } from "@/hooks/queries/use-to-close";
 import { useBusinessNow } from "@/hooks/use-business-now";
 import { getErrorMessage } from "@/lib/data";
 import { capitalize, formatCurrency, formatDate, plural } from "@/lib/format";
+import { isMissingReceipt } from "@/lib/payment-reminders";
 import { startOfWeekISO, timeToMinutes } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import type { Appointment } from "@/types";
 
 const PENDING_LIMIT = 4;
@@ -41,9 +47,8 @@ const PENDING_LIMIT = 4;
 type QuickDialog = "client" | "block" | null;
 
 /**
- * Inicio. Arriba, quién sigue (lo que el profesional mira entre paciente y paciente); debajo,
- * el día completo en una franja y lo que queda de hoy. A la derecha, lo que pide una acción
- * (citas por confirmar), la semana y el enlace de reservas.
+ * Inicio. En un negocio nuevo, primero los «Primeros pasos». Después «Hoy» (spec 082): quién sigue y lo que pide atención. Debajo, el día
+ * completo en una franja y lo que queda de hoy; a la derecha, las citas por confirmar y el enlace de reservas.
  */
 export default function DashboardPage() {
   const { data: user } = useCurrentUser();
@@ -79,7 +84,8 @@ export default function DashboardPage() {
   );
   const upcoming = getUpcomingAppointments(appointments, now);
   const next = current ?? upcoming[0] ?? null;
-  const pending = upcoming.filter((a) => a.status === "pending").slice(0, PENDING_LIMIT);
+  const allPending = upcoming.filter((a) => a.status === "pending");
+  const pending = allPending.slice(0, PENDING_LIMIT);
   const bounds = dayBounds(now.date, today, schedules);
   const freeHours = freeHoursLeft(now.date, today, schedules, blockedTimes, now.minutes);
   const remaining = today.filter((a) => timeToMinutes(a.endTime) > now.minutes).length;
@@ -90,10 +96,22 @@ export default function DashboardPage() {
   const usage = usePlanUsage();
   const settled = (query: { data: unknown; isError: boolean; fetchStatus: string }) =>
     query.data !== undefined || query.isError || query.fetchStatus === "idle";
-  const ready = !loading && settled(pendingPayments) && settled(usage);
+  const firstSteps = useFirstSteps();
+  const ready = !loading && settled(pendingPayments) && settled(usage) && settled(firstSteps);
 
   const clientName = (appointment: Appointment) => getAppointmentClientNames(clientsById, appointment, { fallback: "Cliente" });
   const serviceName = (id: string) => getServiceName(servicesById, id);
+
+  const toClose = useToCloseCount();
+  const todo = todayTodo({
+    appointments,
+    now,
+    toCloseToday: toClose.hidden ? 0 : toClose.today,
+    isMissingReceipt: (appointment) => isMissingReceipt(appointment, business, agendas.byId(appointment.professionalId), now),
+    payments: pendingPayments.data,
+    currency: business?.currency,
+    clientName,
+  });
 
   const confirm = async (appointment: Appointment) => {
     setConfirmingIds((current) => new Set(current).add(appointment.id));
@@ -119,6 +137,10 @@ export default function DashboardPage() {
   ]
     .filter(Boolean)
     .join(" ");
+
+  const todaySummary = today.length
+    ? `${plural(today.length, "cita", "citas")}, ${plural(today.filter((a) => a.status === "completed").length, "atendida", "atendidas")}`
+    : "Sin citas";
 
   const closeQuickDialog = (open: boolean) => !open && setQuickDialog(null);
 
@@ -155,24 +177,26 @@ export default function DashboardPage() {
         <>
           <PlanLimitBanner />
 
+          {business && <FirstStepsCard business={business} onCreateAppointment={() => dialogs.openCreate()} />}
+
+          {appointmentsQuery.isError ? (
+            <ErrorState onRetry={() => appointmentsQuery.refetch()} />
+          ) : (
+            <TodayCard summary={todaySummary} items={todo} onOpen={dialogs.openDetails}>
+              <NextUp
+                appointment={next}
+                clients={next ? appointmentClientIds(next).flatMap((id) => clientsById.get(id) ?? []) : []}
+                serviceName={next ? serviceName(next.serviceId) : ""}
+                business={business ?? undefined}
+                now={now}
+                onOpen={dialogs.openDetails}
+                onCreate={() => dialogs.openCreate()}
+              />
+            </TodayCard>
+          )}
+
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
             <div className="min-w-0 space-y-6">
-              {loading ? (
-                <Skeleton className="h-44 rounded-2xl" />
-              ) : appointmentsQuery.isError ? (
-                <ErrorState onRetry={() => appointmentsQuery.refetch()} />
-              ) : (
-                <NextUp
-                  appointment={next}
-                  clients={next ? appointmentClientIds(next).flatMap((id) => clientsById.get(id) ?? []) : []}
-                  serviceName={next ? serviceName(next.serviceId) : ""}
-                  business={business ?? undefined}
-                  now={now}
-                  onOpen={dialogs.openDetails}
-                  onCreate={() => dialogs.openCreate()}
-                />
-              )}
-
               <DashCard aria-labelledby="day-heading">
                 <DashCardHeader
                   id="day-heading"
@@ -232,12 +256,11 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <aside className="grid grid-cols-1 content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
-              {loading ? (
-                <Skeleton className="h-48" />
-              ) : (
+            <aside className={cn("grid grid-cols-1 content-start gap-6 xl:grid-cols-1", pending.length > 0 && "md:grid-cols-2")}>
+              {pending.length > 0 && (
                 <PendingBookings
                   appointments={pending}
+                  total={allPending.length}
                   now={now}
                   clientName={clientName}
                   serviceName={serviceName}
@@ -246,8 +269,7 @@ export default function DashboardPage() {
                   confirmingIds={confirmingIds}
                 />
               )}
-              <PendingPaymentsTile currency={business?.currency} />
-              {business ? <BookingLinkCard slug={business.slug} /> : <Skeleton className="h-40 rounded-xl" />}
+              {business && <BookingLinkCard slug={business.slug} name={business.name} />}
             </aside>
           </div>
         </>
@@ -266,8 +288,8 @@ export default function DashboardPage() {
 function HomeSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]" aria-hidden>
+      <Skeleton className="h-72 rounded-2xl xl:col-span-2" />
       <div className="min-w-0 space-y-6">
-        <Skeleton className="h-44 rounded-2xl" />
         <Skeleton className="h-52 rounded-2xl" />
         <Skeleton className="h-72 rounded-2xl" />
       </div>

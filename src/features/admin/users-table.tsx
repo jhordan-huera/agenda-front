@@ -25,7 +25,7 @@ const onControl = (event: MouseEvent<HTMLElement>) =>
  */
 export function UsersTable({ rows, today, onOpen, onPassword, onToggle }: UsersTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="panel-rise overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent [&>th]:text-xs [&>th]:text-muted-foreground">

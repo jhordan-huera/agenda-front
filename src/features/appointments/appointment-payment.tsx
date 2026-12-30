@@ -11,11 +11,11 @@ import { APPOINTMENT_PAGE_DAYS } from "@/lib/constants/business";
 import { isPaymentConfirmed, PAID_ORIGIN_LABELS } from "@/lib/constants/payment";
 import { formatDateTime, formatLongDate } from "@/lib/format";
 import { RECEIPT_RETENTION_MONTHS } from "@/lib/validations/payment";
-import { isMissingReceipt } from "@/lib/payment-reminders";
+import { isMissingReceipt, paysAtVisit } from "@/lib/payment-reminders";
 import { buildPaymentReminderMessage, describeBankAccounts, getWhatsAppUrl } from "@/lib/whatsapp";
 import type { Appointment, Business, Client, Professional } from "@/types";
 import { isPaymentLinkOpen, paymentLinkOf } from "./appointment-utils";
-import { MissingReceiptBadge } from "./receipt-badge";
+import { MissingReceiptBadge, PaysAtVisitBadge } from "./receipt-badge";
 
 /**
  * Pago de la cita en su ficha: comprobantes que envió el paciente, "Marcar como pagada" y, si la
@@ -126,6 +126,8 @@ export function AppointmentPayment({
           <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold">Comprobante por revisar</span>
         ) : missingReceipt ? (
           <MissingReceiptBadge />
+        ) : paysAtVisit(appointment) ? (
+          <PaysAtVisitBadge appointment={appointment} />
         ) : (
           <span className="text-xs text-muted-foreground">Sin pagar</span>
         )}

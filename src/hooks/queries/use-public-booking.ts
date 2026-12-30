@@ -68,6 +68,15 @@ export function useUploadReceipt(token: string) {
   });
 }
 
+/** «Pagaré en la consulta» (spec 082): la respuesta ya trae la página como queda. */
+export function usePayAtVisit(token: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (atVisit: boolean) => data.publicBooking.setPayAtVisit(token, atVisit),
+    onSuccess: (payment) => queryClient.setQueryData(queryKeys.publicPayment(token), payment),
+  });
+}
+
 /** Página «Tu cita» de una cita (/cita/:token, spec 010). */
 export function usePublicAppointment(token: string) {
   return useQuery({

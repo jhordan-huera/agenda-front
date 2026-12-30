@@ -18,7 +18,7 @@ export function SplitBar({ parts, className }: { parts: SplitPart[]; className?:
         {parts
           .filter((part) => part.value > 0)
           .map((part) => (
-            <span key={part.key} className="min-w-1" style={{ width: `${(part.value / total) * 100}%`, backgroundColor: part.color }} />
+            <span key={part.key} className="panel-grow-x min-w-1" style={{ width: `${(part.value / total) * 100}%`, backgroundColor: part.color }} />
           ))}
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem]">

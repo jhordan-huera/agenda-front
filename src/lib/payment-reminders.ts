@@ -9,10 +9,12 @@ import type { Appointment, Business, Professional } from "@/types";
  * antes de la cita: en una que ya empezó, pasó o se completó, no sale nada de la spec 039. `now`: la hora
  * del negocio.
  *
+ * Con «Pagaré en la consulta» (spec 082) tampoco sale: lleva su propia marca (paysAtVisit).
+ *
  * El rol Profesional no recibe las cuentas de las otras agendas (spec 009): sólo ve la marca en las suyas.
  */
 export function isMissingReceipt(
-  appointment: Pick<Appointment, "price" | "status" | "receiptAt" | "paidAt" | "date" | "startTime">,
+  appointment: Pick<Appointment, "price" | "status" | "receiptAt" | "payAtVisitAt" | "paidAt" | "date" | "startTime">,
   business: Pick<Business, "paymentReminders"> | null | undefined,
   professional: Pick<Professional, "bankAccounts"> | null | undefined,
   now: ZonedNow,
@@ -23,7 +25,15 @@ export function isMissingReceipt(
     !isPast(appointment.date, appointment.startTime, now) &&
     appointment.price > 0 &&
     !appointment.receiptAt &&
+    !appointment.payAtVisitAt &&
     !appointment.paidAt &&
     (professional?.bankAccounts?.length ?? 0) > 0
   );
 }
+
+/** «Paga en la consulta» (spec 082): el paciente lo eligió, la cita sigue abierta y todavía no hay comprobante ni pago. */
+export const paysAtVisit = (appointment: Pick<Appointment, "status" | "receiptAt" | "payAtVisitAt" | "paidAt">) =>
+  (appointment.status === "pending" || appointment.status === "confirmed") &&
+  Boolean(appointment.payAtVisitAt) &&
+  !appointment.receiptAt &&
+  !appointment.paidAt;

@@ -23,7 +23,7 @@ import { idle } from "@/features/admin/sales-lists";
 import { useSession } from "@/features/auth/use-session";
 import { getGreeting } from "@/features/dashboard/dashboard-metrics";
 import { useCurrentUser } from "@/hooks/queries/use-account";
-import { useAdminBusinesses, useAdminPlanRequests, useAdminStats, useReferralRewards } from "@/hooks/queries/use-admin";
+import { useAdminBusinesses, useAdminPlanRequests, useAdminStats, useReferralRewards, useStalledNotice } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { capitalize, formatLongDate } from "@/lib/format";
 import { getZonedNow } from "@/lib/time";
@@ -44,7 +44,8 @@ export default function AdminOverviewPage() {
   // La página sale toda junta, con sus datos: si cada sección apareciera al llegar lo suyo (la línea de los negocios
   // por plan, los cobros, las solicitudes, el crecimiento), las de abajo saltarían (Speed Insights, 2026-11-15).
   const rewards = useReferralRewards();
-  const ready = [stats, businesses, requests, rewards, userQuery].every(
+  const stalled = useStalledNotice();
+  const ready = [stats, businesses, requests, rewards, stalled, userQuery].every(
     (query) => query.data !== undefined || query.isError || query.fetchStatus === "idle",
   );
   const [creating, setCreating] = useState(false);
@@ -84,7 +85,7 @@ export default function AdminOverviewPage() {
         }
       />
 
-      {data && <TodoStrip items={todoOf({ billing: data.billing, requests: requests.data ?? [], rewards: rewards.data ?? [], problems: problemsOf(tiles) })} />}
+      {data && <TodoStrip items={todoOf({ billing: data.billing, requests: requests.data ?? [], rewards: rewards.data ?? [], stalled: stalled.data?.businesses, problems: problemsOf(tiles) })} />}
 
       {stats.isError && !data ? (
         <ErrorState onRetry={() => stats.refetch()} />

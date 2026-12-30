@@ -420,6 +420,18 @@ export function useUnlinkWhatsAppTeam() {
   });
 }
 
+/** Los negocios sin empezar y a los cuántos días se avisa (spec 082). Con una API anterior falla y no sale nada. */
+export const useStalledNotice = () =>
+  useQuery({ queryKey: queryKeys.admin.stalledNotice, queryFn: () => data.admin.getStalledNotice(), retry: false });
+
+export function useSetStalledNotice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (days: number) => data.admin.setStalledNotice(days),
+    onSuccess: (notice) => queryClient.setQueryData(queryKeys.admin.stalledNotice, notice),
+  });
+}
+
 /** «Pedir el comprobante de pago» de un negocio (spec 039), como las citas con varios pacientes. */
 export function useSetPaymentReminders() {
   const queryClient = useQueryClient();

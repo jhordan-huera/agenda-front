@@ -63,7 +63,7 @@ export function DatabaseSummary({ stats }: { stats: DatabaseStats }) {
         <RhythmPanel stats={stats} />
       </div>
       {advice && (
-        <p className="flex items-center gap-3 rounded-xl bg-card px-4 py-3.5 text-sm ring-1 ring-foreground/10 sm:px-5">
+        <p className="panel-rise flex items-center gap-3 rounded-xl bg-card px-4 py-3.5 text-sm ring-1 ring-foreground/10 sm:px-5">
           <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-lg", advice.tone)}>
             <advice.icon className="size-[18px]" />
           </span>
@@ -88,7 +88,7 @@ export function DatabaseSummary({ stats }: { stats: DatabaseStats }) {
                     <span className="shrink-0 font-bold tabular-nums">{formatBytes(table.totalBytes)}</span>
                   </p>
                   <span aria-hidden className="mt-1.5 block h-2 overflow-hidden rounded-full bg-muted">
-                    <span className="block h-full rounded-full" style={{ width: `${(table.totalBytes / max) * 100}%`, backgroundColor: colors.series }} />
+                    <span className="panel-grow-x block h-full rounded-full" style={{ width: `${(table.totalBytes / max) * 100}%`, backgroundColor: colors.series }} />
                   </span>
                 </li>
               ))}

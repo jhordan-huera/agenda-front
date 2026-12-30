@@ -12,6 +12,7 @@ import { BillingAccountsCard } from "@/features/admin/billing-accounts-card";
 import { PanelColorsCard } from "@/features/admin/panel-colors-card";
 import { PlatformTeamCard } from "@/features/admin/platform-team-card";
 import { SECTIONS, sectionOf, type Section } from "@/features/admin/settings/platform-status";
+import { StalledNoticeCard } from "@/features/admin/settings/stalled-notice-card";
 import { StatusPanel } from "@/features/admin/settings/status-panel";
 import { WhatsAppStatusCard } from "@/features/admin/whatsapp-status-card";
 import { WhatsAppTeamCard } from "@/features/admin/whatsapp-team-card";
@@ -50,7 +51,7 @@ export default function AdminSettingsPage() {
       <PageHeader title="Configuración" description="Los ajustes de la plataforma y de tu cuenta." />
 
       <div className="grid grid-cols-1 items-start gap-3 sm:gap-4 @[46rem]:grid-cols-[13.5rem_minmax(0,1fr)]">
-        <nav aria-label="Partes de la configuración" className="rounded-xl bg-card p-2 ring-1 ring-foreground/10 @max-[46rem]:hidden">
+        <nav aria-label="Partes de la configuración" className="panel-rise rounded-xl bg-card p-2 ring-1 ring-foreground/10 @max-[46rem]:hidden">
           <ul className="grid gap-0.5">
             {SECTIONS.map(({ value, label }) => (
               <li key={value}>
@@ -114,7 +115,13 @@ export default function AdminSettingsPage() {
               <ThemeModeCard icon={SunMoon} />
             </>,
           )}
-          {part("avisos", <PushSettingsCard audience="platform" icon={BellRing} />)}
+          {part(
+            "avisos",
+            <>
+              <PushSettingsCard audience="platform" icon={BellRing} />
+              <StalledNoticeCard />
+            </>,
+          )}
           {part(
             "cuenta",
             <>

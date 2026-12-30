@@ -145,7 +145,7 @@ export default function AdminBusinessesPage() {
       ) : (
         <>
           {/* En el celular siempre tarjetas; desde tablets, lo que se eligió. */}
-          <ul className={cn("grid grid-cols-1 gap-3 sm:gap-4", view === "lista" ? "@[42rem]:hidden" : "@[36rem]:grid-cols-2 @[62rem]:grid-cols-3")}>
+          <ul className={cn("panel-rise grid grid-cols-1 gap-3 sm:gap-4", view === "lista" ? "@[42rem]:hidden" : "@[36rem]:grid-cols-2 @[62rem]:grid-cols-3")}>
             {rows.map((row) => (
               <li key={row.business.id}>
                 <BusinessCard summary={row} today={today} />

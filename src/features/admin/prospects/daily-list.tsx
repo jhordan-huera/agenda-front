@@ -42,7 +42,7 @@ export function DailyProspects({ book, daily, today, sender, open, onOpenChange 
   if (!optOuts.data) {
     if (!optOuts.isError) return <Skeleton className="min-h-56 rounded-2xl" />;
     return (
-      <div role="status" className="flex flex-col items-start justify-center gap-3 rounded-2xl bg-card p-5 text-sm ring-1 ring-foreground/10">
+      <div role="status" className="panel-rise flex flex-col items-start justify-center gap-3 rounded-2xl bg-card p-5 text-sm ring-1 ring-foreground/10">
         <p>No se pudo preparar la lista de hoy.</p>
         <Button variant="outline" size="sm" onClick={() => optOuts.refetch()}>
           Reintentar
@@ -82,7 +82,7 @@ export function DailyProspects({ book, daily, today, sender, open, onOpenChange 
             </p>
             <div className="mt-5">
               <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-hero-foreground/20">
-                <span className="block h-full rounded-full bg-hero-foreground" style={{ width: `${(list.written / total) * 100}%` }} />
+                <span className="panel-grow-x block h-full rounded-full bg-hero-foreground" style={{ width: `${(list.written / total) * 100}%` }} />
               </span>
               <p className="mt-2 text-xs text-hero-foreground/85 tabular-nums">
                 {list.written} de {total} escritos hoy

@@ -36,7 +36,7 @@ export function OutcomesPanel({ snapshot, onUnclosed, className }: { snapshot: A
                   </span>
                 </p>
                 <span aria-hidden className="mt-1.5 block h-2 overflow-hidden rounded-full bg-muted">
-                  <span className="block h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: color }} />
+                  <span className="panel-grow-x block h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: color }} />
                 </span>
               </li>
             );

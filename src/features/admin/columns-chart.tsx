@@ -44,7 +44,7 @@ export function ColumnsChart({ columns, onHero, strong: strongKey, className }: 
               <span className={cn("mb-1 text-[0.6875rem] whitespace-nowrap tabular-nums", current ? "font-bold" : quiet)}>{text}</span>
               {/* La altura es una parte de lo que queda sobre la columna (1,5rem para su cifra). */}
               <span
-                className="flex w-3/5 max-w-9 flex-col justify-end overflow-hidden rounded-t-[4px]"
+                className="panel-grow-y flex w-3/5 max-w-9 flex-col justify-end overflow-hidden rounded-t-[4px]"
                 style={{ height: value > 0 ? `max(3px, calc((100% - 1.5rem) * ${value / max}))` : 0, backgroundColor: current && part === undefined ? strong : soft }}
               >
                 {part !== undefined && value > 0 && <span style={{ height: `${(part / value) * 100}%`, backgroundColor: strong }} />}

@@ -3,8 +3,9 @@ import { Link } from "react-router";
 import { ChevronRight } from "@/components/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { CountUp } from "./count-up";
 
-const CARD = "group flex min-w-0 flex-col rounded-xl bg-card px-3.5 pt-3.5 pb-3 text-left ring-1 ring-foreground/10 sm:px-4";
+const CARD = "panel-rise group flex min-w-0 flex-col rounded-xl bg-card px-3.5 pt-3.5 pb-3 text-left ring-1 ring-foreground/10 sm:px-4";
 const ACTIVE = "cursor-pointer outline-none transition-shadow hover:ring-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** La fila de cifras de una página (specs 080 y 081): dos por fila (si sobra una, a lo ancho) y, donde caben, todas en una. */
@@ -39,7 +40,9 @@ export function FigureCard({ label, value, chip, children, spoken, to, onClick, 
         )}
       </span>
       <span className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <span className="text-2xl leading-tight font-extrabold tracking-[-0.03em] whitespace-nowrap tabular-nums sm:text-[1.75rem]">{value}</span>
+        <span className="text-2xl leading-tight font-extrabold tracking-[-0.03em] whitespace-nowrap tabular-nums sm:text-[1.75rem]">
+          <CountUp>{value}</CountUp>
+        </span>
         {chip}
       </span>
       {children && <span className="mt-auto block pt-2">{children}</span>}
@@ -83,7 +86,7 @@ export function FigureChip({ tone = "plain", children }: { tone?: keyof typeof C
 export function ShareBar({ share, warning, className }: { share: number; warning?: boolean; className?: string }) {
   return (
     <span aria-hidden className={cn("block h-2 overflow-hidden rounded-full bg-muted", className)}>
-      <span className={cn("block h-full rounded-full", warning ? "bg-amber-500" : "bg-primary")} style={{ width: `${Math.min(Math.max(share, 0), 1) * 100}%` }} />
+      <span className={cn("panel-grow-x block h-full rounded-full", warning ? "bg-amber-500" : "bg-primary")} style={{ width: `${Math.min(Math.max(share, 0), 1) * 100}%` }} />
     </span>
   );
 }

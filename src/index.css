@@ -533,6 +533,53 @@ html:has([data-landing]) {
 }
 
 /*
+ * Las tarjetas del super admin al abrir una página (spec 082), con el movimiento de la analítica: suben con un fundido, una un poco después de la
+ * otra, y sus barras crecen desde su base. Son animaciones de entrada: pasan cuando la tarjeta aparece, no al filtrar, buscar u ordenar lo que
+ * lleva dentro. Las cifras cuentan aparte (features/admin/count-up.tsx). `data-admin-panel`: el contenido de /admin.
+ */
+.panel-rise,
+[data-admin-panel] [data-slot="card"] {
+  animation: analytics-enter 320ms ease-out var(--delay, 0ms) backwards;
+}
+/* La pestaña de la analítica ya entra entera. */
+[data-admin-panel] .analytics-panel [data-slot="card"] {
+  animation: none;
+}
+.panel-grow-x {
+  transform-origin: left;
+  animation: analytics-grow-x 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms) backwards;
+}
+.panel-grow-y {
+  transform-origin: bottom;
+  animation: analytics-grow-y 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms) backwards;
+}
+[data-admin-panel] :is(.panel-rise, [data-slot="card"], li, .panel-grow-x, .panel-grow-y) {
+  &:nth-child(2) {
+    --delay: 40ms;
+  }
+  &:nth-child(3) {
+    --delay: 80ms;
+  }
+  &:nth-child(4) {
+    --delay: 120ms;
+  }
+  &:nth-child(5) {
+    --delay: 160ms;
+  }
+  &:nth-child(n + 6) {
+    --delay: 200ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-rise,
+  [data-admin-panel] [data-slot="card"],
+  .panel-grow-x,
+  .panel-grow-y {
+    animation: none;
+  }
+}
+
+/*
  * Tablas en tarjetas (2026-12-29): `table-cards` va en la caja de la tabla. Si la caja mide menos de 52rem (el celular, la tableta o un
  * computador con el menú al lado), cada fila es una tarjeta: la primera celda (`th`, o `data-card="title"`) es su título y las demás
  * llevan su nombre, el de `data-label`. `data-card="hide"` no sale y una fila `data-card="full"` ocupa todo el ancho. Con

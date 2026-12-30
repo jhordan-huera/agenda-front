@@ -2,6 +2,7 @@ import type { AppIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { CountUp } from "./count-up";
 
 export type StatTone = "default" | "success" | "warning" | "danger";
 
@@ -25,14 +26,16 @@ export interface StatItem {
 /** Una cifra del panel de plataforma con su ícono (spec 007): al lado si cabe; en una tarjeta angosta, arriba. */
 export function StatCard({ label, value, icon: Icon, hint, tone = "default" }: StatItem) {
   return (
-    <div className="@container min-w-0 rounded-xl bg-card p-3.5 ring-1 ring-foreground/10 sm:p-4">
+    <div className="panel-rise @container min-w-0 rounded-xl bg-card p-3.5 ring-1 ring-foreground/10 sm:p-4">
       <div className="flex flex-col items-start gap-2 @[12rem]:flex-row @[12rem]:gap-3">
         <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg sm:size-10", TONES[tone])} aria-hidden>
           <Icon className="size-[18px] sm:size-5" />
         </span>
         <div className="max-w-full min-w-0">
           <p className="text-[0.8125rem] leading-tight text-muted-foreground sm:text-sm">{label}</p>
-          <p className="mt-0.5 text-2xl leading-tight font-extrabold tracking-tight tabular-nums">{value}</p>
+          <p className="mt-0.5 text-2xl leading-tight font-extrabold tracking-tight tabular-nums">
+            <CountUp>{value}</CountUp>
+          </p>
           {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
         </div>
       </div>
