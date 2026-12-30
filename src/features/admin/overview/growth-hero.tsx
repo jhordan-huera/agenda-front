@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import { ArrowRight } from "@/components/icons";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { capitalize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DailyCounts, PlatformStats } from "@/types";
@@ -30,6 +31,7 @@ const DOT = { r: 5, fill: TEXT, stroke: "var(--hero)", strokeWidth: 2.5 };
  */
 export function GrowthHero({ growth, onOpen, className }: { growth: PlatformStats["growth"]; onOpen: (metric: Metric) => void; className?: string }) {
   const gradient = useId();
+  const animate = useChartEntrance();
   const { colors } = useAdminChartColors();
   const [metric, setMetric] = useState<Metric>("appointments");
   const month = longMonth(growth.from.slice(0, 7));
@@ -92,7 +94,7 @@ export function GrowthHero({ growth, onOpen, className }: { growth: PlatformStat
             <XAxis dataKey="day" tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={28} />
             <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} width={40} tickCount={5} />
             <Tooltip content={HeroTooltip} cursor={{ stroke: TEXT, strokeOpacity: 0.5 }} />
-            <Line type="monotone" dataKey="previous" stroke={TEXT} strokeOpacity={0.7} strokeWidth={2} strokeDasharray="4 4" dot={false} activeDot={{ ...DOT, r: 4 }} isAnimationActive={false} />
+            <Line type="monotone" dataKey="previous" stroke={TEXT} strokeOpacity={0.7} strokeWidth={2} strokeDasharray="4 4" dot={false} activeDot={{ ...DOT, r: 4 }} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS} />
             <Area
               type="monotone"
               dataKey="current"
@@ -100,10 +102,11 @@ export function GrowthHero({ growth, onOpen, className }: { growth: PlatformStat
               strokeWidth={2.5}
               fill={`url(#${gradient})`}
               activeDot={DOT}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationDuration={CHART_ANIMATION_MS}
               // Sólo el punto de hoy.
               dot={({ key, cx, cy, payload }) =>
-                (payload as DayPoint).day === last?.day && cy != null ? <circle key={key} cx={cx} cy={cy} {...DOT} /> : <g key={key} />
+                (payload as DayPoint).day === last?.day && cy != null ? <circle key={key} cx={cx} cy={cy} {...DOT} className={animate ? "panel-dot" : undefined} /> : <g key={key} />
               }
             />
           </ComposedChart>

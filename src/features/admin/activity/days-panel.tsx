@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { capitalize, formatDate } from "@/lib/format";
 import type { ActivityDay, ISODate, PlatformStats } from "@/types";
 import { useAdminChartColors } from "../admin-chart-colors";
@@ -9,6 +10,7 @@ import { joinDays, type DayTotals } from "./days";
 /** «Últimos 14 días» (spec 081): las acciones, los emails y lo que falló cada día, en una columna. */
 export function DaysPanel({ days, emails, today }: { days: ActivityDay[]; emails: PlatformStats["health"]["emailsByDay"]; today: ISODate }) {
   const { colors, axisTick } = useAdminChartColors();
+  const animate = useChartEntrance();
   const rows = joinDays(days, emails);
   const name = (date: ISODate) => (date === today ? "Hoy" : capitalize(formatDate(date, "EEEE d 'de' MMMM")));
   const total = (pick: (row: DayTotals) => number) => rows.reduce((sum, row) => sum + pick(row), 0);
@@ -61,9 +63,9 @@ export function DaysPanel({ days, emails, today }: { days: ActivityDay[]; emails
             />
             <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={40} tickCount={4} />
             <Tooltip content={DayTooltip} cursor={{ fill: colors.cursor }} />
-            <Bar dataKey="actions" stackId="dia" fill={colors.series} maxBarSize={44} isAnimationActive={false} />
-            <Bar dataKey="emails" stackId="dia" fill={colors.soft} maxBarSize={44} isAnimationActive={false} />
-            <Bar dataKey="failures" stackId="dia" fill={colors.failed} radius={[3, 3, 0, 0]} maxBarSize={44} isAnimationActive={false} />
+            <Bar dataKey="actions" stackId="dia" fill={colors.series} maxBarSize={44} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS} />
+            <Bar dataKey="emails" stackId="dia" fill={colors.soft} maxBarSize={44} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS} />
+            <Bar dataKey="failures" stackId="dia" fill={colors.failed} radius={[3, 3, 0, 0]} maxBarSize={44} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS} />
           </BarChart>
         </ResponsiveContainer>
       </div>

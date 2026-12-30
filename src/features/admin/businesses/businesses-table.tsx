@@ -67,7 +67,7 @@ export function BusinessesTable({ rows, today }: { rows: AdminBusinessSummary[];
                   <div className="w-32 @[60rem]:w-40">
                     {use.share !== null && (
                       <span aria-hidden className="mb-1.5 block h-1.5 overflow-hidden rounded-full bg-muted">
-                        <span className={cn("block h-full rounded-full", use.near ? "bg-amber-500" : "bg-primary")} style={{ width: `${use.share * 100}%` }} />
+                        <span className={cn("panel-grow-x block h-full rounded-full", use.near ? "bg-amber-500" : "bg-primary")} style={{ width: `${use.share * 100}%` }} />
                       </span>
                     )}
                     <span className="text-xs text-muted-foreground tabular-nums">{use.text}</span>

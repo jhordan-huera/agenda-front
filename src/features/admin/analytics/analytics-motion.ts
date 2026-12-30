@@ -1,4 +1,5 @@
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext } from "react";
+import { usePrefersReducedMotion } from "@/lib/chart-motion";
 
 /**
  * El movimiento de la analítica (spec 066, historia 6; constitución 1.60.0): todo dura menos de un segundo, sólo pasa al
@@ -7,38 +8,12 @@ import { createContext, useContext, useSyncExternalStore } from "react";
  * `check:analytics-view` compara con las del CSS.
  */
 
-/** Lo que dura `data-entering` en el panel que se abre: las barras sólo crecen mientras está. */
-export const ENTERING_MS = 900;
-/** Lo que tarda una barra en crecer (el CSS de `analytics-grow-x` y `analytics-grow-y`). */
-export const GROW_MS = 600;
-/** Cada barra empieza un poco después que la anterior, hasta este tope: así la última termina dentro de `ENTERING_MS`. */
-export const GROW_STEP_MS = 40;
-export const GROW_MAX_DELAY_MS = 240;
+/** Lo común a todas las gráficas de la aplicación. `ENTERING_MS` es también lo que dura `data-entering` en el panel que se abre. */
+export { CHART_ANIMATION_MS, ENTERING_MS, GROW_MAX_DELAY_MS, GROW_MS, GROW_STEP_MS, growDelay, usePrefersReducedMotion } from "@/lib/chart-motion";
 /** El fundido del panel (el CSS de `analytics-enter`). */
 export const ENTER_MS = 240;
-/** Las gráficas de recharts (citas, ingresos, tasas y demanda). */
-export const CHART_ANIMATION_MS = 500;
 /** El conteo de las cifras de la franja. */
 export const COUNT_UP_MS = 700;
-
-/** El retraso de la barra `index` (0, 40, 80… hasta 240 ms), para la variable `--delay` del CSS. */
-export const growDelay = (index: number) => `${Math.min(Math.max(index, 0) * GROW_STEP_MS, GROW_MAX_DELAY_MS)}ms`;
-
-const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribe(onChange: () => void) {
-  if (typeof window === "undefined" || !window.matchMedia) return () => {};
-  const query = window.matchMedia(REDUCE_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-const reducedNow = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(REDUCE_QUERY).matches;
-
-/** Si el aparato pide «reducir movimiento»; sigue el cambio si se activa con la página abierta. */
-export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, reducedNow, () => false);
-}
 
 /** Si el panel de la pestaña acaba de abrirse (lleva `data-entering`). Lo da la página a cada pestaña. */
 export const PanelEnteringContext = createContext(false);

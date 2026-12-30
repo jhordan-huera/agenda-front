@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSurveySummary } from "@/hooks/queries/use-surveys";
+import { growDelay } from "@/lib/chart-motion";
 import { formatShortDate, plural } from "@/lib/format";
 import { formatAverage, ratingBars } from "@/lib/surveys";
 import type { SurveyResponse } from "@/types";
@@ -85,14 +86,14 @@ export function PatientFeedbackCard({
               <p className="text-sm text-muted-foreground">De {plural(summary.count, "respuesta", "respuestas")}</p>
               {!forClient && (
                 <ul className="space-y-1.5" aria-label="Respuestas por estrellas">
-                  {ratingBars(summary.byRating).map((bar) => (
+                  {ratingBars(summary.byRating).map((bar, index) => (
                     <li key={bar.stars} className="grid grid-cols-[1.5rem_1fr_1.75rem] items-center gap-2 text-xs">
                       <span className="inline-flex items-center gap-0.5 tabular-nums" aria-label={plural(bar.stars, "estrella", "estrellas")}>
                         {bar.stars}
                         <Star className="size-3 fill-current text-muted-foreground" aria-hidden />
                       </span>
                       <span className="h-2 overflow-hidden rounded-full bg-muted">
-                        <span className="block h-full rounded-full bg-primary" style={{ width: `${bar.percent}%` }} />
+                        <span className="panel-grow-x block h-full rounded-full bg-primary" style={{ width: `${bar.percent}%`, ["--delay" as string]: growDelay(index) }} />
                       </span>
                       <span className="text-right text-muted-foreground tabular-nums">{bar.count}</span>
                     </li>

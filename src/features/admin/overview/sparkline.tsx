@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * La forma de una cifra en el tiempo, sin ejes: la cifra y su cambio van escritos al lado, así que para los lectores de pantalla no
- * existe. `color` y `fill`, de la paleta del panel.
+ * existe. `color` y `fill`, de la paleta del panel. Al aparecer se dibuja de izquierda a derecha.
  */
 export function Sparkline({ values, color, fill, className }: { values: number[]; color: string; fill: string; className?: string }) {
   if (values.length < 2) return <span className={cn("block", className)} aria-hidden />;
@@ -13,7 +13,7 @@ export function Sparkline({ values, color, fill, className }: { values: number[]
   const line = values.map((value, index) => `${index ? "L" : "M"}${x(index).toFixed(2)} ${y(value).toFixed(2)}`).join("");
   return (
     <span className={cn("block", className)} aria-hidden>
-      <span className="relative mr-1.5 block h-full">
+      <span className="panel-draw relative mr-1.5 block h-full">
         <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="size-full overflow-visible">
           <path d={`${line}L100 32L0 32Z`} fill={fill} fillOpacity={0.35} />
           <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />

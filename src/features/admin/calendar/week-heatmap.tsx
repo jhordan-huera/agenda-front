@@ -1,3 +1,4 @@
+import { growDelay } from "@/lib/chart-motion";
 import { WEEK_DAYS } from "@/lib/constants/business";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -63,14 +64,14 @@ export function WeekHeatmap({ days, today, hours, totals, onSelect }: WeekHeatma
           </tr>
         </thead>
         <tbody>
-          {rows.map((hour) => {
+          {rows.map((hour, row) => {
             const rowTotal = days.reduce((sum, day) => sum + countOf(day, hour), 0);
             return (
               <tr key={hour} className="border-b border-border/60 last:border-b-0">
                 <th scope="row" className="py-0.5 text-[0.6875rem] font-medium text-muted-foreground tabular-nums sm:text-xs">
                   {hourLabel(hour)}
                 </th>
-                {days.map((day) => {
+                {days.map((day, column) => {
                   const count = countOf(day, hour);
                   return (
                     <td key={day} className="p-0.5">
@@ -80,9 +81,10 @@ export function WeekHeatmap({ days, today, hours, totals, onSelect }: WeekHeatma
                           onClick={() => onSelect(day, hour)}
                           aria-label={`${formatDate(day, "EEEE d 'de' MMMM")}, ${hourLabel(hour)}: ${citas(count)}`}
                           className={cn(
-                            "flex h-8 w-full items-center justify-center rounded-md text-xs font-semibold tabular-nums outline-none hover:shadow-[inset_0_0_0_2px_var(--ring)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)] sm:h-9 sm:text-sm",
+                            "panel-pop flex h-8 w-full items-center justify-center rounded-md text-xs font-semibold tabular-nums outline-none hover:shadow-[inset_0_0_0_2px_var(--ring)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)] sm:h-9 sm:text-sm",
                             INTENSITY_CLASS[intensityLevel(count, max)],
                           )}
+                          style={{ ["--delay" as string]: growDelay(row + column) }}
                         >
                           {count}
                         </button>

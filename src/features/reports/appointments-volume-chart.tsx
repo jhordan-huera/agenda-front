@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { APPOINTMENT_STATUSES, APPOINTMENT_STATUS_CONFIG } from "@/lib/constants/appointment-status";
 import { capitalize } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ const TITLES: Record<VolumeGranularity, { title: string; column: string }> = {
 export function AppointmentsVolumeChart({ data, granularity }: { data: VolumePoint[]; granularity: VolumeGranularity }) {
   const { title, column } = TITLES[granularity];
   const colors = useChartColors();
+  const animate = useChartEntrance();
   const axisTick = { fontSize: 11, fill: colors.tick };
 
   return (
@@ -63,7 +65,7 @@ export function AppointmentsVolumeChart({ data, granularity }: { data: VolumePoi
               />
               <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={40} />
               <Tooltip content={VolumeTooltip} cursor={{ fill: colors.cursor }} />
-              <Bar dataKey="total" name="Citas" fill={colors.series} radius={[4, 4, 0, 0]} maxBarSize={24} />
+              <Bar dataKey="total" name="Citas" fill={colors.series} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS} />
             </BarChart>
           </ResponsiveContainer>
         </div>

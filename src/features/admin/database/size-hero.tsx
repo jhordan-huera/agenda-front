@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { capitalize, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DatabaseHistoryPoint, DatabaseStats } from "@/types";
@@ -19,6 +20,7 @@ type Point = DatabaseHistoryPoint & { label: string; mb: number };
 /** La tarjeta grande de «Base de datos» (spec 081): lo que ocupa hoy y cómo ha crecido, desde cero, en los últimos 90 días. */
 export function SizeHero({ stats, className }: { stats: DatabaseStats; className?: string }) {
   const gradient = useId();
+  const animate = useChartEntrance();
   const { colors } = useAdminChartColors();
   const { size } = stats;
   const history = isSectionError(stats.history) ? null : stats.history;
@@ -81,8 +83,9 @@ export function SizeHero({ stats, className }: { stats: DatabaseStats; className
                   strokeWidth={2.5}
                   fill={`url(#${gradient})`}
                   activeDot={DOT}
-                  isAnimationActive={false}
-                  dot={({ key, cx, cy, index }) => (index === data.length - 1 && cy != null ? <circle key={key} cx={cx} cy={cy} {...DOT} /> : <g key={key} />)}
+                  isAnimationActive={animate}
+                  animationDuration={CHART_ANIMATION_MS}
+                  dot={({ key, cx, cy, index }) => (index === data.length - 1 && cy != null ? <circle key={key} cx={cx} cy={cy} {...DOT} className={animate ? "panel-dot" : undefined} /> : <g key={key} />)}
                 />
               </AreaChart>
             </ResponsiveContainer>

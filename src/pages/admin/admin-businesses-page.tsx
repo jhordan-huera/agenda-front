@@ -17,6 +17,7 @@ import { idle, nearLimit } from "@/features/admin/sales-lists";
 import { useViewPreference } from "@/features/admin/use-view-preference";
 import { ViewToggle } from "@/features/admin/view-toggle";
 import { useAdminBusinesses } from "@/hooks/queries/use-admin";
+import { useEntering } from "@/lib/chart-motion";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { PLANS } from "@/lib/constants/plans";
 import { normalizeSearch, plural } from "@/lib/format";
@@ -36,6 +37,8 @@ export default function AdminBusinessesPage() {
   const [creating, setCreating] = useState(false);
   const [view, setView] = useViewPreference("negocios");
   const today = getZonedNow(DEFAULT_TIMEZONE).date;
+  // Las barras de la lista crecen al abrir la página, no al buscar ni filtrar.
+  const entering = useEntering(!!businesses.data);
 
   const all = businesses.data ?? [];
   const term = normalizeSearch(search.trim());
@@ -145,7 +148,7 @@ export default function AdminBusinessesPage() {
       ) : (
         <>
           {/* En el celular siempre tarjetas; desde tablets, lo que se eligió. */}
-          <ul className={cn("panel-rise grid grid-cols-1 gap-3 sm:gap-4", view === "lista" ? "@[42rem]:hidden" : "@[36rem]:grid-cols-2 @[62rem]:grid-cols-3")}>
+          <ul data-still={entering ? undefined : ""} className={cn("panel-rise grid grid-cols-1 gap-3 sm:gap-4", view === "lista" ? "@[42rem]:hidden" : "@[36rem]:grid-cols-2 @[62rem]:grid-cols-3")}>
             {rows.map((row) => (
               <li key={row.business.id}>
                 <BusinessCard summary={row} today={today} />
@@ -153,7 +156,7 @@ export default function AdminBusinessesPage() {
             ))}
           </ul>
           {view === "lista" && (
-            <div className="@max-[42rem]:hidden">
+            <div data-still={entering ? undefined : ""} className="@max-[42rem]:hidden">
               <BusinessesTable rows={rows} today={today} />
             </div>
           )}

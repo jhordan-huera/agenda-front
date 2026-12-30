@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { growDelay } from "@/lib/chart-motion";
 
 export interface RankedBarItem {
   key: string;
@@ -16,7 +17,7 @@ export function RankedBars({ items, max }: { items: RankedBarItem[]; max?: numbe
   const scale = max ?? Math.max(1, ...items.map((item) => item.value));
   return (
     <ul className="space-y-3">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.key} className="space-y-1.5">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="min-w-0 truncate">{item.label}</span>
@@ -24,8 +25,8 @@ export function RankedBars({ items, max }: { items: RankedBarItem[]; max?: numbe
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500"
-              style={{ width: `${(item.value / scale) * 100}%` }}
+              className="panel-grow-x h-full rounded-full bg-primary transition-[width] duration-500"
+              style={{ width: `${(item.value / scale) * 100}%`, ["--delay" as string]: growDelay(index) }}
             />
           </div>
         </li>
