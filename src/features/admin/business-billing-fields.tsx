@@ -55,7 +55,7 @@ const typedFee = (text: string): number | null => {
 };
 
 /**
- * La mensualidad del negocio (spec 029), en «Suscripción y uso». Sale sola de su plan y sus agendas
+ * La mensualidad del negocio (spec 029), en «Suscripción». Sale sola de su plan y sus agendas
  * (ampliación del 2026-10-20): «Mensualidad: $45,99 (Business con 5 agendas)», con «Poner precio especial»
  * para cobrarle otro monto (0: cortesía, sin cobros) y «Quitar» para volver al de su plan. El día de pago y el
  * primer cobro también salen solos, del día en que empezó su plan, y se pueden cambiar: otra fecha cambia el

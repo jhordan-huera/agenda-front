@@ -1,8 +1,6 @@
 import {
   ArrowLeft,
   Building2,
-  CalendarDays,
-  CalendarRange,
   ExternalLink,
   History,
   KeyRound,
@@ -15,7 +13,6 @@ import {
   UserPlus,
   UserRoundPlus,
   Users,
-  UsersRound,
 } from "@/components/icons";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -45,13 +42,12 @@ import { DeleteBusinessDialog } from "@/features/admin/delete-business-dialog";
 import { PlanRequestsCard } from "@/features/admin/plan-requests-card";
 import { ReferralsCard } from "@/features/admin/referrals-card";
 import { NEAR_LIMIT } from "@/features/admin/sales-lists";
-import { StatGrid, type StatItem } from "@/features/admin/stat-cards";
+import { FIGURE_ROW, FigureCard, FigureChip, FigureRowSkeleton, ShareBar } from "@/features/admin/figure-card";
 import { useSetPasswordDialog } from "@/features/admin/use-set-password-dialog";
 import { BusinessFirstSteps } from "@/features/admin/business-first-steps";
 import { WhatsAppRemindersCard } from "@/features/admin/whatsapp-reminders-card";
 import { WhatsAppTeamBusinessCard } from "@/features/admin/whatsapp-team-business-card";
 import { useSession } from "@/features/auth/use-session";
-import { UsageMeter } from "@/features/billing/usage-meter";
 import {
   useAdminBusiness,
   useChangeBusinessPlan,
@@ -77,16 +73,19 @@ const TABS = [
 type Tab = (typeof TABS)[number]["value"];
 const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.value === value);
 
-/** Una cifra del uso frente a su límite, con color si se acerca o llega (siempre con el texto). */
-function usageStat(label: string, icon: StatItem["icon"], used: number, limit: number | null): StatItem {
+/** Una cifra del uso frente a su límite: la barra dice cuánto lleva y, si se acerca o llega, también con palabras. */
+function UsageFigure({ label, used, limit }: { label: string; used: number; limit: number | null }) {
   const share = limit ? used / limit : 0;
-  return {
-    label,
-    icon,
-    value: used,
-    hint: limit === null ? "Sin límite en su plan" : `de ${limit} en su plan`,
-    tone: limit === null ? "default" : share >= 1 ? "danger" : share >= NEAR_LIMIT ? "warning" : "default",
-  };
+  return (
+    <FigureCard
+      label={label}
+      value={used}
+      chip={share >= NEAR_LIMIT && <FigureChip tone="warning">{share >= 1 ? "Al límite" : "Cerca"}</FigureChip>}
+    >
+      {limit !== null && <ShareBar share={share} warning={share >= NEAR_LIMIT} className="mb-1.5" />}
+      <span className="block text-xs text-muted-foreground">{limit === null ? "Sin límite en su plan" : `de ${limit} en su plan`}</span>
+    </FigureCard>
+  );
 }
 
 /** «3 oct» (en la zona del panel) o, si no es de este año, «3 oct 2025»: desde cuándo está en su plan. */
@@ -135,7 +134,9 @@ export default function AdminBusinessDetailPage() {
       <div className="space-y-6">
         <Skeleton className="h-5 w-24" />
         <Skeleton className="h-36 rounded-2xl" />
-        <StatGrid items={[]} loading />
+        <div className="@container">
+          <FigureRowSkeleton />
+        </div>
         <Skeleton className="h-72" />
       </div>
     );
@@ -194,14 +195,14 @@ export default function AdminBusinessDetailPage() {
         </p>
       )}
 
-      <StatGrid
-        items={[
-          usageStat("Citas del mes", CalendarDays, usage.appointmentsThisMonth, usage.limits.appointmentsPerMonth),
-          usageStat("Pacientes", UsersRound, usage.clients, usage.limits.clients),
-          usageStat("Usuarios", Users, usage.users, usage.limits.users),
-          usageStat("Agendas", CalendarRange, usage.professionals, usage.limits.professionals),
-        ]}
-      />
+      <div className="@container">
+        <div className={FIGURE_ROW}>
+          <UsageFigure label="Citas del mes" used={usage.appointmentsThisMonth} limit={usage.limits.appointmentsPerMonth} />
+          <UsageFigure label="Pacientes" used={usage.clients} limit={usage.limits.clients} />
+          <UsageFigure label="Usuarios" used={usage.users} limit={usage.limits.users} />
+          <UsageFigure label="Agendas" used={usage.professionals} limit={usage.limits.professionals} />
+        </div>
+      </div>
 
       <PlanRequestsCard businessId={business.id} />
 
@@ -210,35 +211,36 @@ export default function AdminBusinessDetailPage() {
           <TabsList
             variant="line"
             aria-label="Secciones de la ficha"
-            className="w-full justify-between gap-2 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4"
+            className="w-full justify-between gap-1 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4"
           >
             {TABS.map(({ value, label, icon: Icon }) => (
               <TabsTrigger
                 key={value}
                 value={value}
-                className="flex-none px-1 text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
+                className="flex-none px-1 text-[0.9375rem] max-[379px]:px-0.5 max-[379px]:text-[0.8125rem] max-[300px]:text-xs after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
               >
                 <Icon aria-hidden className="hidden sm:block" /> {label}
-                {value === "equipo" && <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{members.length}</span>}
+                {value === "equipo" && <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums max-[379px]:hidden">{members.length}</span>}
               </TabsTrigger>
             ))}
           </TabsList>
         </div>
 
         {/* Las pestañas quedan montadas: un ajuste a medio escribir no se pierde al cambiar de pestaña. */}
-        <TabsContent value="resumen" forceMount className="data-[state=inactive]:hidden">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="space-y-6 lg:col-span-2">
+        <TabsContent value="resumen" forceMount className="@container data-[state=inactive]:hidden">
+          {/* Según el sitio que deja el menú: una columna, los datos en dos debajo, o los datos al lado. */}
+          <div className="grid grid-cols-1 items-start gap-6 @[52rem]:grid-cols-3">
+            <div className="min-w-0 space-y-6 @[52rem]:col-span-2">
               <Card>
                 <CardHeader>
-                  <CardTitle>Suscripción y uso</CardTitle>
+                  <CardTitle>Suscripción</CardTitle>
                   <CardDescription>
                     {/* Desde cuándo está en su plan (spec 015): sin cobro todavía, no hay fecha de renovación. */}
                     {subscription?.planSince ? `En ${plan.name} desde el ${planSinceLabel(subscription.planSince)}` : `Plan ${plan.name}`}
                     . El propietario sólo ve su mensualidad, nunca los planes ni los precios.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <CardContent>
                   <div className="grid min-w-0 grid-cols-1 content-start gap-2">
                     <p className="text-sm font-medium">Cambiar plan</p>
                     <Select value={plan.id} onValueChange={(value) => setPlanDialog({ open: true, plan: value as PlanId })}>
@@ -274,18 +276,12 @@ export default function AdminBusinessDetailPage() {
                       />
                     )}
                   </div>
-                  <div className="grid min-w-0 grid-cols-1 gap-3">
-                    <UsageMeter label="Citas este mes" used={usage.appointmentsThisMonth} limit={usage.limits.appointmentsPerMonth} />
-                    <UsageMeter label="Clientes" used={usage.clients} limit={usage.limits.clients} />
-                    <UsageMeter label="Usuarios" used={usage.users} limit={usage.limits.users} />
-                    <UsageMeter label="Agendas" used={usage.professionals} limit={usage.limits.professionals} />
-                  </div>
                 </CardContent>
               </Card>
               {/* Analítica (spec 016): de la última foto de 30 días; una API anterior no la trae. */}
               <VersusTypeCard analytics={detail.data.analytics ?? null} />
             </div>
-            <div className="space-y-6">
+            <div className="grid min-w-0 grid-cols-1 items-start gap-6 @[38rem]:@max-[52rem]:grid-cols-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Propietario</CardTitle>
@@ -296,8 +292,8 @@ export default function AdminBusinessDetailPage() {
                       <div className="flex items-center gap-3">
                         <UserAvatar name={owner.name} />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{owner.name}</p>
-                          <p className="truncate text-xs text-muted-foreground">{owner.email}</p>
+                          <p className="text-sm font-medium wrap-anywhere">{owner.name}</p>
+                          <p className="text-xs text-muted-foreground wrap-anywhere">{owner.email}</p>
                         </div>
                       </div>
                       <Button variant="outline" className="w-full" onClick={() => setPassword.request(owner)}>
@@ -351,14 +347,15 @@ export default function AdminBusinessDetailPage() {
                     </Select>
                   </div>
                   <p className="flex items-center gap-3">
-                    <ExternalLink className="size-4 text-muted-foreground" aria-hidden /> /book/{business.slug}
+                    <ExternalLink className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 wrap-anywhere">/book/{business.slug}</span>
                   </p>
                   <p className="flex items-center gap-3">
-                    <Phone className="size-4 text-muted-foreground" aria-hidden /> {business.phone || "Sin teléfono"}
+                    <Phone className="size-4 shrink-0 text-muted-foreground" aria-hidden /> {business.phone || "Sin teléfono"}
                   </p>
                   <p className="flex items-center gap-3">
-                    <Mail className="size-4 text-muted-foreground" aria-hidden />
-                    <span className="truncate">{business.email || "Sin email"}</span>
+                    <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 wrap-anywhere">{business.email || "Sin email"}</span>
                   </p>
                   <p className="flex items-start gap-3">
                     <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> {business.address || "Sin dirección"}
@@ -421,10 +418,11 @@ export default function AdminBusinessDetailPage() {
                     <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
                       <UserAvatar name={name} src={member.avatarUrl} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{name}</p>
-                        <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium wrap-anywhere">
+                          {name} <Badge variant="secondary">{ROLE_LABELS[member.role]}</Badge>
+                        </p>
+                        <p className="text-xs text-muted-foreground wrap-anywhere">{member.email}</p>
                       </div>
-                      <Badge variant="secondary">{ROLE_LABELS[member.role]}</Badge>
                       <Button
                         variant="ghost"
                         size="icon-sm"
