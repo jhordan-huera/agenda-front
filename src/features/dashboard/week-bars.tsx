@@ -11,7 +11,7 @@ import { DashCard, DashCardHeader } from "./dash-card";
  * La semana en barras: cuántas citas tiene cada día (sin canceladas). Cada día con su columna de
  * fondo; hoy, la barra en degradado de la marca y su cifra en una etiqueta oscura.
  */
-export function WeekBars({ appointments, now }: { appointments: Appointment[]; now: ZonedNow }) {
+export function WeekBars({ appointments, now, className }: { appointments: Appointment[]; now: ZonedNow; className?: string }) {
   const monday = startOfWeekISO(now.date);
   const days = WEEK_DAYS.map((day, index) => {
     const date = addDaysISO(monday, index);
@@ -22,9 +22,9 @@ export function WeekBars({ appointments, now }: { appointments: Appointment[]; n
   const total = days.reduce((sum, day) => sum + day.count, 0);
 
   return (
-    <DashCard aria-labelledby="week-heading">
+    <DashCard aria-labelledby="week-heading" className={className}>
       <DashCardHeader id="week-heading" title="Esta semana" aside={<span className="font-semibold">{plural(total, "cita", "citas")}</span>} />
-      <ol className="grid h-44 grid-cols-7 items-end gap-2" aria-label="Citas por día de esta semana">
+      <ol className="grid h-36 grid-cols-7 items-end gap-2" aria-label="Citas por día de esta semana">
         {days.map((day, index) => {
           const today = day.date === now.date;
           return (
@@ -33,7 +33,7 @@ export function WeekBars({ appointments, now }: { appointments: Appointment[]; n
                 <span
                   className={cn(
                     "mb-1 text-[11px] leading-none font-bold tabular-nums",
-                    today ? "rounded-md bg-shell px-1.5 py-1 text-shell-foreground" : "text-muted-foreground",
+                    today && day.count > 0 ? "rounded-md bg-shell px-1.5 py-1 text-shell-foreground" : "text-muted-foreground",
                   )}
                 >
                   {day.count || ""}
@@ -53,7 +53,7 @@ export function WeekBars({ appointments, now }: { appointments: Appointment[]; n
           );
         })}
       </ol>
-      <Link to="/dashboard/calendar" className="mt-4 inline-block text-sm font-semibold text-ink underline-offset-4 hover:underline">
+      <Link to="/dashboard/calendar" className="mt-3 inline-block text-sm font-semibold text-ink underline-offset-4 hover:underline">
         Ver la semana en la agenda
       </Link>
     </DashCard>

@@ -48,7 +48,7 @@ export function WeeklyScheduleCard({ professionalId, professionalName, schedules
       <CardHeader>
         <CardTitle>{professionalName ? `Horario semanal de ${professionalName}` : "Horario semanal"}</CardTitle>
         <CardDescription>
-          Activa los días que atiendes. Usa “Agregar intervalo” para horarios partidos (p. ej. 08:00–12:00 y 14:00–18:00).
+          Enciende los días que atiendes y toca las horas para cambiarlas. Si cierras al mediodía, agrega otro intervalo.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

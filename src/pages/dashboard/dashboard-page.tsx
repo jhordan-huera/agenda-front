@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/shared/error-state";
+import { MoreActions } from "@/components/shared/more-actions";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
@@ -12,16 +13,15 @@ import { useAppointmentDialogs } from "@/features/appointments/use-appointment-d
 import { usePermissions } from "@/features/auth/use-permissions";
 import { ClientFormDialog } from "@/features/clients/client-form-dialog";
 import { BookingLinkCard } from "@/features/dashboard/booking-link-card";
-import { DashCard, DashCardHeader, KpiTile } from "@/features/dashboard/dash-card";
+import { KpiTile } from "@/features/dashboard/dash-card";
 import { getDashboardMetrics, getGreeting } from "@/features/dashboard/dashboard-metrics";
 import { dayBounds, freeHoursLeft } from "@/features/dashboard/day-plan";
-import { DayRibbon } from "@/features/dashboard/day-ribbon";
 import { NextUp } from "@/features/dashboard/next-up";
-import { PendingBookings } from "@/features/dashboard/pending-bookings";
+import { PendingSheet } from "@/features/dashboard/pending-sheet";
 import { PlanLimitBanner } from "@/features/dashboard/plan-limit-banner";
-import { TodayCard } from "@/features/dashboard/today-card";
 import { TodayList } from "@/features/dashboard/today-list";
 import { todayTodo } from "@/features/dashboard/today-todo";
+import { TodoCard } from "@/features/dashboard/todo-card";
 import { WeekBars } from "@/features/dashboard/week-bars";
 import { FirstStepsCard } from "@/features/first-steps/first-steps-card";
 import { InstallAppCard } from "@/features/install/install-app";
@@ -39,16 +39,13 @@ import { getErrorMessage } from "@/lib/data";
 import { capitalize, formatCurrency, formatDate, plural } from "@/lib/format";
 import { isMissingReceipt } from "@/lib/payment-reminders";
 import { startOfWeekISO, timeToMinutes } from "@/lib/time";
-import { cn } from "@/lib/utils";
 import type { Appointment } from "@/types";
-
-const PENDING_LIMIT = 4;
 
 type QuickDialog = "client" | "block" | null;
 
 /**
- * Inicio. En un negocio nuevo, primero los «Primeros pasos». Después «Hoy» (spec 082): quién sigue y lo que pide atención. Debajo, el día
- * completo en una franja y lo que queda de hoy; a la derecha, las citas por confirmar y el enlace de reservas.
+ * Inicio (specs 082 y 083), en una vista: quién sigue y lo que queda de hoy; al lado, lo que pide atención, la semana, el mes y el enlace de
+ * reservas. En el celular, una sola columna en el orden de `order-…`. En un negocio nuevo, primero los «Primeros pasos».
  */
 export default function DashboardPage() {
   const { data: user } = useCurrentUser();
@@ -65,6 +62,7 @@ export default function DashboardPage() {
   const updateStatus = useUpdateAppointmentStatus();
   const dialogs = useAppointmentDialogs();
   const [quickDialog, setQuickDialog] = useState<QuickDialog>(null);
+  const [pendingOpen, setPendingOpen] = useState(false);
   // Las que se están confirmando: se pueden confirmar varias a la vez (cada botón espera la suya).
   const [confirmingIds, setConfirmingIds] = useState<ReadonlySet<string>>(() => new Set());
   const { can } = usePermissions();
@@ -84,8 +82,7 @@ export default function DashboardPage() {
   );
   const upcoming = getUpcomingAppointments(appointments, now);
   const next = current ?? upcoming[0] ?? null;
-  const allPending = upcoming.filter((a) => a.status === "pending");
-  const pending = allPending.slice(0, PENDING_LIMIT);
+  const pending = upcoming.filter((a) => a.status === "pending");
   const bounds = dayBounds(now.date, today, schedules);
   const freeHours = freeHoursLeft(now.date, today, schedules, blockedTimes, now.minutes);
   const remaining = today.filter((a) => timeToMinutes(a.endTime) > now.minutes).length;
@@ -144,29 +141,49 @@ export default function DashboardPage() {
 
   const closeQuickDialog = (open: boolean) => !open && setQuickDialog(null);
 
+  const blockTime = can("schedule.manage");
+  const scan = can("appointments.manage") && business?.loyaltyAllowed;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-6">
       <PageTitle title="Inicio" />
       <PageHeader
-        title={capitalize(formatDate(now.date, "EEEE d 'de' MMMM"))}
+        title={
+          <>
+            <span className="sm:hidden">{capitalize(formatDate(now.date, "EEE d 'de' MMMM").replace(".", ""))}</span>
+            <span className="max-sm:hidden">{capitalize(formatDate(now.date, "EEEE d 'de' MMMM"))}</span>
+          </>
+        }
         // Con su ancho, los botones caben en una fila (con «Escanear», spec 052).
         description={<span className="block max-w-lg">{ready ? summary : "…"}</span>}
         actions={
           <>
-            {can("schedule.manage") && (
+            {blockTime && (
               <Button variant="outline" size="lg" onClick={() => setQuickDialog("block")}>
                 <CalendarOff /> Bloquear horario
               </Button>
             )}
-            <Button variant="outline" size="lg" onClick={() => setQuickDialog("client")}>
-              <UserPlus /> Nuevo cliente
+            {/* Sólo el ícono, para que la fecha quepa en una línea. */}
+            <Button variant="outline" size="icon-lg" aria-label="Nuevo cliente" title="Nuevo cliente" onClick={() => setQuickDialog("client")}>
+              <UserPlus />
             </Button>
             {/* El QR de la tarjeta del paciente (spec 052): marca su cita de hoy como atendida. */}
-            {can("appointments.manage") && business?.loyaltyAllowed && <ScanButton compact />}
-            {/* En el celular los botones no caben en una fila: la acción principal va primero. */}
-            <Button size="lg" className="max-sm:order-first" onClick={() => dialogs.openCreate()}>
+            {scan && <ScanButton compact />}
+            {/* Con la barra de abajo (spec 083), «Nueva cita» es su botón «+». */}
+            <Button size="lg" className="max-lg:hidden" onClick={() => dialogs.openCreate()}>
               <CalendarPlus /> Nueva cita
             </Button>
+          </>
+        }
+        mobileActions={
+          <>
+            {scan && <ScanButton iconOnly />}
+            <MoreActions
+              actions={[
+                { label: "Nuevo cliente", icon: UserPlus, onSelect: () => setQuickDialog("client") },
+                ...(blockTime ? [{ label: "Bloquear horario", icon: CalendarOff, onSelect: () => setQuickDialog("block") }] : []),
+              ]}
+            />
           </>
         }
       />
@@ -177,100 +194,64 @@ export default function DashboardPage() {
         <>
           <PlanLimitBanner />
 
-          {business && <FirstStepsCard business={business} onCreateAppointment={() => dialogs.openCreate()} />}
+          <div className="@container">
+            <div className="flex flex-col gap-4 @[52rem]:grid @[52rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] @[52rem]:items-start @[52rem]:gap-5">
+              {business && <FirstStepsCard business={business} onCreateAppointment={() => dialogs.openCreate()} className="@[52rem]:-order-1 @[52rem]:col-span-2" />}
 
-          {appointmentsQuery.isError ? (
-            <ErrorState onRetry={() => appointmentsQuery.refetch()} />
-          ) : (
-            <TodayCard summary={todaySummary} items={todo} onOpen={dialogs.openDetails}>
-              <NextUp
-                appointment={next}
-                clients={next ? appointmentClientIds(next).flatMap((id) => clientsById.get(id) ?? []) : []}
-                serviceName={next ? serviceName(next.serviceId) : ""}
-                business={business ?? undefined}
-                now={now}
-                onOpen={dialogs.openDetails}
-                onCreate={() => dialogs.openCreate()}
-              />
-            </TodayCard>
-          )}
-
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-            <div className="min-w-0 space-y-6">
-              <DashCard aria-labelledby="day-heading">
-                <DashCardHeader
-                  id="day-heading"
-                  title="Tu día"
-                  aside={
-                    !loading &&
-                    `${plural(today.length, "cita", "citas")} hoy, ${plural(metrics.todayPending, "por confirmar", "por confirmar")}`
-                  }
-                />
-                {loading ? (
-                  <Skeleton className="h-28 rounded-xl" />
-                ) : bounds ? (
-                  <DayRibbon
-                    bounds={bounds}
-                    now={now}
-                    appointments={today}
-                    schedules={schedules}
-                    // Con varias agendas, en la franja del día sólo los bloqueos de todo el negocio.
-                    blockedTimes={agendas.multiple ? blockedTimes.filter((block) => block.professionalId === null) : blockedTimes}
-                    nextId={next?.date === now.date ? next.id : null}
-                    clientName={clientName}
-                    onOpen={dialogs.openDetails}
-                  />
+              <div className="contents @[52rem]:flex @[52rem]:min-w-0 @[52rem]:flex-col @[52rem]:gap-5">
+                {appointmentsQuery.isError ? (
+                  <ErrorState onRetry={() => appointmentsQuery.refetch()} />
                 ) : (
-                  <p className="rounded-xl bg-muted px-4 py-6 text-center text-muted-foreground">
-                    Hoy no atiendes según tu horario.{" "}
-                    {can("schedule.manage") && (
-                      <Link to="/dashboard/schedule" className="font-semibold text-ink underline underline-offset-4">
-                        Revisar mis horarios
-                      </Link>
-                    )}
-                  </p>
+                  <>
+                    <NextUp
+                      className="order-1"
+                      appointment={next}
+                      clients={next ? appointmentClientIds(next).flatMap((id) => clientsById.get(id) ?? []) : []}
+                      serviceName={next ? serviceName(next.serviceId) : ""}
+                      business={business ?? undefined}
+                      now={now}
+                      onOpen={dialogs.openDetails}
+                      onCreate={() => dialogs.openCreate()}
+                    />
+                    <TodayList
+                      className="order-4"
+                      summary={todaySummary}
+                      closed={
+                        !bounds && (
+                          <>
+                            Hoy no atiendes según tu horario.{" "}
+                            {blockTime && (
+                              <Link to="/dashboard/schedule" className="font-semibold text-ink underline underline-offset-4">
+                                Revisar mis horarios
+                              </Link>
+                            )}
+                          </>
+                        )
+                      }
+                      professionalOf={agendas.multiple ? (appointment) => agendas.byId(appointment.professionalId) : undefined}
+                      appointments={today}
+                      now={now}
+                      nextId={next?.date === now.date ? next.id : null}
+                      clientName={clientName}
+                      serviceName={serviceName}
+                      onOpen={dialogs.openDetails}
+                      onConfirm={confirm}
+                      confirmingIds={confirmingIds}
+                    />
+                  </>
                 )}
-              </DashCard>
-
-              {!loading && (
-                <TodayList
-                  professionalOf={agendas.multiple ? (appointment) => agendas.byId(appointment.professionalId) : undefined}
-                  appointments={today}
-                  now={now}
-                  nextId={next?.date === now.date ? next.id : null}
-                  clientName={clientName}
-                  serviceName={serviceName}
-                  onOpen={dialogs.openDetails}
-                  onConfirm={confirm}
-                  confirmingIds={confirmingIds}
-                />
-              )}
-
-              {/* La semana y el mes, en la columna principal: se leen después del día. */}
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_15rem]">
-                <WeekBars appointments={appointments} now={now} />
-                <dl className="grid grid-cols-2 content-start gap-6 sm:grid-cols-1">
-                  <KpiTile label="Ingresos del mes" value={loading ? "…" : formatCurrency(metrics.monthRevenue, business?.currency)} />
-                  <KpiTile label="Clientes activos" value={loading ? "…" : metrics.activeClients} />
+                <dl className="order-6 grid grid-cols-2 gap-4">
+                  <KpiTile label="Ingresos del mes" value={formatCurrency(metrics.monthRevenue, business?.currency)} />
+                  <KpiTile label="Clientes activos" value={metrics.activeClients} />
                 </dl>
+                {business && <BookingLinkCard className="order-7" slug={business.slug} name={business.name} />}
+              </div>
+
+              <div className="contents @[52rem]:flex @[52rem]:min-w-0 @[52rem]:flex-col @[52rem]:gap-5">
+                <TodoCard className="order-3" items={todo} onOpen={dialogs.openDetails} onPending={pending.length > 1 ? () => setPendingOpen(true) : null} />
+                <WeekBars className="order-5" appointments={appointments} now={now} />
               </div>
             </div>
-
-            <aside className={cn("grid grid-cols-1 content-start gap-6 xl:grid-cols-1", pending.length > 0 && "md:grid-cols-2")}>
-              {pending.length > 0 && (
-                <PendingBookings
-                  appointments={pending}
-                  total={allPending.length}
-                  now={now}
-                  clientName={clientName}
-                  serviceName={serviceName}
-                  onOpen={dialogs.openDetails}
-                  onConfirm={confirm}
-                  confirmingIds={confirmingIds}
-                />
-              )}
-              {business && <BookingLinkCard slug={business.slug} name={business.name} />}
-            </aside>
           </div>
         </>
       ) : (
@@ -278,6 +259,17 @@ export default function DashboardPage() {
       )}
 
       {dialogs.dialogs}
+      <PendingSheet
+        open={pendingOpen}
+        onOpenChange={setPendingOpen}
+        appointments={pending}
+        now={now}
+        clientName={clientName}
+        serviceName={serviceName}
+        onOpen={dialogs.openDetails}
+        onConfirm={confirm}
+        confirmingIds={confirmingIds}
+      />
       <ClientFormDialog open={quickDialog === "client"} onOpenChange={closeQuickDialog} />
       <BlockedTimeFormDialog open={quickDialog === "block"} onOpenChange={closeQuickDialog} />
     </div>
@@ -287,15 +279,16 @@ export default function DashboardPage() {
 /** Inicio mientras llegan sus datos: la forma de la página, para que nada salte cuando aparece. */
 function HomeSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]" aria-hidden>
-      <Skeleton className="h-72 rounded-2xl xl:col-span-2" />
-      <div className="min-w-0 space-y-6">
-        <Skeleton className="h-52 rounded-2xl" />
-        <Skeleton className="h-72 rounded-2xl" />
-      </div>
-      <div className="grid grid-cols-1 content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
-        <Skeleton className="h-48 rounded-2xl" />
-        <Skeleton className="h-40 rounded-2xl" />
+    <div className="@container" aria-hidden>
+      <div className="grid grid-cols-1 gap-4 @[52rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] @[52rem]:gap-5">
+        <div className="space-y-4 @[52rem]:space-y-5">
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-72 rounded-2xl" />
+        </div>
+        <div className="space-y-4 @[52rem]:space-y-5">
+          <Skeleton className="h-52 rounded-2xl" />
+          <Skeleton className="h-64 rounded-2xl" />
+        </div>
       </div>
     </div>
   );

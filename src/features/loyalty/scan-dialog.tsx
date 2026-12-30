@@ -12,13 +12,13 @@ const ScanPanel = lazy(() => import("./scan-panel").then((module) => ({ default:
  * cerrarlo. Para quien maneja citas (el rol Profesional, en su agenda). `compact`: sólo el ícono entre 640 y 1536 px
  * (la Agenda y el Inicio ya tienen varios botones y «Nueva cita» pasaba a otra fila).
  */
-export function ScanButton({ compact = false }: { compact?: boolean }) {
+export function ScanButton({ compact = false, iconOnly = false }: { compact?: boolean; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="lg" variant="outline" title="Escanear el QR del paciente" onClick={() => setOpen(true)}>
+      <Button size={iconOnly ? "icon-lg" : "lg"} variant="outline" title="Escanear el QR del paciente" onClick={() => setOpen(true)}>
         <ScanQrCode aria-hidden />
-        <span className={compact ? "sm:sr-only 2xl:not-sr-only" : undefined}>Escanear</span>
+        <span className={iconOnly ? "sr-only" : compact ? "sm:sr-only 2xl:not-sr-only" : undefined}>Escanear</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">

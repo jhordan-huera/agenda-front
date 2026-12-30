@@ -14,8 +14,8 @@ import { CreateBusinessDialog } from "@/features/admin/create-business-dialog";
 import { FigureRowSkeleton } from "@/features/admin/figure-card";
 import { FilterSelect, ListToolbar, TOOLBAR_SELECT } from "@/features/admin/filter-select";
 import { idle, nearLimit } from "@/features/admin/sales-lists";
-import { useViewPreference } from "@/features/admin/use-view-preference";
-import { ViewToggle } from "@/features/admin/view-toggle";
+import { useViewPreference } from "@/hooks/use-view-preference";
+import { ViewToggle } from "@/components/shared/view-toggle";
 import { useAdminBusinesses } from "@/hooks/queries/use-admin";
 import { useEntering } from "@/lib/chart-motion";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
@@ -112,7 +112,7 @@ export default function AdminBusinessesPage() {
           ]}
         />
         <div className="@max-[42rem]:hidden">
-          <ViewToggle value={view} onChange={setView} />
+          <ViewToggle value={view} onChange={setView} className="max-md:hidden" />
         </div>
       </ListToolbar>
 

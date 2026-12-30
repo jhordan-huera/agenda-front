@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ClientConfirmedBadge } from "@/features/appointments/client-confirmed-badge";
 import { ReceiptBadge } from "@/features/appointments/receipt-badge";
 import { ProfessionalDot } from "@/features/professionals/professional-select";
+import type { ReactNode } from "react";
 import { plural } from "@/lib/format";
 import { timeToMinutes, type ZonedNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,11 @@ interface TodayListProps {
   confirmingIds: ReadonlySet<string>;
   /** Con varias agendas: de quién es cada cita. */
   professionalOf?: (appointment: Appointment) => Pick<Professional, "displayName" | "color"> | undefined;
+  /** «6 citas, 2 atendidas». */
+  summary: string;
+  /** Si hoy no se atiende, qué decir en vez de la lista vacía. */
+  closed?: ReactNode;
+  className?: string;
 }
 
 /** Lo que queda de hoy, en filas cortas; lo ya atendido se pliega para no ocupar la vista. */
@@ -37,6 +43,9 @@ export function TodayList({
   onConfirm,
   confirmingIds,
   professionalOf,
+  summary,
+  closed,
+  className,
 }: TodayListProps) {
   const done = appointments.filter((a) => timeToMinutes(a.endTime) <= now.minutes);
   const later = appointments.filter((a) => timeToMinutes(a.endTime) > now.minutes && a.id !== nextId);
@@ -46,12 +55,13 @@ export function TodayList({
       <button
         type="button"
         onClick={() => onOpen(appointment)}
-        className="-mx-2 flex min-w-0 flex-1 items-center gap-4 rounded-md px-2 py-1 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="-mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1 text-left sm:gap-4 transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <span className="w-14 shrink-0 text-lg font-bold text-ink tabular-nums">{appointment.startTime}</span>
+        <span className="w-13 shrink-0 text-base font-bold text-ink tabular-nums">{appointment.startTime}</span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 truncate font-semibold">
-            <span className="truncate">{clientName(appointment)}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+            <span className="wrap-anywhere">{clientName(appointment)}</span>
+            <StatusBadge status={appointment.status} className={cn("sm:hidden", appointment.status === "pending" && !muted && "hidden")} />
             {appointment.arrivedAt && appointment.status !== "completed" && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-highlight/60 px-2 py-0.5 text-xs text-ink">
                 <DoorOpen className="size-3" aria-hidden /> Llegó
@@ -63,20 +73,21 @@ export function TodayList({
             )}
             <ReceiptBadge appointment={appointment} />
           </span>
-          <span className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
             {appointment.homeVisit && <Home className="size-3.5 shrink-0 text-ink" aria-label="A domicilio" />}
             {appointment.isVirtual && <Video className="size-3.5 shrink-0 text-ink" aria-label="Virtual" />}
-            {serviceName(appointment.serviceId)}, hasta las {appointment.endTime}
+            <span>
+              {serviceName(appointment.serviceId)}, hasta las {appointment.endTime}
+            </span>
             {professionalOf?.(appointment) && (
-              <>
-                {" · "}
+              <span className="inline-flex items-center gap-1.5">
                 <ProfessionalDot color={professionalOf(appointment)!.color} className="size-2" />
-                <span className="truncate">{professionalOf(appointment)!.displayName}</span>
-              </>
+                {professionalOf(appointment)!.displayName}
+              </span>
             )}
           </span>
         </span>
-        <StatusBadge status={appointment.status} className="hidden sm:inline-flex" />
+        <StatusBadge status={appointment.status} className="max-sm:hidden" />
       </button>
       {appointment.status === "pending" && !muted && (
         <Button size="sm" variant="outline" disabled={confirmingIds.has(appointment.id)} onClick={() => onConfirm(appointment)}>
@@ -87,11 +98,11 @@ export function TodayList({
   );
 
   return (
-    <DashCard aria-labelledby="today-heading">
-      <DashCardHeader id="today-heading" title="Lo que queda de hoy" />
+    <DashCard aria-labelledby="today-heading" className={className}>
+      <DashCardHeader id="today-heading" title="Lo que queda de hoy" aside={summary} />
       {later.length === 0 ? (
-        <p className="text-muted-foreground">
-          {nextId ? "Después de tu siguiente cita no tienes más por hoy." : "No te quedan citas por hoy."}
+        <p className="text-sm text-muted-foreground">
+          {closed && !nextId ? closed : nextId ? "Después de tu siguiente cita no tienes más por hoy." : "No te quedan citas por hoy."}
         </p>
       ) : (
         <ul className="-mt-3 divide-y">{later.map((appointment) => row(appointment))}</ul>
