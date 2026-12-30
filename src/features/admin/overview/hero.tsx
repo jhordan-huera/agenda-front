@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /** La tarjeta grande de una página (specs 080 y 081), sobre el degradado de la paleta del panel. */
-export const HERO_CARD = "flex min-w-0 flex-col rounded-2xl bg-linear-to-br from-hero to-[color-mix(in_oklab,var(--hero),black_24%)] p-4 text-hero-foreground sm:p-5";
+export const HERO_CARD = "panel-rise flex min-w-0 flex-col rounded-2xl bg-linear-to-br from-hero to-[color-mix(in_oklab,var(--hero),black_24%)] p-4 text-hero-foreground sm:p-5";
 
 /** Qué cifra mirar en la tarjeta grande. */
 export function HeroSwitch<T extends string>({

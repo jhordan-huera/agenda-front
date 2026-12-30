@@ -1,5 +1,5 @@
 import { CalendarX2, LinkIcon } from "@/components/icons";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { Logo } from "@/components/shared/logo";
@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TimezoneNote } from "@/features/booking/timezone-note";
 import { BrandThemeProvider } from "@/features/branding/brand-theme-provider";
 import { BankTransferCard } from "@/features/payments/bank-transfer-card";
+import { PayAtVisitCard } from "@/features/payments/pay-at-visit-card";
 import { usePublicPayment } from "@/hooks/queries/use-public-booking";
 import { DataError } from "@/lib/data";
 import { capitalize, formatLongDate } from "@/lib/format";
@@ -21,6 +22,7 @@ import { getBusinessWhatsAppUrl, getReceiptWhatsAppUrl } from "@/lib/whatsapp";
  */
 export default function PaymentPage() {
   const { token = "" } = useParams<{ token: string }>();
+  const [params] = useSearchParams();
   const query = usePublicPayment(token);
 
   if (query.isPending) {
@@ -63,6 +65,9 @@ export default function PaymentPage() {
 
   const { business } = payment;
   const closed = payment.status === "cancelled" || payment.status === "no_show";
+  // «Pagaré en la consulta» (spec 082). Elegido, va antes de las cuentas; sin elegir, después.
+  const chosen = payment.payAtVisit === true && payment.receipts.length === 0 && !payment.paid;
+  const atVisit = (chosen || payment.canPayAtVisit) && <PayAtVisitCard token={token} chosen={chosen} focused={params.has("consulta")} />;
 
   return (
     <BrandThemeProvider colors={business.brandColors}>
@@ -86,7 +91,7 @@ export default function PaymentPage() {
           </div>
         </header>
 
-        <main className="mx-auto grid w-full max-w-xl flex-1 gap-4 px-4 py-6">
+        <main className="mx-auto grid w-full max-w-xl flex-1 grid-cols-1 gap-4 px-4 py-6">
           <section className="rounded-2xl border bg-background p-5 sm:p-6">
             <p className="text-muted-foreground">Hola {payment.clientName}, esta es tu cita:</p>
             <p className="mt-2 text-xl font-bold">{payment.serviceName}</p>
@@ -113,7 +118,9 @@ export default function PaymentPage() {
               }
             />
           ) : payment.bankAccounts.length > 0 ? (
-            <BankTransferCard
+            <>
+              {chosen && atVisit}
+              <BankTransferCard
               bankAccounts={payment.bankAccounts}
               amount={payment.amount}
               currency={business.currency}
@@ -122,7 +129,9 @@ export default function PaymentPage() {
               whatsappUrl={getReceiptWhatsAppUrl(business, payment)}
               receiptsSent={payment.receipts.length}
               paid={payment.paid}
-            />
+              />
+              {!chosen && atVisit}
+            </>
           ) : (
             <p className="rounded-2xl border bg-background p-5 text-sm text-muted-foreground">
               El negocio ya no tiene datos para transferencias. Pregúntale cómo pagar tu cita.
@@ -134,7 +143,7 @@ export default function PaymentPage() {
             <Button asChild variant="link">
               <Link to={`/cita/${token}`}>Ver o cancelar mi cita</Link>
             </Button>
-            <Button asChild variant="link">
+            <Button asChild variant="link" className="h-auto max-w-full py-1.5 text-center whitespace-normal">
               <Link to={`/book/${business.slug}`}>Reservar otra cita con {business.name}</Link>
             </Button>
           </div>

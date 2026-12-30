@@ -27,7 +27,7 @@ export function PlanCard({ plan, figures, prices, featured }: PlanCardProps) {
   const quiet = featured ? "text-hero-foreground/85" : "text-muted-foreground";
   const features = plan.id === "business" && prices ? [...plan.features, `Cada agenda más: ${formatUsdAmount(prices.businessExtraAgendaPrice)}`] : plan.features;
   return (
-    <section aria-labelledby={`plan-${plan.id}`} className={cn(featured ? HERO_CARD : "flex min-w-0 flex-col rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:p-5")}>
+    <section aria-labelledby={`plan-${plan.id}`} className={cn(featured ? HERO_CARD : "panel-rise flex min-w-0 flex-col rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:p-5")}>
       <div className="flex items-center justify-between gap-3">
         <h2 id={`plan-${plan.id}`} className="text-lg font-bold">
           {plan.name}

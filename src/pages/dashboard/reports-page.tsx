@@ -1,5 +1,6 @@
 import { BarChart3, Printer } from "@/components/icons";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MetricStrip } from "@/features/dashboard/metric-strip";
 import { AppointmentsVolumeChart } from "@/features/reports/appointments-volume-chart";
 import { BookingChannelsCard } from "@/features/reports/booking-channels-card";
@@ -39,6 +41,14 @@ import type { Professional } from "@/types";
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
 
+/** Las pestañas (spec 082), con su nombre en `?ver=`. */
+const VIEWS = [
+  { value: "resumen", label: "Resumen" },
+  { value: "demanda", label: "Demanda" },
+  { value: "pacientes", label: "Pacientes" },
+  { value: "equipo", label: "Equipo" },
+] as const;
+
 export default function ReportsPage() {
   return (
     <RequirePermission permission="reports.view">
@@ -49,6 +59,7 @@ export default function ReportsPage() {
 
 function ReportsPageContent() {
   const { data: business } = useCurrentBusiness();
+  const [params, setParams] = useSearchParams();
   const now = useBusinessNow(business?.timezone);
   const [choice, setChoice] = useState<ReportPeriodChoice>({ kind: "days", days: 30 });
   const period = useMemo(() => resolvePeriod(choice, now.date), [choice, now.date]);
@@ -119,6 +130,22 @@ function ReportsPageContent() {
       previousLabel={period.previousLabel}
     />
   );
+  // «Equipo» compara las agendas: sólo con varias y sin haber elegido una.
+  const byProfessional = agendas.multiple && agenda === ALL_AGENDAS;
+  const views = VIEWS.filter(({ value }) => value !== "equipo" || byProfessional);
+  const requested = params.get("ver");
+  const view = views.find(({ value }) => value === requested)?.value ?? "resumen";
+  const showView = (next: string) => setParams(next === "resumen" ? {} : { ver: next }, { replace: true });
+  /** En lugar de las gráficas de una pestaña: mientras cargan o si el periodo no tiene citas. */
+  const empty = loading ? (
+    <Skeleton className="h-80 rounded-xl" />
+  ) : summary.total === 0 ? (
+    <EmptyState
+      icon={BarChart3}
+      title="Aún no hay datos en este periodo"
+      description="Cuando registres citas, aquí verás su evolución, de dónde llegan, cuándo te las piden y tus pacientes más fieles."
+    />
+  ) : null;
   const professionalLabel = !agendas.multiple ? null : agenda === ALL_AGENDAS ? "Todos los profesionales" : (agendas.byId(agenda)?.displayName ?? null);
 
   return (
@@ -172,126 +199,183 @@ function ReportsPageContent() {
         // saltarían (Speed Insights, 2026-11-15). Al cambiar de periodo se siguen viendo las de antes, con «…».
         <ReportsSkeleton />
       ) : (
-        <div className="space-y-6 print:hidden">
-          {/* La cifra que el profesional busca primero: cuánto generó en el periodo. */}
-          <section
-            aria-labelledby="revenue-heading"
-            className="grid grid-cols-1 gap-6 rounded-xl border bg-card p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-end"
-          >
-            <div>
-              <h2 id="revenue-heading" className="text-sm font-semibold text-muted-foreground">
-                Ingresos estimados del periodo
-              </h2>
-              {loading ? (
-                <Skeleton className="mt-2 h-12 w-48" />
-              ) : (
-                <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <p className="text-5xl leading-none font-extrabold tracking-[-0.03em] text-ink tabular-nums">
-                    {formatCurrency(summary.estimatedRevenue, currency)}
-                  </p>
-                  {trend(summary.estimatedRevenue, previousSummary.estimatedRevenue, "up")}
-                </div>
-              )}
-              <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                <span>
-                  Ingresos de citas atendidas:{" "}
-                  <span className="font-semibold text-foreground tabular-nums">
-                    {loading ? "…" : formatCurrency(summary.completedRevenue, currency)}
-                  </span>
-                </span>
-                {!loading && trend(summary.completedRevenue, previousSummary.completedRevenue, "up")}
-              </p>
-              {/* Lo atendido que aún no se marca como pagado (spec 046): parte de los ingresos de arriba. */}
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                <span>
-                  Por cobrar:{" "}
-                  <span className="font-semibold text-foreground tabular-nums">
-                    {loading ? "…" : formatCurrency(summary.pendingRevenue, currency)}
-                  </span>
-                </span>
-                {!loading && trend(summary.pendingRevenue, previousSummary.pendingRevenue, "down")}
-              </p>
+        <div className="print:hidden">
+          {/* El periodo y el profesional valen para todas (spec 082). Lo que se imprime no cambia: sale todo. */}
+          <Tabs value={view} onValueChange={showView} className="gap-5">
+            <div className="overflow-x-auto border-b">
+              <TabsList variant="line" aria-label="Partes de los reportes" className="w-full justify-between gap-1 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4">
+                {views.map(({ value, label }) => (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    className="flex-none px-1 text-[0.8125rem] max-[300px]:text-[0.6875rem] sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
+                  >
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
             </div>
-            <dl className="grid grid-cols-3 gap-4 lg:border-l lg:pl-6">
-              {[
-                { label: "Hoy", value: report.revenue.day },
-                { label: "Esta semana", value: report.revenue.week },
-                { label: "Este mes", value: report.revenue.month },
-              ].map((item) => (
-                <div key={item.label}>
-                  <dt className="text-sm text-muted-foreground">{item.label}</dt>
-                  <dd className="text-xl font-bold tabular-nums">
-                    {loading ? <Skeleton className="h-7 w-16" /> : formatCurrency(item.value, currency)}
-                  </dd>
+
+            <TabsContent value="resumen" className="space-y-6">
+              {/* La cifra que el profesional busca primero: cuánto generó en el periodo. */}
+              <section
+                aria-labelledby="revenue-heading"
+                className="grid grid-cols-1 gap-6 rounded-xl border bg-card p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-end"
+              >
+                <div>
+                  <h2 id="revenue-heading" className="text-sm font-semibold text-muted-foreground">
+                    Ingresos estimados del periodo
+                  </h2>
+                  {loading ? (
+                    <Skeleton className="mt-2 h-12 w-48" />
+                  ) : (
+                    <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <p className="text-5xl leading-none font-extrabold tracking-[-0.03em] text-ink tabular-nums">
+                        {formatCurrency(summary.estimatedRevenue, currency)}
+                      </p>
+                      {trend(summary.estimatedRevenue, previousSummary.estimatedRevenue, "up")}
+                    </div>
+                  )}
+                  <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                    <span>
+                      Ingresos de citas atendidas:{" "}
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {loading ? "…" : formatCurrency(summary.completedRevenue, currency)}
+                      </span>
+                    </span>
+                    {!loading && trend(summary.completedRevenue, previousSummary.completedRevenue, "up")}
+                  </p>
+                  {/* Lo atendido que aún no se marca como pagado (spec 046): parte de los ingresos de arriba. */}
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                    <span>
+                      Por cobrar:{" "}
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {loading ? "…" : formatCurrency(summary.pendingRevenue, currency)}
+                      </span>
+                    </span>
+                    {!loading && trend(summary.pendingRevenue, previousSummary.pendingRevenue, "down")}
+                  </p>
                 </div>
-              ))}
-            </dl>
-          </section>
+                <dl className="grid grid-cols-3 gap-4 lg:border-l lg:pl-6">
+                  {[
+                    { label: "Hoy", value: report.revenue.day },
+                    { label: "Esta semana", value: report.revenue.week },
+                    { label: "Este mes", value: report.revenue.month },
+                  ].map((item) => (
+                    <div key={item.label}>
+                      <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                      <dd className="text-xl font-bold tabular-nums">
+                        {loading ? <Skeleton className="h-7 w-16" /> : formatCurrency(item.value, currency)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
 
-          <MetricStrip
-            loading={loading}
-            metrics={[
-              { label: "Citas del periodo", value: summary.total, trend: trend(summary.total, previousSummary.total, "up") },
-              {
-                label: "Completadas",
-                value: summary.byStatus.completed,
-                trend: trend(summary.byStatus.completed, previousSummary.byStatus.completed, "up"),
-                hint: `${percent(share(summary.byStatus.completed, summary.total))} del total`,
-              },
-              {
-                label: "Cancelaciones",
-                value: summary.byStatus.cancelled,
-                trend: trend(summary.byStatus.cancelled, previousSummary.byStatus.cancelled, "down"),
-                hint: `${percent(share(summary.byStatus.cancelled, summary.total))} del total`,
-              },
-              {
-                label: "No asistió",
-                value: summary.byStatus.no_show,
-                trend: trend(summary.byStatus.no_show, previousSummary.byStatus.no_show, "down"),
-                hint: summary.attendanceRate === null ? "Sin citas pasadas" : `Asistencia: ${percent(summary.attendanceRate)}`,
-              },
-              {
-                label: "Ocupación",
-                value: report.occupancy === null ? "—" : percent(report.occupancy),
-                trend: report.occupancy === null ? undefined : trend(report.occupancy, report.previousOccupancy, "up", "points"),
-                hint: report.occupancy === null ? "Configura tu horario para verla" : "De tus horas de trabajo",
-              },
-              {
-                label: "Por tu página",
-                value: report.channels.fromPage,
-                trend: trend(report.channels.fromPage, report.previousChannels.fromPage, "up"),
-                hint: `${percent(share(report.channels.fromPage, report.channels.total))} de las citas`,
-              },
-            ]}
-          />
+              <MetricStrip
+                loading={loading}
+                metrics={[
+                  { label: "Citas del periodo", value: summary.total, trend: trend(summary.total, previousSummary.total, "up") },
+                  {
+                    label: "Completadas",
+                    value: summary.byStatus.completed,
+                    trend: trend(summary.byStatus.completed, previousSummary.byStatus.completed, "up"),
+                    hint: `${percent(share(summary.byStatus.completed, summary.total))} del total`,
+                  },
+                  {
+                    label: "Cancelaciones",
+                    value: summary.byStatus.cancelled,
+                    trend: trend(summary.byStatus.cancelled, previousSummary.byStatus.cancelled, "down"),
+                    hint: `${percent(share(summary.byStatus.cancelled, summary.total))} del total`,
+                  },
+                  {
+                    label: "No asistió",
+                    value: summary.byStatus.no_show,
+                    trend: trend(summary.byStatus.no_show, previousSummary.byStatus.no_show, "down"),
+                    hint: summary.attendanceRate === null ? "Sin citas pasadas" : `Asistencia: ${percent(summary.attendanceRate)}`,
+                  },
+                  {
+                    label: "Ocupación",
+                    value: report.occupancy === null ? "—" : percent(report.occupancy),
+                    trend: report.occupancy === null ? undefined : trend(report.occupancy, report.previousOccupancy, "up", "points"),
+                    hint: report.occupancy === null ? "Configura tu horario para verla" : "De tus horas de trabajo",
+                  },
+                  {
+                    label: "Por tu página",
+                    value: report.channels.fromPage,
+                    trend: trend(report.channels.fromPage, report.previousChannels.fromPage, "up"),
+                    hint: `${percent(share(report.channels.fromPage, report.channels.total))} de las citas`,
+                  },
+                ]}
+              />
 
-          {loading ? (
-            <Skeleton className="h-80 rounded-xl" />
-          ) : summary.total === 0 ? (
-            <EmptyState
-              icon={BarChart3}
-              title="Aún no hay datos en este periodo"
-              description="Cuando registres citas, aquí verás su evolución, de dónde llegan, cuándo te las piden y tus pacientes más fieles."
-            />
-          ) : (
-            <>
-              <AppointmentsVolumeChart data={report.volume} granularity={report.granularity} />
-              {agendas.multiple && agenda === ALL_AGENDAS && (
-                <ProfessionalBreakdownCard
-                  rows={report.byProfessional}
-                  professionalsById={new Map(agendas.all.map((p) => [p.id, p]))}
-                  currency={currency}
-                />
+              {empty ?? (
+                <>
+                  <AppointmentsVolumeChart data={report.volume} granularity={report.granularity} />
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Distribución por estado</CardTitle>
+                      <CardDescription>Proporción de citas del periodo según su estado.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <RankedBars
+                        max={summary.total}
+                        items={report.statuses.map(({ status, count, share: ratio }) => ({
+                          key: status,
+                          value: count,
+                          label: (
+                            <span className="flex items-center gap-2">
+                              <span className={cn("size-2 rounded-full", APPOINTMENT_STATUS_CONFIG[status].dot)} aria-hidden />
+                              {APPOINTMENT_STATUS_CONFIG[status].label}
+                            </span>
+                          ),
+                          detail: `${count} · ${percent(ratio)}`,
+                        }))}
+                      />
+                    </CardContent>
+                  </Card>
+                </>
               )}
-              {/* El mapa a la izquierda; a la derecha, de dónde llegan y quiénes son (nuevos o recurrentes). */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <DemandHeatmap heatmap={report.heatmap} />
-                <div className="grid grid-cols-1 content-start gap-6">
-                  <BookingChannelsCard
-                    current={report.channels}
-                    previous={report.hasPrevious ? report.previousChannels : null}
-                    previousLabel={period.previousLabel}
-                  />
+            </TabsContent>
+
+            <TabsContent value="demanda">
+              {empty ?? (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <DemandHeatmap heatmap={report.heatmap} />
+                  <div className="grid grid-cols-1 content-start gap-6">
+                    <BookingChannelsCard
+                      current={report.channels}
+                      previous={report.hasPrevious ? report.previousChannels : null}
+                      previousLabel={period.previousLabel}
+                    />
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Servicios más reservados</CardTitle>
+                        <CardDescription>Citas no canceladas e ingresos estimados por servicio.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        {report.topServices.length === 0 ? (
+                          <p className="py-6 text-center text-sm text-muted-foreground">Sin reservas en este periodo.</p>
+                        ) : (
+                          <RankedBars
+                            items={report.topServices.map((service) => ({
+                              key: service.serviceId,
+                              value: service.count,
+                              label: <span className="font-medium">{service.name}</span>,
+                              detail: `${service.count} citas · ${formatCurrency(service.revenue, currency)}`,
+                            }))}
+                          />
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="pacientes" className="space-y-6">
+              {empty ?? (
+                <>
                   <Card>
                     <CardHeader>
                       <CardTitle>Pacientes</CardTitle>
@@ -327,78 +411,42 @@ function ReportsPageContent() {
                       />
                     </CardContent>
                   </Card>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <TopClientsCards top={report.topClients} noShows={report.noShows} clientsById={clientsById} currency={currency} />
-              </div>
-              {/* La encuesta después de la cita (spec 048): con ella encendida o si ya hay respuestas en el periodo. */}
-              <PatientFeedbackCard
-                from={period.range.from}
-                to={period.range.to}
-                professionalId={agenda !== ALL_AGENDAS ? agenda : undefined}
-                hideWhenEmpty={!business?.notificationSettings.surveys}
-              />
-            </>
-          )}
-
-          {!loading && business && (
-            <LapsedClientsCard
-              lapsed={lapsed}
-              threshold={lapsedThreshold}
-              onThresholdChange={setLapsedThreshold}
-              clientsById={clientsById}
-              business={business}
-              today={now.date}
-            />
-          )}
-
-          {!loading && summary.total > 0 && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Distribución por estado</CardTitle>
-                  <CardDescription>Proporción de citas del periodo según su estado.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <RankedBars
-                    max={summary.total}
-                    items={report.statuses.map(({ status, count, share: ratio }) => ({
-                      key: status,
-                      value: count,
-                      label: (
-                        <span className="flex items-center gap-2">
-                          <span className={cn("size-2 rounded-full", APPOINTMENT_STATUS_CONFIG[status].dot)} aria-hidden />
-                          {APPOINTMENT_STATUS_CONFIG[status].label}
-                        </span>
-                      ),
-                      detail: `${count} · ${percent(ratio)}`,
-                    }))}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <TopClientsCards top={report.topClients} noShows={report.noShows} clientsById={clientsById} currency={currency} />
+                  </div>
+                  {/* La encuesta después de la cita (spec 048): con ella encendida o si ya hay respuestas en el periodo. */}
+                  <PatientFeedbackCard
+                    from={period.range.from}
+                    to={period.range.to}
+                    professionalId={agenda !== ALL_AGENDAS ? agenda : undefined}
+                    hideWhenEmpty={!business?.notificationSettings.surveys}
                   />
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Servicios más reservados</CardTitle>
-                  <CardDescription>Citas no canceladas e ingresos estimados por servicio.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {report.topServices.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-muted-foreground">Sin reservas en este periodo.</p>
-                  ) : (
-                    <RankedBars
-                      items={report.topServices.map((service) => ({
-                        key: service.serviceId,
-                        value: service.count,
-                        label: <span className="font-medium">{service.name}</span>,
-                        detail: `${service.count} citas · ${formatCurrency(service.revenue, currency)}`,
-                      }))}
-                    />
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          )}
+                </>
+              )}
+              {!loading && business && (
+                <LapsedClientsCard
+                  lapsed={lapsed}
+                  threshold={lapsedThreshold}
+                  onThresholdChange={setLapsedThreshold}
+                  clientsById={clientsById}
+                  business={business}
+                  today={now.date}
+                />
+              )}
+            </TabsContent>
+
+            {byProfessional && (
+              <TabsContent value="equipo">
+                {empty ?? (
+                  <ProfessionalBreakdownCard
+                    rows={report.byProfessional}
+                    professionalsById={new Map(agendas.all.map((p) => [p.id, p]))}
+                    currency={currency}
+                  />
+                )}
+              </TabsContent>
+            )}
+          </Tabs>
         </div>
       )}
     </div>

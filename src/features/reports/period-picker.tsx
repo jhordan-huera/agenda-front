@@ -41,14 +41,14 @@ export function PeriodPicker({ value, onChange, today }: { value: ReportPeriodCh
         {/* En el celular, las cinco pestañas a lo ancho (caben desde 320 px). */}
         <TabsList aria-label="Periodo" className="w-full sm:w-fit">
           {REPORT_DAY_OPTIONS.map((days) => (
-            <TabsTrigger key={days} value={String(days)} className="px-1.5 sm:px-3">
+            <TabsTrigger key={days} value={String(days)} className="px-1.5 max-[300px]:px-0.5 max-[300px]:text-[0.6875rem] sm:px-3">
               {days} días
             </TabsTrigger>
           ))}
-          <TabsTrigger value="month" className="px-1.5 sm:px-3">
+          <TabsTrigger value="month" className="px-1.5 max-[300px]:px-0.5 max-[300px]:text-[0.6875rem] sm:px-3">
             Mes
           </TabsTrigger>
-          <TabsTrigger value="range" className="px-1.5 sm:px-3">
+          <TabsTrigger value="range" className="px-1.5 max-[300px]:px-0.5 max-[300px]:text-[0.6875rem] sm:px-3">
             Fechas
           </TabsTrigger>
         </TabsList>

@@ -31,7 +31,7 @@ export function TodaySummaryCard({ health, onAction }: { health: TodayHealth; on
   return (
     <section
       aria-labelledby="actividad-hoy"
-      className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:px-5"
+      className="panel-rise flex flex-wrap items-start gap-x-4 gap-y-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:px-5"
     >
       <span
         className={cn(

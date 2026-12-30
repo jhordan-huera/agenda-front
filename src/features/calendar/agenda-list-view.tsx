@@ -3,7 +3,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { VerifyBadge } from "@/components/shared/verify-badge";
 import { ClientConfirmedBadge } from "@/features/appointments/client-confirmed-badge";
 import { InsideBlockBadge } from "@/features/appointments/inside-block-badge";
-import { MissingReceiptBadge, ReceiptBadge } from "@/features/appointments/receipt-badge";
+import { MissingReceiptBadge, PaysAtVisitBadge, ReceiptBadge } from "@/features/appointments/receipt-badge";
 import { findAppointmentBlock, getBlockedRanges } from "@/lib/availability";
 import { APPOINTMENT_STATUS_CONFIG } from "@/lib/constants/appointment-status";
 import { capitalize, formatDate, formatTimeRange, plural } from "@/lib/format";
@@ -156,6 +156,7 @@ function DayItems({
                   <ClientConfirmedBadge appointment={appointment} />
                   <ReceiptBadge appointment={appointment} />
                   {missingReceipt?.(appointment) && <MissingReceiptBadge />}
+                  <PaysAtVisitBadge appointment={appointment} />
                   {clientsToVerify(clientsById, appointment).length > 0 && <VerifyBadge />}
                   {insideBlock && <InsideBlockBadge reason={insideBlock.reason} />}
                 </span>

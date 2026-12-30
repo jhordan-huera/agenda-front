@@ -23,7 +23,7 @@ export function FunnelPanel({ figures: { statuses, replies }, className }: { fig
             <span className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="h-6 min-w-1 shrink-0 rounded-[5px]"
+                className="panel-grow-x h-6 min-w-1 shrink-0 rounded-[5px]"
                 style={{ width: `calc((100% - 2.75rem) * ${count / max})`, backgroundColor: lost ? colors.previous : colors.series }}
               />
               <span className="font-bold tabular-nums">{count}</span>
@@ -80,7 +80,7 @@ export function RepliesPanel({ figures: { types }, className }: { figures: Prosp
                 </span>
               </p>
               <span aria-hidden className="mt-1.5 block h-2 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: colors.series }} />
+                <span className="panel-grow-x block h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: colors.series }} />
               </span>
             </li>
           ))}

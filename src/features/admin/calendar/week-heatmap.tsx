@@ -27,7 +27,7 @@ export function WeekHeatmap({ days, today, hours, totals, onSelect }: WeekHeatma
   const weekTotal = days.reduce((sum, day) => sum + (totals.get(day)?.appointments ?? 0), 0);
 
   return (
-    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="panel-rise overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">
           Citas por hora, del {formatDate(days[0], "d 'de' MMMM")} al {formatDate(days[6], "d 'de' MMMM")}

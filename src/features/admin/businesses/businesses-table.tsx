@@ -15,7 +15,7 @@ export function BusinessesTable({ rows, today }: { rows: AdminBusinessSummary[];
   const navigate = useNavigate();
   const { colors } = useAdminChartColors();
   return (
-    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="panel-rise overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

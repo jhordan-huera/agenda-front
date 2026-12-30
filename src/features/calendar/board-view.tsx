@@ -11,6 +11,7 @@ import {
   UserX,
   XCircle,
   type AppIcon,
+  Wallet,
 } from "@/components/icons";
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -42,6 +43,7 @@ import { useOverflowsX } from "@/hooks/use-overflows-x";
 import { isPaymentConfirmed } from "@/lib/constants/payment";
 import { getErrorMessage } from "@/lib/data";
 import { capitalize, formatDate } from "@/lib/format";
+import { paysAtVisit } from "@/lib/payment-reminders";
 import { cn } from "@/lib/utils";
 import type { Appointment, Client, ISODate, Professional, Service } from "@/types";
 import {
@@ -454,6 +456,7 @@ function marksOf(appointment: Appointment, withoutReceipt = false): Mark[] {
   // Con un pago puesto al completar (spec 065), el comprobante que llega se sigue viendo.
   if (appointment.receiptAt && !isPaymentConfirmed(appointment)) marks.push({ icon: FileCheck2, label: "Comprobante recibido" });
   if (withoutReceipt) marks.push({ icon: ReceiptText, label: "Sin comprobante" });
+  if (paysAtVisit(appointment)) marks.push({ icon: Wallet, label: "Paga en la consulta" });
   // Pagada antes de atenderla (las completadas pagadas ya están en «Pagadas»).
   if (appointment.paidAt && appointment.status !== "completed") marks.push({ icon: Landmark, label: "Pagada", tone: "brand" });
   return marks;

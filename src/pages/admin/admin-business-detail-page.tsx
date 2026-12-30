@@ -47,6 +47,7 @@ import { ReferralsCard } from "@/features/admin/referrals-card";
 import { NEAR_LIMIT } from "@/features/admin/sales-lists";
 import { StatGrid, type StatItem } from "@/features/admin/stat-cards";
 import { useSetPasswordDialog } from "@/features/admin/use-set-password-dialog";
+import { BusinessFirstSteps } from "@/features/admin/business-first-steps";
 import { WhatsAppRemindersCard } from "@/features/admin/whatsapp-reminders-card";
 import { WhatsAppTeamBusinessCard } from "@/features/admin/whatsapp-team-business-card";
 import { useSession } from "@/features/auth/use-session";
@@ -181,6 +182,8 @@ export default function AdminBusinessDetailPage() {
         }}
         onToggleStatus={() => setConfirmStatus(true)}
       />
+
+      {!suspended && <BusinessFirstSteps detail={detail.data} />}
 
       {suspended && (
         <p

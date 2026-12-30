@@ -40,7 +40,7 @@ export function BusinessesPanel({ businesses, previousMonth, className }: { busi
                 </span>
               </div>
               <div className="relative mt-2 h-2 rounded-full bg-muted" aria-hidden>
-                <div className="h-full rounded-full" style={{ width: `${(growth.current / max) * 100}%`, backgroundColor: colors.series }} />
+                <div className="panel-grow-x h-full rounded-full" style={{ width: `${(growth.current / max) * 100}%`, backgroundColor: colors.series }} />
                 {growth.previous > 0 && (
                   <div className="absolute -top-0.5 h-3 w-0.5 -translate-x-full bg-foreground/60 ring-1 ring-card" style={{ left: `${(growth.previous / max) * 100}%` }} />
                 )}

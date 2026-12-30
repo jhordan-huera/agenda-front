@@ -174,6 +174,8 @@ import type {
   WhatsAppTeamConversation,
   WhatsAppTeamStatus,
   WhatsAppSummary,
+  FirstSteps,
+  StalledNotice,
 } from "@/types";
 
 /**
@@ -221,6 +223,12 @@ export interface BusinessRepository {
   isSlugAvailable(slug: string, excludeBusinessId?: string): Promise<boolean>;
   /** El programa de referidos (spec 023): sólo el propietario (`forbidden` a los demás roles). */
   getReferrals(businessId: string): Promise<BusinessReferrals>;
+  /** «Primeros pasos» de un negocio nuevo (spec 082): quien gestiona el negocio. */
+  getFirstSteps(businessId: string): Promise<FirstSteps>;
+  /** Copió o compartió el enlace de reservas; sólo cuenta la primera vez. */
+  markLinkShared(businessId: string): Promise<{ ok: true }>;
+  /** «Ocultar» la lista, para todo el equipo. */
+  closeFirstSteps(businessId: string): Promise<{ ok: true }>;
 }
 
 /**
@@ -482,6 +490,8 @@ export interface PublicBookingRepository {
   getCaptchaSiteKey(): Promise<string | null>;
   /** Enlace de pago de una cita (/pago/:token): datos para transferir y comprobantes enviados. */
   getPayment(token: string): Promise<PublicPayment>;
+  /** «Pagaré en la consulta» (spec 082), o volver a la transferencia. */
+  setPayAtVisit(token: string, atVisit: boolean): Promise<PublicPayment>;
   requestReceiptUpload(token: string, input: ReceiptInput): Promise<PaymentReceiptUpload>;
   /** Tras subir el archivo: la API comprueba que llegó y avisa al negocio. */
   completeReceiptUpload(token: string, receiptId: string): Promise<PaymentReceipt>;
@@ -711,6 +721,9 @@ export interface PlatformAdminRepository {
    * «Pedir el comprobante de pago» (spec 039). Sólo el super admin: el interruptor y, con él encendido, los
    * días de los recordatorios (siempre antes de la cita).
    */
+  /** Los negocios sin empezar y a los cuántos días se avisa (spec 082). */
+  getStalledNotice(): Promise<StalledNotice>;
+  setStalledNotice(days: number): Promise<StalledNotice>;
   setPaymentReminders(businessId: string, input: PaymentRemindersInput): Promise<Business>;
   /** «Recomendado por» (spec 023): otro negocio o null. Queda en la actividad. */
   setReferredBy(businessId: string, referredBy: string | null): Promise<AdminBusinessReferrals>;

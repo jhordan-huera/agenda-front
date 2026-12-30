@@ -17,7 +17,7 @@ interface CategoriesTableProps {
 /** Las categorías en lista (spec 081), donde cabe entera; en el celular, sus tarjetas. */
 export function CategoriesTable({ categories, onEdit, onDelete }: CategoriesTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="panel-rise overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent [&>th]:text-xs [&>th]:text-muted-foreground">

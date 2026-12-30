@@ -42,6 +42,7 @@ export default function AdminLayout() {
   return (
     <BrandThemeProvider colors={session.panelColors} remember="admin">
       <AppShell
+        platform
         homeHref="/admin"
         renderSidebar={(onNavigate) => (
           <AdminSidebar onNavigate={onNavigate} bell={onNavigate ? null : <NoticeBell scope="platform" timezone={DEFAULT_TIMEZONE} align="start" />} />

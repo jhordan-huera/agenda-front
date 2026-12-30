@@ -19,6 +19,8 @@ interface AppShellProps {
   mark?: ReactNode;
   /** Lo que dice ese enlace a los lectores de pantalla (por defecto, «Agenda360»). */
   markLabel?: string;
+  /** El panel del super admin: sus tarjetas entran con movimiento (spec 082, src/index.css). */
+  platform?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ interface AppShellProps {
  * pantalla completa y el menú en un cajón. En escritorio el menú se puede encoger a una barra de iconos
  * (spec 036): el contenido se ensancha. El cajón del celular lo muestra siempre completo.
  */
-export function AppShell({ homeHref, renderSidebar, banner, bell, mark, markLabel }: AppShellProps) {
+export function AppShell({ homeHref, renderSidebar, banner, bell, mark, markLabel, platform }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, toggle] = useStoredCollapse();
   const { pathname } = useLocation();
@@ -79,7 +81,7 @@ export function AppShell({ homeHref, renderSidebar, banner, bell, mark, markLabe
         {bell && <div className="ml-auto">{bell}</div>}
       </header>
 
-      <main ref={main} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
+      <main ref={main} data-admin-panel={platform ? "" : undefined} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
         <Outlet />
       </main>
     </div>

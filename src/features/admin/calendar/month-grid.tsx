@@ -26,7 +26,7 @@ export function MonthGrid({ days, month, today, totals, onSelect }: MonthGridPro
   const max = Math.max(0, ...days.filter((day) => day.startsWith(month)).map((day) => totals.get(day)?.appointments ?? 0));
 
   return (
-    <div className="@container rounded-xl bg-card p-2.5 ring-1 ring-foreground/10 sm:p-4">
+    <div className="panel-rise @container rounded-xl bg-card p-2.5 ring-1 ring-foreground/10 sm:p-4">
       <div className="grid grid-cols-7 gap-1 @md:gap-1.5">
         {WEEK_DAYS.map((day) => (
           <div key={day.value} className="pb-2 text-center text-xs font-medium text-muted-foreground">

@@ -33,10 +33,10 @@ const LIGHT_BUTTON = "bg-hero-foreground text-hero hover:bg-hero-foreground/90";
  * (--lilac-ink); en el oscuro, más oscuros.
  */
 const FEATURED_CARD =
-  "rounded-2xl bg-[linear-gradient(135deg,var(--hero),color-mix(in_oklch,var(--hero)_40%,var(--hero-end)))] text-hero-foreground shadow-[0_16px_32px_-18px_color-mix(in_oklch,var(--hero)_70%,transparent)]";
+  "rounded-xl bg-[linear-gradient(135deg,var(--hero),color-mix(in_oklch,var(--hero)_40%,var(--hero-end)))] text-hero-foreground shadow-[0_16px_32px_-18px_color-mix(in_oklch,var(--hero)_70%,transparent)]";
 
 /**
- * Lo primero del Inicio: quién sigue y a qué hora, en la tarjeta destacada. La hora va grande; al
+ * En la tarjeta «Hoy» del Inicio: quién sigue y a qué hora, en la tarjeta destacada. La hora va grande; al
  * lado, lo necesario para atenderla (ver la cita o escribir al cliente por WhatsApp).
  */
 export function NextUp({ appointment, clients, serviceName, business, now, onOpen, onCreate }: NextUpProps) {
@@ -44,7 +44,7 @@ export function NextUp({ appointment, clients, serviceName, business, now, onOpe
     return (
       <section className={cn("flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7", FEATURED_CARD)}>
         <div>
-          <h2 className="text-xl font-bold text-hero-foreground">No tienes citas próximas</h2>
+          <h3 className="text-xl font-bold text-hero-foreground">No tienes citas próximas</h3>
           <p className="mt-1 text-hero-foreground/80">Agenda una cita o comparte tu página de reservas para que te reserven.</p>
         </div>
         <Button size="lg" className={LIGHT_BUTTON} onClick={onCreate}>
@@ -78,9 +78,9 @@ export function NextUp({ appointment, clients, serviceName, business, now, onOpe
       className={cn("grid gap-6 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-8 sm:p-7", FEATURED_CARD)}
     >
       <div>
-        <h2 id="next-up-heading" className="text-sm font-semibold text-hero-foreground/85">
+        <h3 id="next-up-heading" className="text-sm font-semibold text-hero-foreground/85">
           {started ? "Ahora mismo" : "Tu siguiente cita"}
-        </h2>
+        </h3>
         <p className="mt-2 text-6xl leading-none font-extrabold tracking-[-0.03em] text-hero-foreground tabular-nums">{appointment.startTime}</p>
         <p className="mt-3 inline-flex rounded-full bg-hero-foreground/15 px-2.5 py-0.5 text-sm font-semibold text-hero-foreground">{when}</p>
       </div>

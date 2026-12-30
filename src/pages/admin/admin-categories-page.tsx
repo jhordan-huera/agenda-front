@@ -53,7 +53,7 @@ export default function AdminCategoriesPage() {
           <div className="@max-[46rem]:hidden">
             <CategoriesTable categories={categories.data} onEdit={(category) => setEditing({ open: true, category })} onDelete={setDeleting} />
           </div>
-          <ul className="grid grid-cols-1 gap-3 sm:gap-4 @[34rem]:grid-cols-2 @[46rem]:hidden">
+          <ul className="panel-rise grid grid-cols-1 gap-3 sm:gap-4 @[34rem]:grid-cols-2 @[46rem]:hidden">
             {categories.data.map((category) => (
               <li key={category.id}>
                 <CategoryCard category={category} onEdit={() => setEditing({ open: true, category })} onDelete={() => setDeleting(category)} />

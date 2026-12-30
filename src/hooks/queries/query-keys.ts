@@ -50,6 +50,8 @@ export const queryKeys = {
   publicProfile: (slug: string) => ["public-profile", slug] as const,
   /** El programa de referidos de un negocio (spec 023): la tarjeta del propietario. */
   referrals: (businessId: string) => ["referrals", businessId] as const,
+  /** «Primeros pasos» (spec 082). */
+  firstSteps: (businessId: string) => ["first-steps", businessId] as const,
   /** La mensualidad del propietario (spec 029): su tarjeta y la pantalla de pago. */
   billing: (businessId: string) => ["billing", businessId] as const,
   /** El nombre del negocio de un código de referidos (la portada con `?ref=`). */
@@ -125,6 +127,8 @@ export const queryKeys = {
     whatsapp: ["admin", "whatsapp"] as const,
     /** El chip del WhatsApp del equipo (spec 071). */
     whatsappTeam: ["admin", "whatsapp-team"] as const,
+    /** Los negocios sin empezar y sus días (spec 082). */
+    stalledNotice: ["admin", "stalled-notice"] as const,
     /** El Excel de los prospectos, ya leído (spec 075). */
     prospects: ["admin", "prospects"] as const,
     /** Lo que se configura de ellos (spec 078). */

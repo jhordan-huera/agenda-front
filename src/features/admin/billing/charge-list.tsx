@@ -48,7 +48,7 @@ export function ChargeList({ list, figure, showVoid, month, isCurrentMonth, toda
   const row = (charge: AdminBillingCharge) => <ChargeRow key={charge.id} charge={charge} today={today} onAction={onAction} />;
 
   return (
-    <div className="@container overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
+    <div className="panel-rise @container overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
       {filters && <div className="border-b px-4 py-3.5">{filters}</div>}
       {nothingPending && (
         <p className="border-b px-4 py-4 text-sm text-muted-foreground last:border-b-0">

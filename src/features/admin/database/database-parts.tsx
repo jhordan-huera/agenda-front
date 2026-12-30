@@ -33,7 +33,7 @@ export function UsageBar({ share, level, label }: { share: number; level: Level;
       aria-valuenow={Math.round(share * 100)}
     >
       <div
-        className={cn("h-full rounded-full", level === "ok" ? "bg-primary" : level === "warn" ? "bg-amber-500" : "bg-rose-500")}
+        className={cn("panel-grow-x h-full rounded-full", level === "ok" ? "bg-primary" : level === "warn" ? "bg-amber-500" : "bg-rose-500")}
         style={{ width: `${Math.min(100, Math.max(share > 0 ? 1 : 0, share * 100))}%` }}
       />
     </div>

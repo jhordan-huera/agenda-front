@@ -1,22 +1,11 @@
 import { Check, Copy, ExternalLink } from "@/components/icons";
-import { useState } from "react";
-import { toast } from "sonner";
+import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";
+import { useShareBooking } from "@/features/booking-link/use-share-booking";
 
-export function BookingLinkCard({ slug }: { slug: string }) {
-  const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}/book/${slug}`;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      toast.success("Enlace copiado");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("No se pudo copiar el enlace");
-    }
-  };
+/** «Tu página de reservas» en Inicio: el enlace, para mandarlo por WhatsApp, copiarlo o abrirlo. */
+export function BookingLinkCard({ slug, name }: { slug: string; name: string }) {
+  const { url, whatsAppUrl, copied, copy, markShared } = useShareBooking({ slug, name });
 
   return (
     <section aria-labelledby="booking-link-heading" className="rounded-2xl bg-accent p-5 sm:p-6">
@@ -27,7 +16,12 @@ export function BookingLinkCard({ slug }: { slug: string }) {
       <p className="mt-4 truncate rounded-xl bg-card px-3 py-2.5 text-sm font-semibold text-ink shadow-[0_1px_2px_rgb(16_24_40/0.05)]">
         {url.replace(/^https?:\/\//, "")}
       </p>
-      <div className="mt-3 flex gap-2">
+      <Button asChild className="mt-3 w-full">
+        <a href={whatsAppUrl} target="_blank" rel="noreferrer" onClick={markShared}>
+          <WhatsAppIcon className="text-current" /> Compartir por WhatsApp
+        </a>
+      </Button>
+      <div className="mt-2 flex gap-2">
         <Button variant="outline" className="flex-1 bg-card" onClick={copy}>
           {copied ? <Check /> : <Copy />} {copied ? "Copiado" : "Copiar"}
         </Button>

@@ -1,8 +1,8 @@
 import { Check, Copy, ExternalLink, QrCode } from "@/components/icons";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";
-import { publicOrigin } from "@/lib/public-url";
+import { useShareBooking } from "@/features/booking-link/use-share-booking";
 import { BookingQrDialog } from "./booking-qr-dialog";
 
 interface BookingLinkFieldProps {
@@ -14,27 +14,10 @@ interface BookingLinkFieldProps {
   businessName: string;
 }
 
-/** Enlace público de reservas con acciones de copiar, abrir y descargar su código QR. */
+/** Enlace público de reservas con acciones de copiar, compartir por WhatsApp, abrir y descargar su código QR. */
 export function BookingLinkField({ savedSlug, pendingChange, businessName }: BookingLinkFieldProps) {
-  const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
-  const url = `${publicOrigin()}/book/${savedSlug}`;
-
-  useEffect(() => {
-    if (!copied) return;
-    const timeout = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timeout);
-  }, [copied]);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      toast.success("Enlace copiado");
-    } catch {
-      toast.error("No se pudo copiar el enlace");
-    }
-  };
+  const { url, whatsAppUrl, copied, copy, markShared } = useShareBooking({ slug: savedSlug, name: businessName });
 
   return (
     <div className="grid gap-2 rounded-lg bg-muted/60 p-3">
@@ -50,6 +33,11 @@ export function BookingLinkField({ savedSlug, pendingChange, businessName }: Boo
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={copy}>
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />} {copied ? "Copiado" : "Copiar"}
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <a href={whatsAppUrl} target="_blank" rel="noreferrer" onClick={markShared}>
+            <WhatsAppIcon className="size-4" /> Compartir por WhatsApp
+          </a>
         </Button>
         <Button asChild variant="outline" size="sm">
           <a href={url} target="_blank" rel="noreferrer">

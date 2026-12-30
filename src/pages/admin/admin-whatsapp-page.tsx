@@ -94,7 +94,7 @@ export default function AdminWhatsAppPage() {
           }
         />
       ) : (
-        <div className="whatsapp-chat grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="panel-rise whatsapp-chat grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
           <section className={cn("min-h-0 flex-col md:flex md:border-r", requested ? "hidden" : "flex")} aria-label="Chats">
             <ChatList chats={all} selected={current.professionalId} onSelect={open} />
           </section>

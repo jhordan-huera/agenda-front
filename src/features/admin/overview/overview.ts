@@ -1,7 +1,7 @@
 import { formatUsdAmount } from "@/lib/constants/business";
 import { getPlan } from "@/lib/constants/plans";
 import { formatDate, plural } from "@/lib/format";
-import type { AdminBusinessSummary, AdminPlanRequest, DailyCounts, ISODate, PaidMonths, PlatformBilling, PlatformStats, ReferralReward } from "@/types";
+import type { AdminBusinessSummary, AdminPlanRequest, DailyCounts, ISODate, PaidMonths, PlatformBilling, PlatformStats, ReferralReward, StalledBusiness } from "@/types";
 import type { ChartColumn } from "../columns-chart";
 import { idle, nearLimit, nextPlan, topGrowing } from "../sales-lists";
 
@@ -15,7 +15,7 @@ export const REWARDS_ID = "descuentos";
 export const HEALTH_ID = "salud";
 
 export interface TodoItem {
-  key: "health" | "review" | "overdue" | "plans" | "rewards";
+  key: "health" | "review" | "overdue" | "plans" | "stalled" | "rewards";
   count: number;
   title: string;
   /** De quién es (el más antiguo, si hay varios). */
@@ -34,11 +34,14 @@ export function todoOf({
   billing,
   requests,
   rewards,
+  stalled = [],
   problems,
 }: {
   billing: PlatformBilling | undefined;
   requests: Pick<AdminPlanRequest, "status" | "businessName" | "requestedPlan">[];
   rewards: Pick<ReferralReward, "referrer">[];
+  /** Los negocios nuevos que siguen sin citas (spec 082), el más antiguo primero. */
+  stalled?: StalledBusiness[];
   problems: string[];
 }): TodoItem[] {
   const items: TodoItem[] = [];
@@ -76,6 +79,17 @@ export function todoOf({
       detail: pending.length > 1 ? withOthers(pending[0].businessName, pending.length) : `${pending[0].businessName} · ${getPlan(pending[0].requestedPlan).name}`,
       action: "Responder",
       to: "/admin/plans",
+    });
+  }
+  if (stalled.length > 0) {
+    const [first] = stalled;
+    items.push({
+      key: "stalled",
+      count: stalled.length,
+      title: plural(stalled.length, "negocio sin empezar", "negocios sin empezar"),
+      detail: stalled.length > 1 ? withOthers(first.name, stalled.length) : `${first.name} · ${plural(first.days, "día", "días")} sin citas`,
+      action: "Escribirle",
+      to: `/admin/businesses/${first.id}`,
     });
   }
   if (rewards.length > 0) {

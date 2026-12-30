@@ -1,5 +1,6 @@
-import { Receipt, ReceiptText } from "@/components/icons";
+import { Receipt, ReceiptText, Wallet } from "@/components/icons";
 import { isPaymentConfirmed } from "@/lib/constants/payment";
+import { paysAtVisit } from "@/lib/payment-reminders";
 import { cn } from "@/lib/utils";
 import type { Appointment } from "@/types";
 
@@ -30,6 +31,16 @@ export function MissingReceiptBadge({ className }: { className?: string }) {
       )}
     >
       <ReceiptText className="size-3" aria-hidden /> Sin comprobante
+    </span>
+  );
+}
+
+/** «Paga en la consulta» (spec 082): lo eligió el paciente en su enlace de pago y ya no recibe recordatorios de esta cita. */
+export function PaysAtVisitBadge({ appointment }: { appointment: Parameters<typeof paysAtVisit>[0] }) {
+  if (!paysAtVisit(appointment)) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-ink">
+      <Wallet className="size-3" aria-hidden /> Paga en la consulta
     </span>
   );
 }

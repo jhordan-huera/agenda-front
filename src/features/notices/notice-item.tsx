@@ -44,6 +44,7 @@ const ICONS: Record<NoticeKind, AppIcon> = {
   reminders_sent: BellRing,
   billing_receipt: WalletCards,
   prospects_today: ListChecks,
+  business_stalled: Hourglass,
 };
 
 interface NoticeItemProps {

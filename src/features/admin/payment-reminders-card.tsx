@@ -23,24 +23,26 @@ export function PaymentRemindersCard({ business }: { business: Business }) {
   const saved = paymentRemindersOf(business);
   const [enabled, setEnabled] = useState(saved.enabled);
   const [days, setDays] = useState<PaymentReminderDays>(saved.days);
+  const [atVisit, setAtVisit] = useState(saved.atVisit ?? true);
   const save = useSetPaymentReminders();
   const turningOn = enabled && !saved.enabled;
   // Los días sólo cuentan con el interruptor encendido.
-  const dirty = enabled !== saved.enabled || (enabled && days !== saved.days);
+  const dirty = enabled !== saved.enabled || (enabled && (days !== saved.days || atVisit !== (saved.atVisit ?? true)));
   const example = PAYMENT_REMINDER_DAYS_OPTIONS.find((option) => option.value === days)?.example;
 
   const reset = (next = saved) => {
     setEnabled(next.enabled);
     setDays(next.days);
+    setAtVisit(next.atVisit ?? true);
   };
 
   const submit = async () => {
     try {
-      const updated = await save.mutateAsync({ businessId: business.id, input: enabled ? { enabled, days } : { enabled } });
+      const updated = await save.mutateAsync({ businessId: business.id, input: enabled ? { enabled, days, atVisit } : { enabled } });
       const next = paymentRemindersOf(updated);
       reset(next);
       toast.success(
-        turningOn ? "Comprobante de pago activado" : next.enabled ? "Días de los recordatorios guardados" : "Comprobante de pago desactivado",
+        turningOn ? "Comprobante de pago activado" : next.enabled ? "Recordatorios guardados" : "Comprobante de pago desactivado",
       );
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -81,6 +83,14 @@ export function PaymentRemindersCard({ business }: { business: Business }) {
           </FormField>
         )}
       </SwitchField>
+      {enabled && (
+        <SwitchField
+          label="Dejar que el paciente pague en la consulta"
+          description="En el email y en su enlace de pago puede elegir «Pagaré en la consulta»: no recibe más recordatorios de esa cita y el negocio lo ve en su agenda. Apágalo si el negocio exige el pago antes."
+          checked={atVisit}
+          onCheckedChange={setAtVisit}
+        />
+      )}
     </SettingsSection>
   );
 }

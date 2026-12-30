@@ -167,7 +167,7 @@ export default function AdminActivityPage() {
         </>
       ) : null}
 
-      <Tabs value={tab} onValueChange={(value) => goTo(value as ActivityTab)} className="gap-4 rounded-xl bg-card px-4 pt-2 pb-5 ring-1 ring-foreground/10 sm:px-5">
+      <Tabs value={tab} onValueChange={(value) => goTo(value as ActivityTab)} className="panel-rise gap-4 rounded-xl bg-card px-4 pt-2 pb-5 ring-1 ring-foreground/10 sm:px-5">
         <div className="-mx-4 border-b px-4 sm:-mx-5 sm:px-5">
           <div className="min-w-0 overflow-x-auto">
             <TabsList variant="line" aria-label="Qué ver" className="gap-1 p-0 group-data-horizontal/tabs:h-11 max-[20rem]:gap-0 sm:gap-7">
