@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AnalyticsSnapshot } from "@/types";
@@ -26,6 +27,7 @@ const formatDecimal = (value: number) => (Math.round(value * 10) / 10).toString(
 /** La tarjeta grande de la analítica (spec 081): las citas o los ingresos de cada día, frente al periodo anterior (punteado). */
 export function DaysHero({ snapshot, className }: { snapshot: AnalyticsSnapshot; className?: string }) {
   const gradient = useId();
+  const animate = useChartEntrance();
   const { colors } = useAnalyticsChartColors();
   const [chosen, setChosen] = useState<DayMetric>("appointments");
   const kpis = platformKpis(snapshot);
@@ -94,7 +96,7 @@ export function DaysHero({ snapshot, className }: { snapshot: AnalyticsSnapshot;
                 <XAxis dataKey="label" tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={36} />
                 <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} width={money ? 48 : 40} tickCount={5} tickFormatter={(value: number) => (money ? `$${formatCount(value)}` : formatCount(value))} />
                 <Tooltip content={DayTooltip} cursor={{ stroke: TEXT, strokeOpacity: 0.5 }} />
-                <Line type="linear" dataKey="previous" stroke={TEXT} strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="4 4" dot={false} activeDot={{ ...DOT, r: 4 }} isAnimationActive={false} />
+                <Line type="linear" dataKey="previous" stroke={TEXT} strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="4 4" dot={false} activeDot={{ ...DOT, r: 4 }} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS} />
                 <Area
                   type="linear"
                   dataKey="current"
@@ -103,8 +105,9 @@ export function DaysHero({ snapshot, className }: { snapshot: AnalyticsSnapshot;
                   strokeLinejoin="round"
                   fill={`url(#${gradient})`}
                   activeDot={DOT}
-                  isAnimationActive={false}
-                  dot={({ key, cx, cy, index }) => (index === rows.length - 1 && cy != null ? <circle key={key} cx={cx} cy={cy} {...DOT} /> : <g key={key} />)}
+                  isAnimationActive={animate}
+                  animationDuration={CHART_ANIMATION_MS}
+                  dot={({ key, cx, cy, index }) => (index === rows.length - 1 && cy != null ? <circle key={key} cx={cx} cy={cy} {...DOT} className={animate ? "panel-dot" : undefined} /> : <g key={key} />)}
                 />
               </ComposedChart>
             </ResponsiveContainer>

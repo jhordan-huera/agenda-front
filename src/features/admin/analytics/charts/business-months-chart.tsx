@@ -2,6 +2,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminAnalyticsMonths } from "@/hooks/queries/use-admin";
 import type { AnalyticsMonth } from "@/types";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { ChartTable, TooltipBox } from "../../chart-parts";
 import { formatCount } from "../analytics-format";
 import { monthLabel, shortMonth } from "../analytics-period";
@@ -27,6 +28,7 @@ const pointTitle = (point: Pick<Point, "month" | "partial">) => `${monthLabel(po
  */
 export function BusinessMonthsChart({ businessId }: { businessId: string }) {
   const months = useAdminAnalyticsMonths();
+  const animate = useChartEntrance(!!months.data);
   const { colors, axisTick } = useAnalyticsChartColors();
   if (months.isError) return null;
   if (!months.data) return <Skeleton className="h-36 rounded-lg" />;
@@ -88,7 +90,8 @@ export function BusinessMonthsChart({ businessId }: { businessId: string }) {
               strokeOpacity={0.7}
               dot={{ r: 3, fill: colors.series, fillOpacity: 0.5, strokeWidth: 0 }}
               activeDot={ACTIVE_DOT}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationDuration={CHART_ANIMATION_MS}
             />
             <Line
               dataKey="closed"
@@ -96,7 +99,8 @@ export function BusinessMonthsChart({ businessId }: { businessId: string }) {
               strokeWidth={2}
               dot={{ r: 3, fill: colors.series, strokeWidth: 0 }}
               activeDot={ACTIVE_DOT}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationDuration={CHART_ANIMATION_MS}
             />
           </LineChart>
         </ResponsiveContainer>

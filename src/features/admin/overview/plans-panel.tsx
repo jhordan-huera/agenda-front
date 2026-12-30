@@ -28,7 +28,7 @@ export function PlansPanel({ stats, idle, className }: { stats: PlatformStats; i
     >
       <div className="mt-4 flex h-5 gap-0.5 overflow-hidden rounded-md bg-muted" aria-hidden>
         {plans.filter((plan) => plan.count > 0).map((plan) => (
-          <span key={plan.id} style={{ flexGrow: plan.count, backgroundColor: plan.color }} />
+          <span key={plan.id} className="panel-grow-x" style={{ flexGrow: plan.count, backgroundColor: plan.color }} />
         ))}
       </div>
       <dl className="mt-3 space-y-2">

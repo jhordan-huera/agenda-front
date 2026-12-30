@@ -80,7 +80,7 @@ export function FirstStepsCard({ business, onCreateAppointment }: { business: Pi
         </div>
       </div>
       <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-        <span className="block h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${(done / list.steps.length) * 100}%` }} />
+        <span className="panel-grow-x block h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${(done / list.steps.length) * 100}%` }} />
       </div>
       <ol className="mt-4 grid grid-cols-1 gap-3 @[38rem]:grid-cols-2 @[70rem]:grid-cols-4">
         {list.steps.map(({ key, done: ready }, index) => (

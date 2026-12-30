@@ -535,7 +535,7 @@ html:has([data-landing]) {
 /*
  * Las tarjetas del super admin al abrir una página (spec 082), con el movimiento de la analítica: suben con un fundido, una un poco después de la
  * otra, y sus barras crecen desde su base. Son animaciones de entrada: pasan cuando la tarjeta aparece, no al filtrar, buscar u ordenar lo que
- * lleva dentro. Las cifras cuentan aparte (features/admin/count-up.tsx). `data-admin-panel`: el contenido de /admin.
+ * lleva dentro. Las gráficas del panel del negocio usan las mismas (src/lib/chart-motion.ts). Las cifras cuentan aparte (features/admin/count-up.tsx). `data-admin-panel`: el contenido de /admin.
  */
 .panel-rise,
 [data-admin-panel] [data-slot="card"] {
@@ -552,6 +552,38 @@ html:has([data-landing]) {
 .panel-grow-y {
   transform-origin: bottom;
   animation: analytics-grow-y 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms) backwards;
+}
+/* Una mini gráfica se dibuja de izquierda a derecha; lo de fuera de la caja (el punto del final) también se ve. */
+@keyframes panel-draw {
+  from {
+    clip-path: inset(-0.5rem 100% -0.5rem -0.5rem);
+  }
+  to {
+    clip-path: inset(-0.5rem);
+  }
+}
+.panel-draw {
+  animation: panel-draw 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms) backwards;
+}
+/* Las casillas de un mapa de calor aparecen en diagonal. */
+@keyframes panel-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.panel-pop {
+  animation: panel-pop 320ms ease-out var(--delay, 0ms) backwards;
+}
+/* El último punto de una línea, cuando la línea llega a él (CHART_ANIMATION_MS). La gráfica sólo pone la clase mientras se anima. */
+.panel-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: panel-pop 240ms ease-out 480ms backwards;
+}
+/* Una lista que ya entró: al buscar u ordenar, sus filas nuevas no se mueven. */
+[data-still] :is(.panel-grow-x, .panel-grow-y, .panel-draw, .panel-pop) {
+  animation: none;
 }
 [data-admin-panel] :is(.panel-rise, [data-slot="card"], li, .panel-grow-x, .panel-grow-y) {
   &:nth-child(2) {
@@ -574,7 +606,10 @@ html:has([data-landing]) {
   .panel-rise,
   [data-admin-panel] [data-slot="card"],
   .panel-grow-x,
-  .panel-grow-y {
+  .panel-grow-y,
+  .panel-draw,
+  .panel-pop,
+  .panel-dot {
     animation: none;
   }
 }

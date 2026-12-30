@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useChartColors } from "@/features/branding/brand-palette-context";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { computeBmi, formatClinicalNumber } from "@/lib/clinical-templates";
 import { formatNumericDate } from "@/lib/format";
 import { questionnaireScore } from "@/lib/validations/clinical";
@@ -82,6 +83,7 @@ export function ClinicalEvolutionChart({ record }: { record: ClinicalRecord }) {
   const series = buildClinicalSeries(record);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const colors = useChartColors();
+  const animate = useChartEntrance();
   if (series.length === 0) return null;
   const current = series.find((s) => s.key === selectedKey) ?? series[0];
 
@@ -126,6 +128,8 @@ export function ClinicalEvolutionChart({ record }: { record: ClinicalRecord }) {
                 strokeWidth={2}
                 dot={{ r: 3.5, fill: colors.series }}
                 activeDot={{ style: { stroke: "var(--card)" } }}
+                isAnimationActive={animate}
+                animationDuration={CHART_ANIMATION_MS}
               />
             </LineChart>
           </ResponsiveContainer>

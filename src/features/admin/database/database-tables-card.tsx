@@ -41,7 +41,7 @@ function TableRow({ table, max, color }: { table: DatabaseTableStat; max: number
         </p>
         <span className="shrink-0 font-semibold tabular-nums">{formatBytes(table.totalBytes)}</span>
       </div>
-      <div className="flex h-2.5 gap-0.5" style={{ width: `${width}%` }} aria-hidden>
+      <div className="panel-grow-x flex h-2.5 gap-0.5" style={{ width: `${width}%` }} aria-hidden>
         {PARTS.map((part) =>
           table[part.key] > 0 ? (
             <span

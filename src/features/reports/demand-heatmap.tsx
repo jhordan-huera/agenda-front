@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useThemeMode } from "@/features/theme/use-theme-mode";
 import type { DayOfWeek } from "@/types";
+import { growDelay } from "@/lib/chart-motion";
 import { heatmapKey, type Heatmap } from "./report-insights";
 
 const DAY_NAMES: Record<DayOfWeek, { short: string; long: string }> = {
@@ -57,24 +58,25 @@ export function DemandHeatmap({ heatmap }: { heatmap: Heatmap }) {
               </tr>
             </thead>
             <tbody>
-              {hours.map((hour) => (
+              {hours.map((hour, row) => (
                 <tr key={hour}>
                   <th scope="row" className="pr-1 text-right font-normal whitespace-nowrap text-muted-foreground tabular-nums">
                     {hourLabel(hour)}
                   </th>
-                  {days.map((day) => {
+                  {days.map((day, column) => {
                     const count = counts.get(heatmapKey(day, hour)) ?? 0;
                     // Del 10 % al tope del color principal: el número se lee con cualquier color de marca.
                     const intensity = count === 0 ? 0 : 10 + Math.round((count / max) * (top - 10));
                     return (
                       <td
                         key={day}
-                        className={count === 0 ? "h-7 rounded bg-muted/60 text-transparent" : "h-7 rounded font-semibold tabular-nums"}
+                        className={count === 0 ? "h-7 rounded bg-muted/60 text-transparent" : "panel-pop h-7 rounded font-semibold tabular-nums"}
                         style={
                           count === 0
                             ? undefined
                             : {
                                 background: `color-mix(in oklch, var(--primary) ${intensity}%, var(--card))`,
+                                ["--delay" as string]: growDelay(row + column),
                               }
                         }
                       >

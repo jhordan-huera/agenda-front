@@ -31,7 +31,7 @@ export function UsageMeter({ label, used, limit, className }: UsageMeterProps) {
           aria-valuemax={limit}
           aria-valuenow={used}
         >
-          <div className={cn("h-full rounded-full transition-[width]", tone)} style={{ width: `${ratio * 100}%` }} />
+          <div className={cn("panel-grow-x h-full rounded-full transition-[width]", tone)} style={{ width: `${ratio * 100}%` }} />
         </div>
       )}
     </div>

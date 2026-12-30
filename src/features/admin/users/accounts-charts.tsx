@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccountDays } from "@/hooks/queries/use-admin";
+import { CHART_ANIMATION_MS, useChartEntrance } from "@/lib/chart-motion";
 import { formatDate, plural } from "@/lib/format";
 import type { AccountDay, AdminUserSummary, ISODate } from "@/types";
 import { useAnalyticsChartColors } from "../analytics/charts/analytics-chart-colors";
@@ -17,6 +18,7 @@ function DaysPanel({ today }: { today: ISODate }) {
   const days = useAccountDays();
   const gradient = useId();
   const { colors, axisTick } = useAnalyticsChartColors();
+  const animate = useChartEntrance(!!days.data);
   const rows = days.data ?? [];
   const { average } = daysSummary(rows, today);
 
@@ -55,7 +57,7 @@ function DaysPanel({ today }: { today: ISODate }) {
                 <XAxis dataKey="date" tick={axisTick} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={32} tickFormatter={shortDay} />
                 <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={40} tickCount={4} />
                 <Tooltip content={DayTooltip} cursor={{ stroke: colors.axis }} />
-                <Area type="linear" dataKey="accounts" stroke={colors.series} strokeWidth={2} fill={`url(#${gradient})`} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+                <Area type="linear" dataKey="accounts" stroke={colors.series} strokeWidth={2} fill={`url(#${gradient})`} dot={false} activeDot={{ r: 4 }} isAnimationActive={animate} animationDuration={CHART_ANIMATION_MS} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

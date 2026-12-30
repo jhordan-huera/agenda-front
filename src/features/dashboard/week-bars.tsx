@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { growDelay } from "@/lib/chart-motion";
 import { WEEK_DAYS } from "@/lib/constants/business";
 import { formatDate, plural } from "@/lib/format";
 import { addDaysISO, startOfWeekISO, type ZonedNow } from "@/lib/time";
@@ -24,7 +25,7 @@ export function WeekBars({ appointments, now }: { appointments: Appointment[]; n
     <DashCard aria-labelledby="week-heading">
       <DashCardHeader id="week-heading" title="Esta semana" aside={<span className="font-semibold">{plural(total, "cita", "citas")}</span>} />
       <ol className="grid h-44 grid-cols-7 items-end gap-2" aria-label="Citas por día de esta semana">
-        {days.map((day) => {
+        {days.map((day, index) => {
           const today = day.date === now.date;
           return (
             <li key={day.date} className="flex h-full flex-col items-center justify-end gap-2">
@@ -38,8 +39,8 @@ export function WeekBars({ appointments, now }: { appointments: Appointment[]; n
                   {day.count || ""}
                 </span>
                 <span
-                  className={cn("w-full rounded-md", today ? "bg-linear-to-t from-ink to-lilac-ink" : "bg-chart-2")}
-                  style={{ height: day.count ? `${Math.max(6, (day.count / max) * 74)}%` : "0" }}
+                  className={cn("panel-grow-y w-full rounded-md", today ? "bg-linear-to-t from-ink to-lilac-ink" : "bg-chart-2")}
+                  style={{ height: day.count ? `${Math.max(6, (day.count / max) * 74)}%` : "0", ["--delay" as string]: growDelay(index) }}
                 />
               </span>
               <span className={cn("text-xs", today ? "font-bold text-ink" : "text-muted-foreground")}>
