@@ -2,7 +2,7 @@
 
 **Carpeta**: `agenda-front/specs/083-panel-de-los-profesionales` (rama de trabajo: `dev`) · **Creada**: 2026-12-30
 
-**Estado**: Aprobada por el dueño del producto (2026-12-30: «has las 3 partes ojo predeterminado que salga como tarjetas pero le damos la opcion de ver como lista»); sin publicar
+**Estado**: Aprobada por el dueño del producto (2026-12-30: «has las 3 partes ojo predeterminado que salga como tarjetas pero le damos la opcion de ver como lista»); publicada (2026-12-30, PR front #136)
 
 **Repos**: sólo agenda-front. Sin migración ni cambios en la API.
 

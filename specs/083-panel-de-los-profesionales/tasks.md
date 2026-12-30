@@ -13,4 +13,4 @@
 - [X] T009 `check:panel` y las demás comprobaciones.
 - [X] T010 Recorrido de 280 a 2560 px, en claro y en oscuro, comparado con la maqueta.
 - [X] T011 Constitución y reporte.
-- [ ] T012 Publicar (cuando el dueño lo pida).
+- [X] T012 Publicada el 2026-12-30 (PR front #136).
