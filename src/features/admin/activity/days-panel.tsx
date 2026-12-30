@@ -29,17 +29,19 @@ export function DaysPanel({ days, emails, today }: { days: ActivityDay[]; emails
     );
   }
 
+  const legend = (
+    <ChartLegend
+      items={[
+        { label: "Acciones", color: colors.series, square: true },
+        { label: "Emails", color: colors.soft, square: true },
+        { label: "Fallos", color: colors.failed, square: true },
+      ]}
+    />
+  );
+
   return (
-    <Panel id="dias" title="Últimos 14 días">
-      <div className="mt-1">
-        <ChartLegend
-          items={[
-            { label: "Acciones", color: colors.series, square: true },
-            { label: "Emails", color: colors.soft, square: true },
-            { label: "Fallos", color: colors.failed, square: true },
-          ]}
-        />
-      </div>
+    <Panel id="dias" title="Últimos 14 días" aside={<div className="hidden sm:block">{legend}</div>}>
+      <div className="mt-1 sm:hidden">{legend}</div>
       <div
         className="mt-3 h-44 sm:h-48"
         role="img"

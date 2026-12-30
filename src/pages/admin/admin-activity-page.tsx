@@ -147,7 +147,11 @@ export default function AdminActivityPage() {
   return (
     <div className="@container space-y-3 sm:space-y-4">
       <PageTitle title="Actividad de la plataforma" />
-      <PageHeader title="Actividad" description="Lo que pasó en la plataforma." />
+      <PageHeader
+        title="Actividad"
+        description="Lo que pasó en la plataforma."
+        actions={tab !== "emails" && exportButton("hidden sm:inline-flex")}
+      />
 
       {stats.isPending || days.isPending ? (
         <>
@@ -163,10 +167,10 @@ export default function AdminActivityPage() {
         </>
       ) : null}
 
-      <Tabs value={tab} onValueChange={(value) => goTo(value as ActivityTab)} className="gap-5">
-        <div className="flex items-end justify-between gap-3 border-b">
+      <Tabs value={tab} onValueChange={(value) => goTo(value as ActivityTab)} className="gap-4 rounded-xl bg-card px-4 pt-2 pb-5 ring-1 ring-foreground/10 sm:px-5">
+        <div className="-mx-4 border-b px-4 sm:-mx-5 sm:px-5">
           <div className="min-w-0 overflow-x-auto">
-            <TabsList variant="line" aria-label="Qué ver" className="gap-1 p-0 group-data-horizontal/tabs:h-11 sm:gap-7">
+            <TabsList variant="line" aria-label="Qué ver" className="gap-1 p-0 group-data-horizontal/tabs:h-11 max-[20rem]:gap-0 sm:gap-7">
               <TabsTrigger value="actions" className={TAB_CLASS}>
                 Acciones
               </TabsTrigger>
@@ -180,10 +184,9 @@ export default function AdminActivityPage() {
               </TabsTrigger>
             </TabsList>
           </div>
-          {tab !== "emails" && exportButton("mb-2 hidden sm:inline-flex")}
         </div>
 
-        <TabsContent value="actions" className="grid gap-4">
+        <TabsContent value="actions" className="grid grid-cols-1 gap-5">
           <AuditFiltersBar
             value={filters}
             onChange={setFilters}
@@ -209,7 +212,7 @@ export default function AdminActivityPage() {
           <AuditPanel query={actionsQuery} currentUserId={session?.userId} onClearFilters={clearFilters} />
         </TabsContent>
 
-        <TabsContent value="security" className="grid gap-4">
+        <TabsContent value="security" className="grid grid-cols-1 gap-5">
           <AuditFiltersBar value={filters} onChange={setFilters} dates={false} compact>
             {businessSelect}
             {dates}
@@ -236,7 +239,8 @@ function CountBadge({ badge }: { badge: TabBadge | null }) {
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-px text-xs font-semibold tabular-nums",
+        // En los celulares más angostos no cabe junto a las tres pestañas: la cifra ya está arriba.
+        "rounded-full px-2 py-px text-xs font-semibold tabular-nums max-[20rem]:sr-only",
         badge.tone === "alert" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground",
       )}
     >

@@ -5,6 +5,7 @@
  * - tabBadges: la cifra de Seguridad y la de Emails.
  * - readActivityUrl y activitySearch: la pestaña y el filtro de cada enlace (?ver=…, ?emails=…).
  * - presetRange, describeRange y ledgerDay: los atajos de fechas, lo que dice el botón y el día de la lista.
+ * - entryLook: el ícono y el color de cada entrada de la línea de tiempo.
  * - emailStatusOf: enviado, en cola, falló y descartado, con su motivo.
  *
  * Node ejecuta los .ts directamente; el gancho de abajo resuelve el alias `@/` y los imports sin
@@ -34,6 +35,7 @@ registerHooks({
 const { activitySearch, readActivityUrl } = await import("../src/features/admin/activity/activity-url.ts");
 const { summarizeToday, tabBadges } = await import("../src/features/admin/activity/today-summary.ts");
 const { describeRange, ledgerDay, matchingPreset, presetRange } = await import("../src/features/admin/activity/date-range.ts");
+const { entryLook } = await import("../src/features/admin/activity/entry-look.ts");
 const { emailStatusOf } = await import("../src/features/admin/activity/email-status.ts");
 
 let failures = 0;
@@ -50,6 +52,18 @@ const health = (sent: number, failed: number, queued: number, attempts = 0, aler
   security: { failedLogins24h: attempts, accountsOnAlert: alerts },
 });
 const sentence = (pieces: { text: string }[]) => pieces.map((piece) => piece.text).join("");
+
+console.log("El ícono de cada entrada");
+const look = (action: string, entityType = action.split(".")[0]) => {
+  const { icon, tone } = entryLook({ action, entityType: entityType as "platform" });
+  return `${icon} ${tone}`;
+};
+ok(look("session.login_failed") === "alert bad" && look("session.login_locked") === "alert bad", "un intento fallido, en rojo");
+ok(look("platform.billing_charge_paid") === "money good" && look("platform.billing_receipt_uploaded") === "money warn", "un pago confirmado, en verde; por revisar, en ámbar");
+ok(look("subscription.plan_change_requested") === "plan warn" && look("platform.plan_change_approved") === "plan good", "pidió cambiar de plan y se aprobó");
+ok(look("platform.business_created") === "add brand" && look("platform.business_deleted") === "remove brand" && look("platform.business_suspended") === "ban warn", "crear, eliminar y suspender un negocio");
+ok(look("session.login") === "session quiet" && look("session.two_factor_disabled") === "session quiet", "las sesiones, en gris");
+ok(look("service.updated") === "edit brand" && look("platform.algo_nuevo") === "settings brand" && look("waitlist.cosa_rara") === "edit brand", "lo que no se conoce también sale");
 
 console.log("El resumen de hoy");
 const calm = summarizeToday(health(46, 0, 3));

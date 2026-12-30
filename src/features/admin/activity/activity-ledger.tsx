@@ -1,5 +1,23 @@
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
-import { History, Loader2 } from "@/components/icons";
+import {
+  ArrowUp,
+  BadgeDollarSign,
+  Ban,
+  Calendar,
+  Check,
+  CircleAlert,
+  Gift,
+  History,
+  Loader2,
+  LockKeyhole,
+  MessageCircle,
+  Minus,
+  Pencil,
+  Plus,
+  Settings2,
+  UserRound,
+  type AppIcon,
+} from "@/components/icons";
 import { Link } from "react-router";
 import { ErrorState } from "@/components/shared/error-state";
 import { Button } from "@/components/ui/button";
@@ -14,6 +32,7 @@ import { describeUserAgent } from "@/lib/user-agent";
 import { cn } from "@/lib/utils";
 import type { AdminAuditLog, AuditLogPage } from "@/types";
 import { ledgerDay } from "./date-range";
+import { entryLook, type EntryIcon, type EntryTone } from "./entry-look";
 
 interface ActivityLedgerProps {
   feed: UseInfiniteQueryResult<InfiniteData<AuditLogPage<AdminAuditLog>>>;
@@ -24,9 +43,8 @@ interface ActivityLedgerProps {
 }
 
 /**
- * La actividad de /admin → Actividad (spec 049), en una sola superficie: el día a la izquierda (arriba en el
- * celular) y, en cada fila, la hora, la frase, quién lo hizo, desde dónde (en las sesiones), los cambios y el
- * negocio como enlace a su ficha.
+ * La actividad de /admin → Actividad (specs 049 y 081), como línea de tiempo: el día y, debajo, cada entrada con su
+ * ícono (dice qué fue; el color, si pide atención), la frase, quién, el negocio como enlace a su ficha y la hora.
  */
 export function ActivityLedger({ feed, currentUserId, onClearFilters }: ActivityLedgerProps) {
   if (feed.isPending) return <Skeleton className="h-72 rounded-xl" />;
@@ -49,34 +67,28 @@ export function ActivityLedger({ feed, currentUserId, onClearFilters }: Activity
 
   const today = getZonedNow(DEFAULT_TIMEZONE).date;
   return (
-    <div className="grid gap-4">
-      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-        {groupItemsByDay(entries, (entry) => entry.createdAt).map((group, index) => {
-          const day = ledgerDay(group.date, today);
-          return (
-            <section
-              key={group.date}
-              aria-label={group.label}
-              className={cn("grid md:grid-cols-[9.5rem_minmax(0,1fr)]", index > 0 && "border-t")}
-            >
-              <h3 className="flex items-baseline gap-2 border-b bg-muted/60 px-4 py-2 text-sm font-semibold md:block md:border-b-0 md:px-5 md:py-4">
-                {day.title}
-                <span className="text-xs font-normal text-muted-foreground md:mt-0.5 md:block">{day.subtitle}</span>
-              </h3>
-              <ol className="divide-y">
-                {group.items.map((entry) => (
-                  <LedgerRow
-                    key={entry.id}
-                    entry={entry}
-                    // Un intento fallido contra tu cuenta no lo hiciste tú: va con el nombre de la cuenta.
-                    mine={Boolean(currentUserId) && entry.actorId === currentUserId && !isFailedLogin(entry.action)}
-                  />
-                ))}
-              </ol>
-            </section>
-          );
-        })}
-      </div>
+    <div className="grid gap-5">
+      {groupItemsByDay(entries, (entry) => entry.createdAt).map((group) => {
+        const day = ledgerDay(group.date, today);
+        return (
+          <section key={group.date} aria-label={group.label}>
+            <h3 className="mb-3 flex items-baseline gap-2 text-sm font-semibold">
+              {day.title}
+              <span className="text-xs font-normal text-muted-foreground">{day.subtitle}</span>
+            </h3>
+            <ol>
+              {group.items.map((entry) => (
+                <TimelineEntry
+                  key={entry.id}
+                  entry={entry}
+                  // Un intento fallido contra tu cuenta no lo hiciste tú: va con el nombre de la cuenta.
+                  mine={Boolean(currentUserId) && entry.actorId === currentUserId && !isFailedLogin(entry.action)}
+                />
+              ))}
+            </ol>
+          </section>
+        );
+      })}
       {feed.hasNextPage && (
         <Button
           type="button"
@@ -93,16 +105,58 @@ export function ActivityLedger({ feed, currentUserId, onClearFilters }: Activity
   );
 }
 
-function LedgerRow({ entry, mine }: { entry: AdminAuditLog; mine: boolean }) {
-  const failed = isFailedLogin(entry.action);
+const ICONS: Record<EntryIcon, AppIcon> = {
+  money: BadgeDollarSign,
+  plan: ArrowUp,
+  add: Plus,
+  remove: Minus,
+  edit: Pencil,
+  alert: CircleAlert,
+  message: MessageCircle,
+  session: LockKeyhole,
+  settings: Settings2,
+  calendar: Calendar,
+  person: UserRound,
+  gift: Gift,
+  ban: Ban,
+  check: Check,
+};
+
+const TONES: Record<EntryTone, string> = {
+  brand: "bg-primary text-primary-foreground",
+  good: "bg-emerald-700 text-white dark:bg-emerald-400 dark:text-background",
+  warn: "bg-amber-600 text-white dark:bg-amber-400 dark:text-background",
+  bad: "bg-destructive text-white dark:text-background",
+  quiet: "bg-muted text-muted-foreground",
+};
+
+/** Una entrada: su ícono sobre la línea, la frase, quién lo hizo, desde dónde (en las sesiones), los cambios, el negocio y la hora. */
+function TimelineEntry({ entry, mine }: { entry: AdminAuditLog; mine: boolean }) {
+  const look = entryLook(entry);
+  const Icon = ICONS[look.icon];
   return (
-    <li className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 px-4 py-3.5 md:grid-cols-[3rem_minmax(0,1fr)_auto] md:gap-x-4 md:px-5">
-      <time dateTime={entry.createdAt} className="pt-px text-[0.8125rem] text-muted-foreground tabular-nums">
-        {formatClockTime(entry.createdAt)}
-      </time>
-      <div className="min-w-0">
-        <p className={cn("text-sm leading-relaxed [overflow-wrap:anywhere]", failed && "font-medium text-destructive")}>{entry.summary}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{mine ? "Tú" : entry.actorName}</p>
+    <li className="relative grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-3 pb-5 last:pb-0 sm:gap-x-4">
+      {/* La línea une cada ícono con el siguiente; el último no la lleva. */}
+      <span aria-hidden className="absolute top-9 bottom-1 left-4 w-px -translate-x-1/2 bg-border [li:last-child>&]:hidden" />
+      <span aria-hidden className={cn("grid size-8 place-items-center rounded-full", TONES[look.tone])}>
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0 pt-0.5">
+        <p className={cn("text-sm leading-snug font-medium [overflow-wrap:anywhere]", look.tone === "bad" && "text-destructive")}>{entry.summary}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {mine ? "Tú" : entry.actorName}
+          {entry.businessId && entry.businessName && (
+            <>
+              {" · "}
+              <Link
+                to={`/admin/businesses/${entry.businessId}`}
+                className="rounded-sm font-medium text-ink outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {entry.businessName}
+              </Link>
+            </>
+          )}
+        </p>
         {entry.ip && (
           <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {describeUserAgent(entry.userAgent)} · IP {entry.ip}
@@ -110,15 +164,9 @@ function LedgerRow({ entry, mine }: { entry: AdminAuditLog; mine: boolean }) {
         )}
         <AuditChanges changes={entry.changes ?? []} />
       </div>
-      {entry.businessId && entry.businessName && (
-        <Link
-          to={`/admin/businesses/${entry.businessId}`}
-          title={entry.businessName}
-          className="col-start-2 mt-2 max-w-full self-start justify-self-start truncate rounded-full border px-2.5 py-0.5 text-xs font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 md:col-start-3 md:row-start-1 md:mt-0 md:max-w-56"
-        >
-          {entry.businessName}
-        </Link>
-      )}
+      <time dateTime={entry.createdAt} className="pt-1 text-[0.8125rem] text-muted-foreground tabular-nums">
+        {formatClockTime(entry.createdAt)}
+      </time>
     </li>
   );
 }

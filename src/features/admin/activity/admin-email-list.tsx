@@ -75,7 +75,7 @@ export function AdminEmailList({
           <p className="text-xs text-muted-foreground">{empty.detail}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+        <div className="-mx-4 -mb-5 overflow-hidden rounded-b-xl border-t sm:-mx-5">
           <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground md:grid", COLUMNS)}>
             <span>Hora</span>
             <span>Estado</span>
