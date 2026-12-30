@@ -7,15 +7,18 @@ import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { RequirePermission } from "@/components/layout/require-permission";
 import { PageTitle } from "@/components/shared/page-title";
+import { ViewToggle } from "@/components/shared/view-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAgendas } from "@/features/professionals/use-agendas";
 import { ServiceCard } from "@/features/services/service-card";
+import { ServiceRow } from "@/features/services/service-row";
 import { useCurrentBusiness } from "@/hooks/queries/use-account";
 import { offersService } from "@/lib/availability";
 import { ServiceFormDialog } from "@/features/services/service-form-dialog";
 import { useDeleteService, useSaveService, useServices } from "@/hooks/queries/use-services";
+import { useViewPreference } from "@/hooks/use-view-preference";
 import { getErrorMessage } from "@/lib/data";
 import { normalizeSearch } from "@/lib/format";
 import type { Service } from "@/types";
@@ -37,6 +40,7 @@ function ServicesPageContent() {
   const [formState, setFormState] = useState<{ open: boolean; service?: Service }>({ open: false });
   const [deleting, setDeleting] = useState<Service | null>(null);
   const [search, setSearch] = useState("");
+  const [view, setView] = useViewPreference("servicios");
 
   const services = servicesQuery.data ?? [];
   const activeCount = services.filter((s) => s.isActive).length;
@@ -46,6 +50,7 @@ function ServicesPageContent() {
     ? services.filter((service) => [service.name, service.description].some((value) => normalizeSearch(value).includes(term)))
     : services;
   const openCreate = () => setFormState({ open: true });
+  const Item = view === "tarjetas" ? ServiceCard : ServiceRow;
 
   const toggleActive = async (service: Service) => {
     const { name, description, durationMinutes, price, showPrice, modes, homeVisitFee } = service;
@@ -70,7 +75,7 @@ function ServicesPageContent() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-4 sm:space-y-6">
       <PageTitle title="Servicios" />
       <PageHeader
         title="Servicios"
@@ -82,6 +87,11 @@ function ServicesPageContent() {
         actions={
           <Button size="lg" onClick={openCreate}>
             <Plus /> Nuevo servicio
+          </Button>
+        }
+        mobileActions={
+          <Button size="lg" onClick={openCreate}>
+            <Plus /> Nuevo
           </Button>
         }
       />
@@ -107,16 +117,19 @@ function ServicesPageContent() {
         />
       ) : (
         <>
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="search"
-              aria-label="Buscar servicios"
-              placeholder="Buscar por nombre o descripción…"
-              className="h-9 bg-background pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+          <div className="flex gap-2 sm:gap-3">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                aria-label="Buscar servicios por nombre o descripción"
+                placeholder="Buscar servicio…"
+                className="h-9 bg-background pl-9"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <ViewToggle value={view} onChange={setView} />
           </div>
           {filtered.length === 0 ? (
             <EmptyState
@@ -130,9 +143,9 @@ function ServicesPageContent() {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className={view === "tarjetas" ? "grid grid-cols-1 gap-3 @[38rem]:grid-cols-2 @[62rem]:grid-cols-3" : "divide-y rounded-xl border bg-card"}>
               {filtered.map((service) => (
-                <ServiceCard
+                <Item
                   key={service.id}
                   service={service}
                   people={business?.multiClientAppointments ? service.peoplePerSession : 1}
@@ -143,7 +156,7 @@ function ServicesPageContent() {
                   onDelete={setDeleting}
                 />
               ))}
-            </div>
+            </ul>
           )}
         </>
       )}

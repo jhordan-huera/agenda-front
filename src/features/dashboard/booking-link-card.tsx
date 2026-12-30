@@ -2,18 +2,19 @@ import { Check, Copy, ExternalLink } from "@/components/icons";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { Button } from "@/components/ui/button";
 import { useShareBooking } from "@/features/booking-link/use-share-booking";
+import { cn } from "@/lib/utils";
 
 /** «Tu página de reservas» en Inicio: el enlace, para mandarlo por WhatsApp, copiarlo o abrirlo. */
-export function BookingLinkCard({ slug, name }: { slug: string; name: string }) {
+export function BookingLinkCard({ slug, name, className }: { slug: string; name: string; className?: string }) {
   const { url, whatsAppUrl, copied, copy, markShared } = useShareBooking({ slug, name });
 
   return (
-    <section aria-labelledby="booking-link-heading" className="rounded-2xl bg-accent p-5 sm:p-6">
+    <section aria-labelledby="booking-link-heading" className={cn("rounded-2xl bg-accent p-4 sm:p-5", className)}>
       <h2 id="booking-link-heading" className="text-base font-bold tracking-[-0.01em]">
         Tu página de reservas
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">Compártela por WhatsApp para que tus clientes reserven solos.</p>
-      <p className="mt-4 truncate rounded-xl bg-card px-3 py-2.5 text-sm font-semibold text-ink shadow-[0_1px_2px_rgb(16_24_40/0.05)]">
+      <p className="mt-3 rounded-xl bg-card px-3 py-2.5 text-sm font-semibold text-ink wrap-anywhere shadow-[0_1px_2px_rgb(16_24_40/0.05)]">
         {url.replace(/^https?:\/\//, "")}
       </p>
       <Button asChild className="mt-3 w-full">

@@ -1,7 +1,8 @@
-import { CalendarCheck, CalendarClock, CalendarOff, ChevronLeft, ChevronRight, ClipboardCheck, Hourglass, Loader2, Plus, ReceiptText } from "@/components/icons";
+import { CalendarCheck, CalendarClock, CalendarOff, ChevronLeft, ChevronRight, ClipboardCheck, Hourglass, Loader2, Plus, ReceiptText, X } from "@/components/icons";
 import { useState, type ComponentProps } from "react";
 import { useSearchParams } from "react-router";
 import { ErrorState } from "@/components/shared/error-state";
+import { MoreActions } from "@/components/shared/more-actions";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,9 @@ import {
   type CalendarView,
 } from "@/features/calendar/calendar-utils";
 import { AgendaListView } from "@/features/calendar/agenda-list-view";
+import { CalendarFilters } from "@/features/calendar/calendar-filters";
+import { useDayMode } from "@/features/calendar/day-mode";
+import { WeekStrip } from "@/features/calendar/week-strip";
 import { BoardPeriodSelect, BoardView } from "@/features/calendar/board-view";
 import { MonthView } from "@/features/calendar/month-view";
 import { StatusLegend } from "@/features/calendar/status-legend";
@@ -102,7 +106,13 @@ export default function CalendarPage() {
   };
 
   const days = view === "board" ? getBoardDays(boardPeriod, date) : getVisibleDays(period, date);
-  const appointmentsQuery = useAppointments({ from: days[0], to: days.at(-1) }, { keepPrevious: true });
+  // En el celular, el día lleva encima su semana con cuántas citas tiene cada día (spec 083): se piden las de toda la semana y las flechas
+  // pasan de semana en semana.
+  const stripDays = !isDesktop && view === "day" ? getVisibleDays("week", date) : null;
+  const step: CalendarPeriod = stripDays ? "week" : period;
+  const [dayMode, setDayMode] = useDayMode();
+  const loadedDays = stripDays ?? days;
+  const appointmentsQuery = useAppointments({ from: loadedDays[0], to: loadedDays.at(-1) }, { keepPrevious: true });
   const { data: allSchedules = [] } = useSchedules();
   const { data: blockedTimes = [] } = useBlockedTimes();
   const { clients, clientsById, servicesById } = useLookups();
@@ -176,12 +186,15 @@ export default function CalendarPage() {
     ? (appointment: Appointment) => isMissingReceipt(appointment, business, professionalsById.get(appointment.professionalId), now)
     : undefined;
   const filterByReceipt = onlyMissingReceipt && missingReceipt !== undefined;
-  const appointments = (appointmentsQuery.data ?? []).filter(
+  const matching = (appointmentsQuery.data ?? []).filter(
     (appointment) =>
       (showCancelled || appointment.status !== "cancelled") &&
       (agenda === ALL_AGENDAS || appointment.professionalId === agenda) &&
       (!filterByReceipt || missingReceipt(appointment)),
   );
+  const appointments = stripDays ? matching.filter((appointment) => appointment.date === date) : matching;
+  const dayCounts = new Map<string, number>();
+  for (const { date: day, status } of matching) if (status !== "cancelled") dayCounts.set(day, (dayCounts.get(day) ?? 0) + 1);
   const schedules = agenda === ALL_AGENDAS ? allSchedules : allSchedules.filter((s) => s.professionalId === agenda);
   const { startHour, endHour } = getHourRange(schedules, appointments);
   // Arrastrar citas pendientes o confirmadas a otra hora, otro día o (vista Día) otro profesional.
@@ -238,17 +251,20 @@ export default function CalendarPage() {
             .filter((p) => p.isActive || appointments.some((a) => a.professionalId === p.id))
             .map((p) => ({ key: p.id, day: date, professionalId: p.id, heading: p }))
         : undefined;
-  // En el móvil la rejilla de varias columnas no cabe: la semana y el día con todas las agendas van en tarjetas.
-  const asCards = !isDesktop && (view === "week" || (view === "day" && columns !== undefined && columns.length > 1));
+  // En el celular, tarjetas (spec 083). La rejilla sólo si se eligió «Por horas» y cabe: un día de una sola agenda.
+  const manyColumns = columns !== undefined && columns.length > 1;
+  const asCards = !isDesktop && (view === "week" || (view === "day" && (dayMode === "tarjetas" || manyColumns)));
+
+  const scan = can("appointments.manage") && business?.loyaltyAllowed;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <PageTitle title="Agenda" />
       <PageHeader
         title="Agenda"
         description={
           // Con su ancho, los botones caben en una fila (con «Escanear», spec 052).
-          <span className="block max-w-lg">
+          <span className="block max-w-lg max-sm:hidden">
             {agendas.multiple ? "Las citas de todos los profesionales, por día, semana, mes o en el tablero." : "Gestiona tus citas por día, semana, mes o en el tablero."}
           </span>
         }
@@ -275,9 +291,11 @@ export default function CalendarPage() {
               </Button>
             )}
             {/* El QR de la tarjeta del paciente (spec 052): marca su cita de hoy como atendida. */}
-            {can("appointments.manage") && business?.loyaltyAllowed && <ScanButton compact />}
+            {scan && <ScanButton compact />}
+            {/* Con la barra de abajo (spec 083), «Nueva cita» es su botón «+». */}
             <Button
               size="lg"
+              className="max-lg:hidden"
               onClick={() =>
                 dialogs.openCreate({
                   date: view === "day" ? date : undefined,
@@ -289,16 +307,29 @@ export default function CalendarPage() {
             </Button>
           </>
         }
+        mobileActions={
+          <>
+            {scan && <ScanButton iconOnly />}
+            <MoreActions
+              actions={[
+                ...(toCloseTotal > 0 && toClose ? [{ label: "Por cerrar", icon: ClipboardCheck, onSelect: toClose.open, count: toCloseTotal }] : []),
+                ...(waitlistOn ? [{ label: "Lista de espera", icon: Hourglass, onSelect: () => setWaitlistOpen(true), count: waitlist.data ? waitlistCount : 0 }] : []),
+                ...(controlsOn ? [{ label: "Controles", icon: CalendarClock, onSelect: () => setControlsOpen(true), count: controlReminders.data ? controlCount : 0 }] : []),
+                ...(can("schedule.manage") ? [{ label: "Bloquear horario", icon: CalendarOff, onSelect: () => setBlockDialogOpen(true) }] : []),
+              ]}
+            />
+          </>
+        }
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center rounded-lg border bg-background p-0.5">
+        <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center rounded-lg border bg-background p-0.5">
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Periodo anterior"
-              onClick={() => navigate({ date: shiftDate(period, date, -1) })}
+              aria-label={stripDays ? "Semana anterior" : "Periodo anterior"}
+              onClick={() => navigate({ date: shiftDate(step, date, -1) })}
             >
               <ChevronLeft />
             </Button>
@@ -311,23 +342,47 @@ export default function CalendarPage() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Periodo siguiente"
-              onClick={() => navigate({ date: shiftDate(period, date, 1) })}
+              aria-label={stripDays ? "Semana siguiente" : "Periodo siguiente"}
+              onClick={() => navigate({ date: shiftDate(step, date, 1) })}
             >
               <ChevronRight />
             </Button>
           </div>
-          <h2 className="text-base font-semibold sm:text-lg" aria-live="polite">
-            {getRangeLabel(period, date)}
+          <h2 className="min-w-0 text-base font-semibold max-[320px]:text-[0.8125rem] sm:text-lg" aria-live="polite">
+            {stripDays ? (
+              <>
+                <span className="sr-only">{getRangeLabel("day", date)}</span>
+                <span aria-hidden>{getRangeLabel("month", date)}</span>
+              </>
+            ) : (
+              getRangeLabel(period, date)
+            )}
           </h2>
           {appointmentsQuery.isFetching && !appointmentsQuery.isPending && (
             <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Actualizando" />
           )}
+          {!isDesktop && (
+            <div className="ml-auto shrink-0">
+              <CalendarFilters
+                professionals={agendas.multiple ? agendas.selectable : null}
+                agenda={agenda}
+                allValue={ALL_AGENDAS}
+                onAgenda={(value) => navigate({ agenda: value })}
+                showCancelled={showCancelled}
+                onShowCancelled={setShowCancelled}
+                onlyMissingReceipt={paymentReminders ? onlyMissingReceipt : null}
+                onOnlyMissingReceipt={setOnlyMissingReceipt}
+                dayMode={dayMode}
+                onDayMode={setDayMode}
+              />
+            </div>
+          )}
         </div>
+        {stripDays && <WeekStrip days={stripDays} selected={date} today={now.date} counts={dayCounts} onSelect={(day) => navigate({ date: day })} />}
         <Tabs value={view} onValueChange={(value) => navigate({ view: value as CalendarView })}>
-          <TabsList>
+          <TabsList className="max-md:w-full">
             {CALENDAR_VIEWS.map((option) => (
-              <TabsTrigger key={option.value} value={option.value} className="px-3">
+              <TabsTrigger key={option.value} value={option.value} className="px-3 max-md:flex-1 max-md:px-1">
                 {option.label}
               </TabsTrigger>
             ))}
@@ -335,39 +390,60 @@ export default function CalendarPage() {
         </Tabs>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {agendas.multiple && (
-          <ProfessionalSelect
-            aria-label="Profesional"
-            className="sm:w-72"
-            professionals={agendas.selectable}
-            value={agenda}
-            onValueChange={(value) => navigate({ agenda: value })}
-            allLabel="Todos los profesionales"
-          />
-        )}
-        {view === "board" ? (
-          <BoardPeriodSelect
-            value={boardPeriod}
-            // «Hoy» lleva al día de hoy; la semana y el mes, a los del día que se está viendo.
-            onChange={(range) => navigate({ range, ...(range === "day" && { date: now.date }) })}
-          />
-        ) : (
-          <StatusLegend />
-        )}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {paymentReminders && (
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Switch checked={onlyMissingReceipt} onCheckedChange={setOnlyMissingReceipt} size="sm" />
-              Sólo sin comprobante
-            </label>
+      {/* En el celular los filtros están en su botón (spec 083): aquí, sólo el periodo del tablero y de quién es la agenda elegida. */}
+      {!isDesktop && (view === "board" || agenda !== ALL_AGENDAS) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {view === "board" && (
+            <BoardPeriodSelect value={boardPeriod} onChange={(range) => navigate({ range, ...(range === "day" && { date: now.date }) })} />
           )}
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Switch checked={showCancelled} onCheckedChange={setShowCancelled} size="sm" />
-            Mostrar canceladas
-          </label>
+          {agenda !== ALL_AGENDAS && (
+            <button
+              type="button"
+              onClick={() => navigate({ agenda: ALL_AGENDAS })}
+              className="inline-flex max-w-full items-center gap-2 rounded-full bg-accent py-1 pr-2 pl-3 text-sm font-medium text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <span className="min-w-0 text-left wrap-anywhere">{professionalsById.get(agenda)?.displayName}</span>
+              <X className="size-4 shrink-0" aria-hidden />
+              <span className="sr-only">: ver a todos los profesionales</span>
+            </button>
+          )}
         </div>
-      </div>
+      )}
+      {isDesktop && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {agendas.multiple && (
+            <ProfessionalSelect
+              aria-label="Profesional"
+              className="sm:w-72 sm:shrink-0"
+              professionals={agendas.selectable}
+              value={agenda}
+              onValueChange={(value) => navigate({ agenda: value })}
+              allLabel="Todos los profesionales"
+            />
+          )}
+          {view === "board" ? (
+            <BoardPeriodSelect
+              value={boardPeriod}
+              // «Hoy» lleva al día de hoy; la semana y el mes, a los del día que se está viendo.
+              onChange={(range) => navigate({ range, ...(range === "day" && { date: now.date }) })}
+            />
+          ) : (
+            <StatusLegend />
+          )}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {paymentReminders && (
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Switch checked={onlyMissingReceipt} onCheckedChange={setOnlyMissingReceipt} size="sm" />
+                Sólo sin comprobante
+              </label>
+            )}
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Switch checked={showCancelled} onCheckedChange={setShowCancelled} size="sm" />
+              Mostrar canceladas
+            </label>
+          </div>
+        </div>
+      )}
 
       {appointmentsQuery.isPending ? (
         <Skeleton className="h-[560px] rounded-xl" />
@@ -423,10 +499,8 @@ export default function CalendarPage() {
             />
           ) : asCards ? (
             <>
-              {view === "day" && (
-                <p className="text-sm text-muted-foreground">
-                  Elige un profesional para ver su horario por horas{move ? " y mover citas arrastrándolas" : ""}.
-                </p>
+              {view === "day" && dayMode === "horas" && (
+                <p className="text-sm text-muted-foreground">Elige un profesional en los filtros para ver su día por horas.</p>
               )}
               <AgendaListView
                 days={days}
@@ -437,7 +511,7 @@ export default function CalendarPage() {
                     : blockedTimes.filter((block) => block.professionalId === null || block.professionalId === agenda)
                 }
                 professionalsById={agendas.multiple && agenda === ALL_AGENDAS ? professionalsById : undefined}
-                today={now.date}
+                now={now}
                 clientsById={clientsById}
                 servicesById={servicesById}
                 onAppointmentClick={dialogs.openDetails}

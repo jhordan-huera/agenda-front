@@ -11,13 +11,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FigureRowSkeleton } from "@/features/admin/figure-card";
 import { FilterSelect, ListToolbar, TOOLBAR_SELECT } from "@/features/admin/filter-select";
 import { useSetPasswordDialog } from "@/features/admin/use-set-password-dialog";
-import { useViewPreference } from "@/features/admin/use-view-preference";
+import { useViewPreference } from "@/hooks/use-view-preference";
 import { UserCard } from "@/features/admin/user-card";
 import { UserDetailDialog } from "@/features/admin/user-detail-dialog";
 import { AccountsCharts } from "@/features/admin/users/accounts-charts";
 import { AccountsFigures } from "@/features/admin/users/accounts-figures";
 import { UsersTable } from "@/features/admin/users-table";
-import { ViewToggle } from "@/features/admin/view-toggle";
+import { ViewToggle } from "@/components/shared/view-toggle";
 import { useAdminUsers, useSetUserActive } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { downloadCsv } from "@/lib/csv";
@@ -151,7 +151,7 @@ export default function AdminUsersPage() {
           options={FILTERS.map((option) => ({ ...option, count: searched.filter((row) => matchesFilter(row, option.value)).length }))}
         />
         <div className="@max-[42rem]:hidden">
-          <ViewToggle value={view} onChange={setView} />
+          <ViewToggle value={view} onChange={setView} className="max-md:hidden" />
         </div>
       </ListToolbar>
 

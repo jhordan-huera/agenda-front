@@ -1,4 +1,5 @@
-import { Copy, Plus, X } from "@/components/icons";
+import { useState } from "react";
+import { ChevronDown, Copy, Plus, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -7,6 +8,7 @@ import { WEEK_DAYS } from "@/lib/constants/business";
 import { cn } from "@/lib/utils";
 import type { ScheduleDayInput } from "@/lib/validations/schedule";
 import type { TimeRange } from "@/types";
+import { summarizeDay } from "./schedule-summary";
 import { suggestNextInterval } from "./schedule-utils";
 
 /** En el celular las dos horas se reparten la fila y va sin el reloj: tocar la hora abre el selector igual. */
@@ -18,7 +20,20 @@ interface WeeklyScheduleEditorProps {
   errors?: Record<number, string>;
 }
 
+/**
+ * La semana en siete líneas (spec 083): cada día con sus horas escritas; al tocarlo se abre para cambiarlas. Un día con error, o que se acaba de
+ * encender, está abierto.
+ */
 export function WeeklyScheduleEditor({ value, onChange, errors = {} }: WeeklyScheduleEditorProps) {
+  const [openDays, setOpenDays] = useState<ReadonlySet<number>>(() => new Set());
+  const setOpen = (dayOfWeek: number, open: boolean) =>
+    setOpenDays((current) => {
+      const next = new Set(current);
+      if (open) next.add(dayOfWeek);
+      else next.delete(dayOfWeek);
+      return next;
+    });
+
   const updateDay = (dayOfWeek: number, patch: Partial<ScheduleDayInput>) =>
     onChange(value.map((day) => (day.dayOfWeek === dayOfWeek ? { ...day, ...patch } : day)));
 
@@ -40,27 +55,51 @@ export function WeeklyScheduleEditor({ value, onChange, errors = {} }: WeeklySch
         const { label } = WEEK_DAYS.find((d) => d.value === day.dayOfWeek)!;
         const error = errors[day.dayOfWeek];
         const switchId = `day-${day.dayOfWeek}`;
+        const open = day.isActive && (openDays.has(day.dayOfWeek) || Boolean(error));
+        const hours = summarizeDay(day);
 
         return (
-          <div key={day.dayOfWeek} className="flex flex-col gap-3 p-3 sm:flex-row sm:p-4 sm:items-start">
-            <div className="flex h-8 w-36 shrink-0 items-center gap-3">
+          <div key={day.dayOfWeek} className="p-3 sm:px-4">
+            <div className="flex min-h-9 items-center gap-3 max-[359px]:flex-wrap max-[359px]:gap-y-1.5">
               <Switch
                 id={switchId}
                 checked={day.isActive}
-                onCheckedChange={(isActive) =>
+                onCheckedChange={(isActive) => {
+                  setOpen(day.dayOfWeek, isActive);
                   updateDay(day.dayOfWeek, {
                     isActive,
                     intervals: day.intervals.length ? day.intervals : [{ start: "09:00", end: "17:00" }],
-                  })
-                }
+                  });
+                }}
               />
-              <label htmlFor={switchId} className={cn("text-sm font-medium", !day.isActive && "text-muted-foreground")}>
+              <label htmlFor={switchId} className={cn("w-[5.5rem] shrink-0 text-sm font-medium max-[340px]:w-[4.75rem]", !day.isActive && "text-muted-foreground")}>
                 {label}
               </label>
+              {day.isActive ? (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={`${switchId}-hours`}
+                  onClick={() => setOpen(day.dayOfWeek, !open)}
+                  className="-my-1 flex min-w-0 flex-1 items-center max-[359px]:basis-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span className="flex min-w-0 flex-wrap gap-x-4 tabular-nums">
+                    <span className="sr-only">{label}: </span>
+                    {hours.map((text) => (
+                      <span key={text} className="whitespace-nowrap">
+                        {text}
+                      </span>
+                    ))}
+                  </span>
+                  <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground motion-safe:transition-transform", open && "rotate-180")} aria-hidden />
+                </button>
+              ) : (
+                <p className="px-2 text-sm text-muted-foreground">Cerrado</p>
+              )}
             </div>
 
-            {day.isActive ? (
-              <div className="min-w-0 flex-1 space-y-2">
+            {open && (
+              <div id={`${switchId}-hours`} className="mt-2 space-y-2 border-t pt-3 sm:ml-12">
                 {day.intervals.map((interval, index) => (
                   <div key={index} className="flex items-center gap-1 sm:gap-2">
                     <Input
@@ -110,7 +149,7 @@ export function WeeklyScheduleEditor({ value, onChange, errors = {} }: WeeklySch
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => copyToActiveDays(day)}>
-                        <Copy /> Aplicar a todos
+                        <Copy /> Copiar a los demás días
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>Copia este horario a todos los días activos</TooltipContent>
@@ -118,8 +157,6 @@ export function WeeklyScheduleEditor({ value, onChange, errors = {} }: WeeklySch
                 </div>
                 {error && <p className="text-xs font-medium text-destructive">{error}</p>}
               </div>
-            ) : (
-              <p className="flex h-8 items-center text-sm text-muted-foreground">Cerrado</p>
             )}
           </div>
         );

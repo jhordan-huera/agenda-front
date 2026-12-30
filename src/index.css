@@ -614,6 +614,11 @@ html:has([data-landing]) {
   }
 }
 
+/* La barra de abajo del panel (spec 083) deja su sitio al teclado mientras se escribe. */
+body:has(main :is(textarea, input:not([type="checkbox"], [type="radio"], [type="date"], [type="time"], [type="file"])):focus) .bottom-bar {
+  display: none;
+}
+
 /*
  * Tablas en tarjetas (2026-12-29): `table-cards` va en la caja de la tabla. Si la caja mide menos de 52rem (el celular, la tableta o un
  * computador con el menú al lado), cada fila es una tarjeta: la primera celda (`th`, o `data-card="title"`) es su título y las demás

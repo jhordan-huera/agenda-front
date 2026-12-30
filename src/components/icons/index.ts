@@ -199,6 +199,7 @@ export {
   Shuffle,
   WarningHexagon as Siren,
   ControlSlider as SlidersHorizontal,
+  FilterList as ListFilter,
   SmartphoneDevice as Smartphone,
   Emoji as Smile,
   Sparks as Sparkles,

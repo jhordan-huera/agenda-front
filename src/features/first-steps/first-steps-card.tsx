@@ -15,7 +15,7 @@ import { FIRST_STEP_TEXT, stepsDone } from "./first-steps";
  * «Primeros pasos» (spec 082): lo primero de Inicio en un negocio nuevo. Cada paso se marca solo cuando está hecho, y con los cuatro la
  * tarjeta desaparece; «Ocultar» la quita para todo el equipo.
  */
-export function FirstStepsCard({ business, onCreateAppointment }: { business: Pick<Business, "slug" | "name">; onCreateAppointment: () => void }) {
+export function FirstStepsCard({ business, onCreateAppointment, className }: { business: Pick<Business, "slug" | "name">; onCreateAppointment: () => void; className?: string }) {
   const { data: list } = useFirstSteps();
   const close = useCloseFirstSteps();
   const share = useShareBooking(business);
@@ -61,8 +61,28 @@ export function FirstStepsCard({ business, onCreateAppointment }: { business: Pi
       onError: (error) => toast.error(getErrorMessage(error)),
     });
 
+  // Con uno solo por hacer, una línea (spec 083).
+  if (next && done === list.steps.length - 1) {
+    return (
+      <section
+        aria-labelledby="first-steps-heading"
+        className={cn("order-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-ink/25 bg-card py-2.5 pr-2.5 pl-4 shadow-[0_1px_2px_rgb(16_24_40/0.04)]", className)}
+      >
+        <h2 id="first-steps-heading" className="min-w-0 text-sm">
+          <span className="font-bold">Te falta 1 paso.</span> <span className="text-muted-foreground">{FIRST_STEP_TEXT[next].title}</span>
+        </h2>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {actions[next]}
+          <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={close.isPending} onClick={hide}>
+            Ocultar
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section aria-labelledby="first-steps-heading" className="@container rounded-2xl border border-ink/25 bg-card p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04)] sm:p-6">
+    <section aria-labelledby="first-steps-heading" className={cn("@container rounded-2xl border border-ink/25 bg-card p-4 shadow-[0_1px_2px_rgb(16_24_40/0.04)] sm:p-5", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 id="first-steps-heading" className="text-xl font-bold tracking-[-0.01em]">
@@ -82,9 +102,9 @@ export function FirstStepsCard({ business, onCreateAppointment }: { business: Pi
       <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
         <span className="panel-grow-x block h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${(done / list.steps.length) * 100}%` }} />
       </div>
-      <ol className="mt-4 grid grid-cols-1 gap-3 @[38rem]:grid-cols-2 @[70rem]:grid-cols-4">
+      <ol className="mt-4 grid grid-cols-1 gap-2 @[38rem]:grid-cols-2 @[38rem]:gap-3 @[70rem]:grid-cols-4">
         {list.steps.map(({ key, done: ready }, index) => (
-          <li key={key} className={cn("flex min-w-0 flex-col rounded-xl border p-4", ready ? "bg-muted/50" : key === next && "border-ink/40 bg-accent/40")}>
+          <li key={key} className={cn("flex min-w-0 flex-col rounded-xl border p-3 @[38rem]:p-4", ready ? "bg-muted/50" : key === next && "border-ink/40 bg-accent/40")}>
             <p className="flex items-center gap-2.5 font-semibold">
               <span
                 aria-hidden

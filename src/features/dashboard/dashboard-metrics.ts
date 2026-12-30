@@ -4,7 +4,6 @@ import type { Appointment, Client } from "@/types";
 
 export interface DashboardMetrics {
   todayCount: number;
-  todayPending: number;
   weekCount: number;
   weekCompleted: number;
   activeClients: number;
@@ -26,7 +25,6 @@ export function getDashboardMetrics(appointments: Appointment[], clients: Client
 
   return {
     todayCount: today.length,
-    todayPending: today.filter((a) => a.status === "pending").length,
     weekCount: week.length,
     weekCompleted: week.filter((a) => a.status === "completed").length,
     activeClients: clients.filter((c) => c.isActive).length,

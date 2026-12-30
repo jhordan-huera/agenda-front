@@ -27,6 +27,7 @@ import { formatUsdAmount } from "@/lib/constants/business";
 import { TO_CLOSE_PARAM } from "@/lib/constants/notices";
 import { getHomePath, loginPathFor } from "@/lib/auth";
 import { AppShell } from "./app-shell";
+import { BottomBar } from "./bottom-bar";
 import { SidebarContent } from "./sidebar-content";
 import { SuspendedBusinessScreen } from "./suspended-business-screen";
 import { NewPasswordScreen } from "@/features/auth/new-password-screen";
@@ -154,6 +155,7 @@ function DashboardShell() {
           ) : (
             <AppShell
               homeHref="/dashboard"
+              bottomBar={({ open, onOpen }) => <BottomBar menuOpen={open} onOpenMenu={onOpen} />}
               renderSidebar={(onNavigate) => <SidebarContent onNavigate={onNavigate} bell={onNavigate ? null : bell("start")} />}
               bell={bell("end")}
               // El logo del negocio en la barra del celular (spec 056), como en el menú.

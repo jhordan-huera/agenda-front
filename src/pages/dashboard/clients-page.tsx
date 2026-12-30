@@ -1,10 +1,12 @@
-import { FileSpreadsheet, LayoutGrid, List, Search, UserPlus, Users, X } from "@/components/icons";
+import { FileSpreadsheet, Search, UserPlus, Users, X } from "@/components/icons";
 import { useMemo, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
+import { MoreActions } from "@/components/shared/more-actions";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTitle } from "@/components/shared/page-title";
+import { ViewToggle } from "@/components/shared/view-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,16 +15,17 @@ import { usePermissions } from "@/features/auth/use-permissions";
 import { ClientCards } from "@/features/clients/client-cards";
 import { ClientFormDialog } from "@/features/clients/client-form-dialog";
 import { countAppointments, getClientSummary, summariesFromActivity } from "@/features/clients/client-summary";
-import { ClientsTable } from "@/features/clients/clients-table";
+import { CLIENT_ORDERS, sortClients, type ClientOrder } from "@/features/clients/client-order";
+import { ClientsList } from "@/features/clients/clients-list";
 import { DeleteClientDialog } from "@/features/clients/delete-client-dialog";
 import { clientMissingFields } from "@/features/clients/missing-fields";
 import { useCurrentBusiness } from "@/hooks/queries/use-account";
 import { useClientActivity } from "@/hooks/queries/use-appointments";
 import { useClients } from "@/hooks/queries/use-clients";
 import { useBusinessNow } from "@/hooks/use-business-now";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useStoredChoice } from "@/hooks/use-stored-choice";
+import { useViewPreference } from "@/hooks/use-view-preference";
 import { normalizeSearch } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type { Client } from "@/types";
 
 type ClientFilter = "all" | "active" | "inactive" | "upcoming" | "incomplete" | "pending";
@@ -47,26 +50,7 @@ const initialFilter = (state: unknown): ClientFilter => {
   return filter === "incomplete" || filter === "pending" ? filter : "all";
 };
 
-type ClientView = "cards" | "list";
-
-// Preferencia de esta persona en este navegador (no es un dato del negocio).
-const VIEW_KEY = "agenda360:clients-view";
-
-function readView(): ClientView {
-  try {
-    return window.localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards";
-  } catch {
-    return "cards";
-  }
-}
-
-function saveView(view: ClientView) {
-  try {
-    window.localStorage.setItem(VIEW_KEY, view);
-  } catch {
-    // Sin almacenamiento disponible: la vista vale sólo para esta visita.
-  }
-}
+const ORDER_VALUES = CLIENT_ORDERS.map(({ value }) => value);
 
 export default function ClientsPage() {
   const { data: business } = useCurrentBusiness();
@@ -78,8 +62,9 @@ export default function ClientsPage() {
   const [filter, setFilter] = useState<ClientFilter>(() => initialFilter(location.state));
   const [formState, setFormState] = useState<{ open: boolean; client?: Client }>({ open: false });
   const [deleting, setDeleting] = useState<Client | null>(null);
-  const [view, setView] = useState<ClientView>(readView);
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const [view, setView] = useViewPreference("clientes");
+  const [order, setOrder] = useStoredChoice<ClientOrder>("agenda360.orden.clientes", ORDER_VALUES, "next");
+  const navigate = useNavigate();
   const { can } = usePermissions();
 
   // Última y próxima cita de cada cliente: las calcula la API (no se descarga el historial).
@@ -88,7 +73,7 @@ export default function ClientsPage() {
   // (`restricted`): se ven en la cita, pero no son todavía pacientes del profesional.
   const clients = (clientsQuery.data ?? []).filter((client) => !client.restricted);
 
-  const filtered = clients.filter((client) => {
+  const matching = clients.filter((client) => {
     const term = normalizeSearch(search.trim());
     const matchesSearch =
       !term ||
@@ -102,22 +87,21 @@ export default function ClientsPage() {
       (filter === "pending" && getClientSummary(summaries, client.id).pendingAmount > 0);
     return matchesSearch && matchesFilter;
   });
-  if (filter === "pending") {
-    filtered.sort(
-      (a, b) =>
-        getClientSummary(summaries, b.id).pendingAmount - getClientSummary(summaries, a.id).pendingAmount ||
-        a.name.localeCompare(b.name, "es"),
-    );
-  }
+  // «Con pagos pendientes», siempre del que más debe al que menos.
+  const filtered = sortClients(matching, (id) => getClientSummary(summaries, id), filter === "pending" ? "pending" : order);
 
   const openCreate = () => setFormState({ open: true });
-  const chooseView = (next: ClientView) => {
-    setView(next);
-    saveView(next);
+  const listProps = {
+    clients: filtered,
+    summaries,
+    now,
+    business,
+    onEdit: (client: Client) => setFormState({ open: true, client }),
+    onDelete: can("clients.delete") ? setDeleting : undefined,
   };
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-4 sm:space-y-6">
       <PageTitle title="Clientes" />
       <PageHeader
         title="Clientes"
@@ -135,6 +119,16 @@ export default function ClientsPage() {
             <Button size="lg" onClick={openCreate}>
               <UserPlus /> Nuevo cliente
             </Button>
+          </>
+        }
+        mobileActions={
+          <>
+            <Button size="lg" onClick={openCreate}>
+              <UserPlus /> Nuevo
+            </Button>
+            {can("clients.import") && (
+              <MoreActions actions={[{ label: "Importar pacientes", icon: FileSpreadsheet, onSelect: () => navigate("/dashboard/clients/importar") }]} />
+            )}
           </>
         }
       />
@@ -173,52 +167,45 @@ export default function ClientsPage() {
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
+          {/* En el celular, el buscador con la vista y debajo los dos selectores; con ancho, todo en una línea. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 @[48rem]:grid-cols-[minmax(0,1fr)_12rem_12rem_auto] @[48rem]:gap-3">
+            <div className="relative col-span-2 @[48rem]:col-span-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
-                aria-label="Buscar clientes"
-                placeholder="Buscar por nombre, cédula, email o teléfono…"
+                aria-label="Buscar clientes por nombre, cédula, email o teléfono"
+                placeholder="Buscar cliente…"
                 className="h-9 bg-background pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <Select value={filter} onValueChange={(value) => setFilter(value as ClientFilter)}>
-              <SelectTrigger aria-label="Filtrar clientes" className="h-9 w-full bg-background sm:w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                {FILTERS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {/* En el móvil siempre tarjetas: la lista (tabla) sólo se ofrece en pantallas anchas. */}
-            <div role="group" aria-label="Vista" className="hidden h-9 shrink-0 self-start rounded-md border bg-background p-0.5 md:inline-flex">
-              {(
-                [
-                  { value: "cards", label: "Tarjetas", icon: LayoutGrid },
-                  { value: "list", label: "Lista", icon: List },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={view === option.value}
-                  onClick={() => chooseView(option.value)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-[5px] px-2.5 text-sm font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-                    view === option.value && "bg-accent text-ink hover:text-ink",
-                  )}
-                >
-                  <option.icon className="size-4" aria-hidden />
-                  {option.label}
-                </button>
-              ))}
+            <ViewToggle value={view} onChange={setView} className="@[48rem]:order-last" />
+            <div className="col-span-3 grid grid-cols-1 gap-2 @[20rem]:grid-cols-2 @[48rem]:contents">
+              <Select value={filter === "pending" ? "pending" : order} disabled={filter === "pending"} onValueChange={(value) => setOrder(value as ClientOrder)}>
+                <SelectTrigger aria-label="Ordenar clientes" className="h-9 w-full min-w-0 bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {CLIENT_ORDERS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={filter} onValueChange={(value) => setFilter(value as ClientFilter)}>
+                <SelectTrigger aria-label="Filtrar clientes" className="h-9 w-full min-w-0 bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {FILTERS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -251,23 +238,10 @@ export default function ClientsPage() {
                 </Button>
               }
             />
-          ) : view === "cards" || !isDesktop ? (
-            <ClientCards
-              clients={filtered}
-              summaries={summaries}
-              now={now}
-              business={business}
-              onEdit={(client) => setFormState({ open: true, client })}
-              onDelete={can("clients.delete") ? setDeleting : undefined}
-            />
+          ) : view === "tarjetas" ? (
+            <ClientCards {...listProps} />
           ) : (
-            <ClientsTable
-              clients={filtered}
-              summaries={summaries}
-              business={business}
-              onEdit={(client) => setFormState({ open: true, client })}
-              onDelete={can("clients.delete") ? setDeleting : undefined}
-            />
+            <ClientsList {...listProps} />
           )}
         </>
       )}

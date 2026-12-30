@@ -43,6 +43,7 @@ import { ClinicalSupportNotice } from "@/features/clinical/clinical-support-noti
 import { useClinicalAccess, useClinicalSupportBlocked } from "@/features/clinical/use-clinical-access";
 import { ClientFormDialog } from "@/features/clients/client-form-dialog";
 import { ClientNotesCard } from "@/features/clients/client-notes-card";
+import { NextVisitCard } from "@/features/clients/next-visit-card";
 import { WhatsAppConsentRow } from "@/features/clients/whatsapp-consent-row";
 import { getClientSummary, summarizeByClient } from "@/features/clients/client-summary";
 import { DeleteClientDialog } from "@/features/clients/delete-client-dialog";
@@ -50,6 +51,7 @@ import { clientMissingFields, missingDataText } from "@/features/clients/missing
 import { ClientControls } from "@/features/control-reminders/client-controls";
 import { ClientLoyaltyCard } from "@/features/loyalty/client-loyalty-card";
 import { PendingPaymentsCard } from "@/features/payments/pending-payments-card";
+import { useAgendas } from "@/features/professionals/use-agendas";
 import { PatientFeedbackCard } from "@/features/reports/patient-feedback-card";
 import { useCurrentBusiness } from "@/hooks/queries/use-account";
 import { useAppointments } from "@/hooks/queries/use-appointments";
@@ -57,9 +59,12 @@ import { useClient } from "@/hooks/queries/use-clients";
 import { useLookups } from "@/hooks/queries/use-lookups";
 import { useBusinessNow } from "@/hooks/use-business-now";
 import { cancelReasonLabel } from "@/lib/constants/appointment-status";
-import { capitalize, formatCurrency, formatShortDate, formatTimeRange, toZonedDate } from "@/lib/format";
+import { capitalize, formatCurrency, formatShortDate, formatTimeRange, plural, toZonedDate } from "@/lib/format";
 import { isPast } from "@/lib/time";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+
+/** Las citas pasadas que se ven de entrada; las demás, con «Ver todas» (spec 083). */
+const HISTORY_LIMIT = 10;
 
 export default function ClientDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
@@ -78,7 +83,10 @@ export default function ClientDetailPage() {
   const supportBlocked = useClinicalSupportBlocked();
   const clinicalTab = clinicalAccess || supportBlocked;
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = clinicalTab && searchParams.get("tab") === "historia" ? "historia" : "resumen";
+  const requested = searchParams.get("tab");
+  const tab = requested === "citas" || (clinicalTab && requested === "historia") ? requested : "resumen";
+  const agendas = useAgendas();
+  const [wholeHistory, setWholeHistory] = useState(false);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -87,6 +95,7 @@ export default function ClientDetailPage() {
   const upcoming = appointments.filter((a) => !isPast(a.date, a.startTime, now) && a.status !== "cancelled");
   const history = appointments.filter((a) => isPast(a.date, a.startTime, now) || a.status === "cancelled").reverse();
   const statsLoading = appointmentsQuery.isPending;
+  const shownHistory = wholeHistory ? history : history.slice(0, HISTORY_LIMIT);
 
   if (clientQuery.isPending) {
     return (
@@ -128,117 +137,41 @@ export default function ClientDetailPage() {
   const missing = clientMissingFields(client, business);
 
   const overview = (
-    <>
+    <div className="@container space-y-4 sm:space-y-6">
+      {statsLoading ? (
+        <Skeleton className="h-24 rounded-xl" />
+      ) : (
+        <NextVisitCard
+          appointment={upcoming[0]}
+          serviceName={upcoming[0] ? getServiceName(servicesById, upcoming[0].serviceId) : ""}
+          professionalName={agendas.multiple && upcoming[0] ? agendas.byId(upcoming[0].professionalId)?.displayName : undefined}
+          now={now}
+          onOpen={dialogs.openDetails}
+          onCreate={() => dialogs.openCreate({ clientId: client.id })}
+        />
+      )}
+      {!statsLoading && upcoming.length === 0 && business && <ClientControls clientId={client.id} business={business} enabled={controlsOn} />}
+
       <MetricStrip
         loading={statsLoading}
-        className="md:grid-cols-5 2xl:grid-cols-5"
+        className="md:grid-cols-4 2xl:grid-cols-4"
         metrics={[
-          { label: "Citas", value: summary.totalAppointments, hint: "No canceladas" },
-          { label: "Completadas", value: summary.completed },
-          { label: "Cancelaciones", value: summary.cancelled },
+          { label: "Atendidas", value: summary.completed },
           { label: "No asistió", value: summary.noShow },
-          { label: "Total gastado", value: formatCurrency(summary.totalSpent), hint: "Citas completadas" },
+          { label: "Canceló", value: summary.cancelled },
+          { label: "Total gastado", value: formatCurrency(summary.totalSpent, business?.currency) },
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 @[52rem]:grid-cols-3">
+        <div className="min-w-0 space-y-4 sm:space-y-6 @[52rem]:col-span-2">
           <PendingPaymentsCard client={client} business={business} appointments={appointments} onOpen={dialogs.openDetails} />
-          <Card>
-            <CardHeader>
-              <CardTitle>Próximas citas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {upcoming.length === 0 ? (
-                <div className="space-y-3">
-                  <p className="py-6 text-center text-sm text-muted-foreground">No tiene citas programadas.</p>
-                  {business && <ClientControls clientId={client.id} business={business} enabled={controlsOn} />}
-                </div>
-              ) : (
-                <ul className="-mx-3">
-                  {upcoming.map((appointment) => (
-                    <AppointmentListItem
-                      key={appointment.id}
-                      appointment={appointment}
-                      title={getServiceName(servicesById, appointment.serviceId)}
-                      subtitle={formatTimeRange(appointment.startTime, appointment.endTime)}
-                      showDate
-                      onClick={dialogs.openDetails}
-                    />
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="gap-0 pb-0">
-            <CardHeader className="pb-4">
-              <CardTitle>Historial de citas</CardTitle>
-            </CardHeader>
-            {history.length === 0 ? (
-              <p className="px-4 pb-8 text-center text-sm text-muted-foreground">Todavía no hay citas en el historial.</p>
-            ) : (
-              <>
-                {/* En el móvil, tarjetas como las de "Próximas citas"; desde sm, la tabla (menos con el menú al lado y poco ancho). */}
-                <ul className="px-1 pb-3 sm:hidden lg:max-xl:block">
-                  {history.map((appointment) => (
-                    <AppointmentListItem
-                      key={appointment.id}
-                      appointment={appointment}
-                      title={getServiceName(servicesById, appointment.serviceId)}
-                      subtitle={formatCurrency(appointment.price)}
-                      showDate
-                      onClick={dialogs.openDetails}
-                    />
-                  ))}
-                </ul>
-                <div className="hidden sm:block lg:max-xl:hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-muted/50 hover:bg-muted/50">
-                        <TableHead className="pl-4">Fecha</TableHead>
-                        <TableHead>Servicio</TableHead>
-                        <TableHead className="hidden sm:table-cell">Precio</TableHead>
-                        <TableHead className="pr-4">Estado</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {history.map((appointment) => (
-                        <TableRow
-                          key={appointment.id}
-                          className="cursor-pointer"
-                          onClick={() => dialogs.openDetails(appointment)}
-                        >
-                          <TableCell className="pl-4 whitespace-nowrap">
-                            {capitalize(formatShortDate(appointment.date))}{" "}
-                            <span className="text-muted-foreground">{appointment.startTime}</span>
-                          </TableCell>
-                          <TableCell className="max-w-40 truncate">
-                            {getServiceName(servicesById, appointment.serviceId)}
-                          </TableCell>
-                          <TableCell className="hidden tabular-nums sm:table-cell">{formatCurrency(appointment.price)}</TableCell>
-                          <TableCell className="pr-4">
-                            <StatusBadge status={appointment.status} />
-                            {/* El motivo al lado de «Cancelada» (spec 058); las de antes no tienen. */}
-                            {appointment.status === "cancelled" && appointment.cancelDetails?.reason && (
-                              <p className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">
-                                {cancelReasonLabel(appointment.cancelDetails)}
-                              </p>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </>
-            )}
-          </Card>
-        </div>
-
-        <div className="space-y-6">
+          <ClientNotesCard client={client} />
           {/* Sus opiniones en la encuesta después de la cita (spec 048): sólo para quien ve Reportes. */}
           {can("reports.view") && <PatientFeedbackCard clientId={client.id} hideWhenEmpty />}
+        </div>
+
+        <div className="min-w-0 space-y-4 sm:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Información</CardTitle>
@@ -255,7 +188,7 @@ export default function ClientDetailPage() {
                 )}
               </p>
               <p className="flex items-center gap-3">
-                <Phone className="size-4 text-muted-foreground" aria-hidden />
+                <Phone className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 {client.phone ? (
                   <a href={`tel:${client.phone}`} className="font-mono hover:underline">
                     {client.phone}
@@ -263,18 +196,11 @@ export default function ClientDetailPage() {
                 ) : (
                   "Sin teléfono"
                 )}
-                {whatsAppUrl && (
-                  <Button asChild variant="outline" size="xs" className="ml-auto">
-                    <a href={whatsAppUrl} target="_blank" rel="noreferrer">
-                      <WhatsAppIcon /> WhatsApp
-                    </a>
-                  </Button>
-                )}
               </p>
               <p className="flex items-center gap-3">
-                <Mail className="size-4 text-muted-foreground" aria-hidden />
+                <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 {client.email ? (
-                  <a href={`mailto:${client.email}`} className="truncate hover:underline">
+                  <a href={`mailto:${client.email}`} className="min-w-0 text-[0.8125rem] wrap-anywhere hover:underline">
                     {client.email}
                   </a>
                 ) : (
@@ -309,16 +235,114 @@ export default function ClientDetailPage() {
               </dl>
             </CardContent>
           </Card>
-          <ClientNotesCard client={client} />
           {/* La tarjeta de fidelización (spec 052): al final, para que nada salte cuando llega. */}
           {business && <ClientLoyaltyCard client={client} business={business} />}
         </div>
       </div>
-    </>
+    </div>
+  );
+
+  const visits = (
+    <div className="space-y-4 sm:space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Próximas citas</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {upcoming.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No tiene citas programadas.</p>
+          ) : (
+            <ul className="-mx-3">
+              {upcoming.map((appointment) => (
+                <AppointmentListItem
+                  key={appointment.id}
+                  appointment={appointment}
+                  title={getServiceName(servicesById, appointment.serviceId)}
+                  subtitle={formatTimeRange(appointment.startTime, appointment.endTime)}
+                  showDate
+                  onClick={dialogs.openDetails}
+                />
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="gap-0 pb-0">
+        <CardHeader className="pb-4">
+          <CardTitle>Historial de citas</CardTitle>
+        </CardHeader>
+        {history.length === 0 ? (
+          <p className="px-4 pb-8 text-center text-sm text-muted-foreground">Todavía no hay citas en el historial.</p>
+        ) : (
+          <>
+            {/* En el móvil, tarjetas como las de "Próximas citas"; desde sm, la tabla (menos con el menú al lado y poco ancho). */}
+            <ul className="px-1 pb-3 sm:hidden lg:max-xl:block">
+              {shownHistory.map((appointment) => (
+                <AppointmentListItem
+                  key={appointment.id}
+                  appointment={appointment}
+                  title={getServiceName(servicesById, appointment.serviceId)}
+                  subtitle={formatCurrency(appointment.price)}
+                  showDate
+                  onClick={dialogs.openDetails}
+                />
+              ))}
+            </ul>
+            <div className="hidden sm:block lg:max-xl:hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    <TableHead className="pl-4">Fecha</TableHead>
+                    <TableHead>Servicio</TableHead>
+                    <TableHead className="hidden sm:table-cell">Precio</TableHead>
+                    <TableHead className="pr-4">Estado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shownHistory.map((appointment) => (
+                    <TableRow
+                      key={appointment.id}
+                      className="cursor-pointer"
+                      onClick={() => dialogs.openDetails(appointment)}
+                    >
+                      <TableCell className="pl-4 whitespace-nowrap">
+                        {capitalize(formatShortDate(appointment.date))}{" "}
+                        <span className="text-muted-foreground">{appointment.startTime}</span>
+                      </TableCell>
+                      <TableCell className="max-w-40 truncate">
+                        {getServiceName(servicesById, appointment.serviceId)}
+                      </TableCell>
+                      <TableCell className="hidden tabular-nums sm:table-cell">{formatCurrency(appointment.price)}</TableCell>
+                      <TableCell className="pr-4">
+                        <StatusBadge status={appointment.status} />
+                        {/* El motivo al lado de «Cancelada» (spec 058); las de antes no tienen. */}
+                        {appointment.status === "cancelled" && appointment.cancelDetails?.reason && (
+                          <p className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">
+                            {cancelReasonLabel(appointment.cancelDetails)}
+                          </p>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            {history.length > shownHistory.length && (
+              <div className="border-t p-3">
+                <Button variant="ghost" className="w-full text-ink hover:text-ink" onClick={() => setWholeHistory(true)}>
+                  Ver las {history.length} citas
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageTitle title={client.name} />
       <Link
         to="/dashboard/clients"
@@ -329,24 +353,32 @@ export default function ClientDetailPage() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <UserAvatar name={client.name} size="lg" className="size-14 text-lg" />
+          <UserAvatar name={client.name} size="lg" className="size-12 text-base sm:size-14 sm:text-lg" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-2xl font-semibold tracking-tight">{client.name}</h1>
+              <h1 className="text-xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-2xl">{client.name}</h1>
               <ActiveBadge active={client.isActive} />
               {client.claimedClientId && <VerifyBadge />}
             </div>
             <p className="text-sm text-muted-foreground">
               Cliente desde {formatShortDate(toZonedDate(client.createdAt, business?.timezone))}
+              {!statsLoading && `, ${plural(summary.totalAppointments, "cita", "citas")}`}
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button size="lg" onClick={() => dialogs.openCreate({ clientId: client.id })}>
+        <div className="flex gap-2 max-[300px]:flex-wrap">
+          <Button size="lg" className="max-sm:flex-1" onClick={() => dialogs.openCreate({ clientId: client.id })}>
             <CalendarPlus /> Nueva cita
           </Button>
-          <Button size="lg" variant="outline" onClick={() => setEditing(true)}>
-            <Pencil /> Editar
+          {whatsAppUrl && (
+            <Button asChild size="icon-lg" variant="outline" aria-label={`Escribir a ${client.name} por WhatsApp`} title="WhatsApp">
+              <a href={whatsAppUrl} target="_blank" rel="noreferrer">
+                <WhatsAppIcon />
+              </a>
+            </Button>
+          )}
+          <Button size="lg" variant="outline" className="max-[340px]:px-2.5" onClick={() => setEditing(true)}>
+            <Pencil /> <span className="max-[340px]:sr-only">Editar</span>
           </Button>
           {can("clients.delete") && (
             <DropdownMenu>
@@ -390,26 +422,32 @@ export default function ClientDetailPage() {
         <ClaimReview patient={client} onMerged={(claimed) => navigate(`/dashboard/clients/${claimed.id}`, { replace: true })} />
       )}
 
-      {clinicalTab ? (
-        <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "historia" ? { tab: value } : {}, { replace: true })}>
-          <TabsList variant="folder">
-            <TabsTrigger value="resumen" className="px-3">
-              Resumen
+      <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "resumen" ? {} : { tab: value }, { replace: true })}>
+        <TabsList variant="folder">
+          <TabsTrigger value="resumen" className="max-[340px]:px-2.5! max-[300px]:px-1.5! max-[300px]:text-[0.8125rem]!">
+            Resumen
+          </TabsTrigger>
+          <TabsTrigger value="citas" className="max-[340px]:px-2.5! max-[300px]:px-1.5! max-[300px]:text-[0.8125rem]!">
+            Citas
+          </TabsTrigger>
+          {clinicalTab && (
+            <TabsTrigger value="historia" className="max-[340px]:px-2.5! max-[300px]:px-1.5! max-[300px]:text-[0.8125rem]!">
+              Historia<span className="max-[420px]:sr-only"> clínica</span>
             </TabsTrigger>
-            <TabsTrigger value="historia" className="px-3">
-              Historia clínica
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="resumen" className="mt-4 space-y-6">
-            {overview}
-          </TabsContent>
-          <TabsContent value="historia" className="mt-4">
+          )}
+        </TabsList>
+        <TabsContent value="resumen" className="mt-3 sm:mt-4">
+          {overview}
+        </TabsContent>
+        <TabsContent value="citas" className="mt-3 sm:mt-4">
+          {visits}
+        </TabsContent>
+        {clinicalTab && (
+          <TabsContent value="historia" className="mt-3 sm:mt-4">
             {clinicalAccess ? <ClinicalRecordTab client={client} /> : <ClinicalSupportNotice />}
           </TabsContent>
-        </Tabs>
-      ) : (
-        overview
-      )}
+        )}
+      </Tabs>
 
       {dialogs.dialogs}
       <ClientFormDialog open={editing} onOpenChange={setEditing} client={client} />
