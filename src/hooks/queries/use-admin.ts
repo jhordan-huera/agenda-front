@@ -22,6 +22,7 @@ import type {
   AdminEmailFilter,
   AnalyticsMonth,
   AnalyticsPeriod,
+  PatientsPeriod,
   Business,
   BusinessStatus,
   ClientRequiredFields,
@@ -92,6 +93,16 @@ export const useAdminAnalyticsMonths = () =>
     staleTime: 10 * 60_000,
     refetchOnWindowFocus: false,
     retry: 1,
+  });
+
+/** «Pacientes e ingresos» (spec 084): cambia una vez por mañana; al cambiar de periodo se ve el anterior mientras llega. */
+export const useAdminAnalyticsPatients = (period: PatientsPeriod) =>
+  useQuery({
+    queryKey: queryKeys.admin.analyticsPatients(period),
+    queryFn: () => data.admin.getAnalyticsPatients(period),
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+    placeholderData: keepPreviousData,
   });
 
 /**

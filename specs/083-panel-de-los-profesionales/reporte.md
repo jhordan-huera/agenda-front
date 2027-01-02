@@ -1,6 +1,6 @@
 # Reporte: el panel de los profesionales
 
-**Spec**: [spec.md](./spec.md) · **Plan**: [plan.md](./plan.md) · **Fecha**: 2026-12-30 · **Estado**: Terminada, sin publicar
+**Spec**: [spec.md](./spec.md) · **Plan**: [plan.md](./plan.md) · **Fecha**: 2026-12-30 · **Estado**: Terminada y publicada (2026-12-30, PR front #136)
 
 **Repos**: sólo agenda-front; en agenda-backend, la constitución 1.85.0. Sin migración ni cambios en la API.
 

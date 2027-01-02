@@ -1,5 +1,5 @@
 import type { AppointmentFilters } from "@/lib/data";
-import type { AdminCalendarFilters, AnalyticsPeriod } from "@/types";
+import type { AdminCalendarFilters, AnalyticsPeriod, PatientsPeriod } from "@/types";
 
 /** Claves de caché. Todas incluyen el businessId: la caché también es multi-tenant. */
 export const queryKeys = {
@@ -118,6 +118,8 @@ export const queryKeys = {
     analytics: (period: AnalyticsPeriod) => ["admin", "analytics", "month" in period ? period.month : period.days] as const,
     /** «Mes a mes» (spec 057): los meses con foto y los últimos 12. */
     analyticsMonths: ["admin", "analytics", "months"] as const,
+    /** «Pacientes e ingresos» (spec 084). */
+    analyticsPatients: (period: PatientsPeriod) => ["admin", "analytics", "patients", period] as const,
     /** El calendario de la plataforma (spec 035): el rango y el panel de un día o una hora. */
     calendar: (from: string, to: string, filters: AdminCalendarFilters) => ["admin", "calendar", from, to, filters] as const,
     calendarDay: (date: string, hour: number | null, filters: AdminCalendarFilters) => ["admin", "calendar", "day", date, hour, filters] as const,
