@@ -73,6 +73,8 @@ import type {
   AnalyticsMonths,
   AnalyticsPeriod,
   AnalyticsSnapshot,
+  PatientsAnalytics,
+  PatientsPeriod,
   Appointment,
   AppointmentSeriesCreated,
   AppointmentSeriesPreview,
@@ -651,6 +653,8 @@ export interface PlatformAdminRepository {
   getAnalytics(period: AnalyticsPeriod): Promise<AnalyticsSnapshot | null>;
   /** «Mes a mes» (spec 057): los meses con foto (el selector) y lo justo de los últimos 12 para las gráficas. */
   getAnalyticsMonths(): Promise<AnalyticsMonths>;
+  /** «Pacientes e ingresos» (spec 084): sólo cuentas por negocio. null: todavía no se prepararon. */
+  getAnalyticsPatients(period: PatientsPeriod): Promise<PatientsAnalytics | null>;
   /**
    * El calendario de la plataforma (spec 035): sólo cifras por día y por hora, de `from` a `to` (incluido,
    * 42 días como mucho). Nunca pacientes ni citas sueltas.

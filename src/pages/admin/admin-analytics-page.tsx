@@ -1,4 +1,4 @@
-import { CalendarRange, ChartNoAxesCombined, HeartPulse, Info, Shapes, Sparkles, Table2 } from "@/components/icons";
+import { CalendarRange, ChartNoAxesCombined, HeartPulse, Info, Shapes, Sparkles, Table2, Users } from "@/components/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -18,6 +18,7 @@ import { MonthsTab, MonthsTabSkeleton } from "@/features/admin/analytics/charts/
 import type { Direction, MetricKey } from "@/features/admin/analytics/compare-metrics";
 import { CompareTab, type SortRequest } from "@/features/admin/analytics/compare-tab";
 import { HealthTab } from "@/features/admin/analytics/health-tab";
+import { PatientsTab } from "@/features/admin/analytics/patients/patients-tab";
 import { TypesTab } from "@/features/admin/analytics/types-tab";
 import { UsageTab } from "@/features/admin/analytics/usage-tab";
 import { useAdminAnalytics, useAdminAnalyticsMonths } from "@/hooks/queries/use-admin";
@@ -30,6 +31,7 @@ import type { AnalyticsMonth, AnalyticsPeriod, AnalyticsPeriodDays, ISODate } fr
  * `?dias=` o `?mes=`) para recargar o volver sin perderlas.
  */
 const TABS = [
+  { value: "pacientes", label: "Pacientes e ingresos", short: "Pacientes", icon: Users },
   { value: "comparar", label: "Comparar", short: "Comparar", icon: Table2 },
   { value: "meses", label: "Mes a mes", short: "Meses", icon: CalendarRange },
   { value: "tipos", label: "Por tipo de negocio", short: "Por tipo", icon: Shapes },
@@ -68,7 +70,7 @@ function ComputedChip({ computedAt, today }: { computedAt: string; today: ISODat
 
 /**
  * Analítica del super admin (spec 016; por mes, spec 057; «Tablero compacto», spec 066): arriba el periodo y las
- * cifras clave de toda la plataforma con sus gráficas (spec 081), iguales en las cinco pestañas; debajo, cada pestaña en filas de tarjetas de
+ * cifras clave de toda la plataforma con sus gráficas (spec 081), iguales en las seis pestañas; debajo, cada pestaña en filas de tarjetas de
  * la misma altura. Las cifras las prepara el cron una vez al día (la «foto»): la página sólo la lee. Sin datos de
  * pacientes: sólo cifras por negocio y el contacto de cada propietario.
  */
@@ -77,7 +79,7 @@ export default function AdminAnalyticsPage() {
   // La pestaña y el periodo cambian al momento; la dirección los acompaña (sin llenar el historial).
   const [tab, setTab] = useState<Tab>(() => {
     const requested = params.get("pestana");
-    return isTab(requested) ? requested : "comparar";
+    return isTab(requested) ? requested : "pacientes";
   });
   const [period, setPeriod] = useState<AnalyticsPeriod>(() => periodFromParams(params));
   // La pestaña que acaba de abrirse (spec 066, historia 6): su panel lleva `data-entering` durante ENTERING_MS.
@@ -152,7 +154,7 @@ export default function AdminAnalyticsPage() {
   useEffect(() => {
     if (unknownMonth) setParams((current) => periodParams(current, DEFAULT_PERIOD), { replace: true });
   }, [unknownMonth, setParams]);
-  const activeTab: Tab = tab === "meses" && !withMonths ? "comparar" : tab;
+  const activeTab: Tab = tab === "meses" && !withMonths ? "pacientes" : tab;
 
   // Con un mes, espera a saber si está preparado (al recargar con `?mes=`; al elegirlo, ya se sabe).
   const analytics = useAdminAnalytics(shown, { enabled: month === null || available !== undefined });
@@ -248,7 +250,7 @@ export default function AdminAnalyticsPage() {
               <TabsList
                 variant="line"
                 aria-label="Secciones de la analítica"
-                className="w-full justify-between gap-1 p-0 group-data-horizontal/tabs:h-11 sm:w-fit sm:justify-start sm:gap-4"
+                className="w-full gap-1 p-0 group-data-horizontal/tabs:h-11 max-sm:grid max-sm:grid-cols-3 max-sm:group-data-horizontal/tabs:h-20 sm:w-fit sm:justify-start sm:gap-4"
               >
                 {tabs.map(({ value, label, short, icon: Icon }) => (
                   <TabsTrigger
@@ -258,12 +260,17 @@ export default function AdminAnalyticsPage() {
                     className="flex-none px-0.5 text-[0.8125rem] max-[300px]:text-[0.6875rem] sm:px-1 sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
                   >
                     <Icon aria-hidden className="hidden sm:block" />
-                    <span className="xl:hidden">{short}</span>
-                    <span className="hidden xl:inline">{label}</span>
+                    <span className="2xl:hidden">{short}</span>
+                    <span className="hidden 2xl:inline">{label}</span>
                   </TabsTrigger>
                 ))}
               </TabsList>
             </div>
+            <TabsContent {...panel("pacientes")}>
+              <PanelEnteringContext value={entering === "pacientes"}>
+                <PatientsTab period={shown} today={today} />
+              </PanelEnteringContext>
+            </TabsContent>
             <TabsContent {...panel("comparar")}>
               <PanelEnteringContext value={entering === "comparar"}>
                 <CompareTab snapshot={snapshot} today={today} sortRequest={sortRequest} />
