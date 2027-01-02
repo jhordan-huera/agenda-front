@@ -535,7 +535,7 @@ Tipos, validaciones, constantes y plantillas de email se editan sólo en agenda-
   cambiar de periodo, la anterior queda hasta que llega la nueva. Desde el 2026-12-30, a pedido del dueño, todas las gráficas se animan al
   abrir la página, también las del negocio (`src/lib/chart-motion.ts`).
 - La analítica del super admin tiene tres secciones (spec 085, 2027-01-01, a pedido del dueño): «Resumen», «Negocios» y «Salud y uso». El Resumen
-  es el «Pulso»: siempre en el oscuro de la paleta del panel, una sola gráfica grande que dibuja la cifra que se toca, acumulada día por día, y
+  es el «Pulso»: en el modo y con los colores que tenga el sistema (2027-01-02), una sola gráfica grande que dibuja la cifra que se toca, acumulada día por día, y
   lo demás debajo, sin cajas. «Negocios» y «Salud y uso» siguen como «Tablero compacto» (specs 066 y 081), con las cifras clave en «Negocios» y
   tarjetas de la misma altura en cada fila, sin donas. Al abrir una pestaña las gráficas se mueven
   (las barras crecen desde su base y el panel entra con un fundido) y las cifras clave cuentan hasta su valor. Desde la spec 082 (2026-12-30),
@@ -630,4 +630,4 @@ Reglas del flujo:
   aclara la redacción.
 - Las decisiones de producto nuevas (principio III) se añaden aquí cuando se toman.
 
-**Versión**: 1.87.0 | **Ratificada**: 2026-10-13 | **Última modificación**: 2027-01-01
+**Versión**: 1.87.1 | **Ratificada**: 2026-10-13 | **Última modificación**: 2027-01-02

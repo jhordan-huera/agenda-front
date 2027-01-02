@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { useContext, useState } from "react";
 import { toast } from "sonner";
 import { ChartNoAxesCombined, Download, Loader2 } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -6,16 +6,11 @@ import { ErrorState } from "@/components/shared/error-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BrandPaletteContext } from "@/features/branding/brand-palette-context";
-import { modeContainer } from "@/features/branding/mode-container";
 import { saveFile } from "@/features/data-export/download-data";
 import { safeFileName } from "@/features/data-export/file-names";
 import { DemandHeatmap } from "@/features/reports/demand-heatmap";
-import { ThemeModeContext, useThemeMode } from "@/features/theme/use-theme-mode";
 import { useAdminAnalyticsPatients } from "@/hooks/queries/use-admin";
-import { DEFAULT_BRAND_COLORS, resolveBrandPalette } from "@/lib/brand-theme";
 import { plural } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type { AnalyticsPeriod, ISODate, PatientsPeriod } from "@/types";
 import { PanelEnteringContext } from "../analytics-motion";
 import { periodKey } from "../analytics-period";
@@ -24,26 +19,10 @@ import { PatientsTable } from "./patients-table";
 import { demandMap, funnelSteps, summarize } from "./patients-view";
 import { PulsePanel } from "./pulse-panel";
 
-const AGENDA360 = resolveBrandPalette(DEFAULT_BRAND_COLORS);
 const TWO = "grid grid-cols-1 gap-x-10 gap-y-8 @[46rem]:grid-cols-2";
 
-/**
- * Todo lo de dentro, en el oscuro de la paleta del panel, sea cual sea el modo de la pantalla (pedido del dueño): las variables, las clases
- * `dark:` y los colores de las gráficas.
- */
-function DarkStage({ children }: { children: ReactNode }) {
-  const mode = useThemeMode();
-  const palettes = useContext(BrandPaletteContext);
-  const dark = useMemo(() => ({ ...mode, resolved: "dark" as const }), [mode]);
-  const container = modeContainer(palettes ?? AGENDA360, "dark");
-  return (
-    <ThemeModeContext value={dark}>
-      <div style={container.style} className={cn(container.className, "pulse-stage @container rounded-2xl bg-background p-4 text-foreground ring-1 ring-border sm:p-7")}>
-        {children}
-      </div>
-    </ThemeModeContext>
-  );
-}
+/** El panel del Pulso: una sola superficie, en el modo y con los colores que tenga puestos el sistema. */
+const STAGE = "pulse-stage @container rounded-2xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10 sm:p-7";
 
 interface PatientsTabProps {
   /** null: desde el inicio. */
@@ -102,7 +81,7 @@ export function PatientsTab({ period, today, selected, onSelect }: PatientsTabPr
   }
   return (
     <div data-still={entering ? undefined : ""}>
-      <DarkStage>
+      <div className={STAGE}>
         <PulsePanel data={patients.data} selected={business?.id ?? null} onSelect={onSelect} summary={summary} />
         {summary.otherCurrency > 0 && (
           <p className="mt-4 text-xs text-muted-foreground">
@@ -139,7 +118,7 @@ export function PatientsTab({ period, today, selected, onSelect }: PatientsTabPr
             </CardContent>
           </Card>
         </div>
-      </DarkStage>
+      </div>
     </div>
   );
 }
