@@ -119,7 +119,7 @@ export function PulsePanel({ data, selected, onSelect, summary }: PulsePanelProp
             {at !== null && (
               <span
                 aria-hidden
-                className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-foreground"
+                className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-foreground"
                 style={{ left: `${(x(index) / WIDTH) * 100}%`, top: `${(y(point.value) / HEIGHT) * 100}%` }}
               />
             )}
