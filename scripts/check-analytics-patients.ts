@@ -28,6 +28,7 @@ registerHooks({
 
 const { averageOf, demandMap, funnelSteps, rankBusinesses, share, summarize, topServices } = await import("../src/features/admin/analytics/patients/patients-view.ts");
 const { patientsSheets } = await import("../src/features/admin/analytics/patients/patients-export.ts");
+const { pulseLine, pulseShares, pulseTotal } = await import("../src/features/admin/analytics/patients/pulse-view.ts");
 type Business = Parameters<typeof summarize>[0][number];
 
 let failures = 0;
@@ -46,6 +47,10 @@ const business = (id: string, currency: string, revenue: number, completed: numb
   currency,
   registered: 10,
   upcoming: 1,
+  days: [
+    ["2026-11-29", 3, completed - 1, revenue, 2],
+    ["2026-12-01", 1, 1, 0, 3],
+  ],
   months: [{ month: "2026-11", registered: 4, totalRegistered: 10, firstTime: 2, returning: 1, completed, revenue }],
   figures: {
     registered: 4,
@@ -91,6 +96,22 @@ const map = demandMap(two.demand);
 ok(same(map.hours, [9, 10, 11]) && map.max === 4 && map.days[0] === 1, "el mapa, de lunes a domingo y sin huecos en las horas", map.hours);
 ok(demandMap([]).hours.length === 0 && demandMap([]).max === 0, "el mapa vacío");
 ok(same(rankBusinesses([A, E, B]).map((item) => item.id), ["E", "B", "A"]), "los negocios, de más a menos ganado");
+
+console.log("El Pulso");
+const range = { from: "2026-11-28", to: "2026-12-01" };
+const revenueLine = pulseLine([A, B, E], "revenue", range, "all", "USD");
+ok(same(revenueLine, [{ day: "2026-11-28", value: 0, added: 0 }, { day: "2026-11-29", value: 300.3, added: 300.3 }, { day: "2026-11-30", value: 300.3, added: 0 }]), "lo ganado se acumula, sin la otra moneda", revenueLine);
+const registeredLine = pulseLine([A], "registered", range, "all", "USD");
+ok(same(registeredLine.map((point) => point.value), [6, 9, 10]), "los registrados empiezan con los que ya había y terminan en el total, con los de hoy en el último día", registeredLine);
+for (const metric of ["revenue", "registered", "completed", "online"] as const) {
+  ok(pulseLine([A, B, E], metric, range, "all", "USD").at(-1)!.value === pulseTotal([A, B, E], metric, "all", "USD"), `la línea termina en su cifra (${metric})`);
+}
+ok(pulseLine([A], "revenue", { from: "2027-01-01", to: "2027-01-01" }, "2027-01", "USD").length === 0, "el día 1 de un mes todavía no hay línea");
+ok(pulseTotal([A, { ...B, registered: 99 }], "registered", "2026-11", "USD") === 20, "en un mes, los registrados que había entonces");
+const shares = pulseShares([A, B, E], "revenue", "all", "USD");
+ok(same(shares.map((item) => item.id), ["B", "A"]) && Math.abs(shares.reduce((sum, item) => sum + item.share, 0) - 1) < 1e-9, "cuánto pone cada negocio, de más a menos", shares);
+const crowd = pulseShares(Array.from({ length: 9 }, (_, index) => business(`N${index}`, "USD", 10, 1)), "revenue", "all", "USD");
+ok(crowd.length === 6 && crowd.at(-1)!.id === null && crowd.at(-1)!.value === 40, "los que no caben van en «Otros»", crowd);
 
 console.log("El Excel");
 const sheets = patientsSheets([A, B], two);

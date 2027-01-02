@@ -614,6 +614,18 @@ html:has([data-landing]) {
   }
 }
 
+/* El Resumen de la analítica (spec 085): lo que va debajo del Pulso no lleva cajas, sólo una línea encima. */
+.pulse-stage [data-slot="card"] {
+  padding-block: 1.5rem 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.pulse-stage [data-slot^="card-"] {
+  padding-inline: 0;
+}
+
 /* La barra de abajo del panel (spec 083) deja su sitio al teclado mientras se escribe. */
 body:has(main :is(textarea, input:not([type="checkbox"], [type="radio"], [type="date"], [type="time"], [type="file"])):focus) .bottom-bar {
   display: none;
