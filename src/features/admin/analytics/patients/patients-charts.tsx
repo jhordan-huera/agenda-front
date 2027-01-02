@@ -1,5 +1,5 @@
-import { useId, type ReactNode } from "react";
-import { Area, Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import type { ReactNode } from "react";
+import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,6 @@ import { averageOf, share, topServices, type FunnelStep } from "./patients-view"
 const ACTIVE_DOT = { style: { stroke: "var(--card)" } };
 /** El mes en curso, más claro: todavía crece. */
 const PARTIAL_OPACITY = 0.5;
-const NEW_OPACITY = 0.45;
 const BAR = { maxBarSize: 36, animationDuration: CHART_ANIMATION_MS };
 
 interface MonthsProps {
@@ -79,67 +78,11 @@ function MonthsChart({ months, current, currency, money, lines, spoken, children
   );
 }
 
-const cells = (months: PatientsMonth[], current: AnalyticsMonth, color: string, opacity = 1) =>
-  months.map((row) => <Cell key={row.month} fill={color} fillOpacity={opacity * (row.month === current ? PARTIAL_OPACITY : 1)} />);
+const cells = (months: PatientsMonth[], current: AnalyticsMonth, color: string) =>
+  months.map((row) => <Cell key={row.month} fill={color} fillOpacity={row.month === current ? PARTIAL_OPACITY : 1} />);
 
 /** Con muchos meses las cifras sobre las barras se pisan: quedan en la ayuda. */
 const labelled = (months: PatientsMonth[]) => months.length <= 6;
-
-/** Los registrados: el total que crece (área) y los que se sumaron cada mes (columnas). */
-export function RegisteredChart(props: MonthsProps) {
-  const { months, current } = props;
-  const gradient = useId();
-  const { colors } = useAnalyticsChartColors();
-  const animate = useChartAnimation();
-  // Lo nuevo, más suave que el total.
-  const soft = `color-mix(in srgb, ${colors.series} ${NEW_OPACITY * 100}%, transparent)`;
-  return (
-    <ChartCard
-      title="Pacientes registrados"
-      description="El total, mes a mes, y los que se sumaron en cada uno."
-      legend={
-        <ChartLegend
-          items={[
-            { label: "Total", color: colors.series },
-            { label: "Nuevos", color: soft, square: true },
-          ]}
-        />
-      }
-    >
-      <MonthsChart
-        {...props}
-        lines={(row) => [
-          { label: "Total", value: formatCount(row.totalRegistered), color: colors.series },
-          { label: "Nuevos", value: formatCount(row.registered), color: soft },
-        ]}
-        spoken={(row) => `${row.totalRegistered} en total, ${row.registered} nuevos`}
-      >
-        <defs>
-          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={colors.series} stopOpacity={0.3} />
-            <stop offset="100%" stopColor={colors.series} stopOpacity={0.02} />
-          </linearGradient>
-        </defs>
-        <Bar dataKey="registered" radius={[4, 4, 0, 0]} isAnimationActive={animate} {...BAR}>
-          {cells(months, current, colors.series, NEW_OPACITY)}
-        </Bar>
-        <Area
-          type="linear"
-          dataKey="totalRegistered"
-          stroke={colors.series}
-          strokeWidth={2.5}
-          fill={`url(#${gradient})`}
-          dot={{ r: 3.5, fill: colors.series, fillOpacity: 1, strokeWidth: 0 }}
-          activeDot={ACTIVE_DOT}
-          isAnimationActive={animate}
-          animationDuration={CHART_ANIMATION_MS}
-        >
-          {labelled(months) && <LabelList dataKey="totalRegistered" position="top" offset={8} fontSize={11} fontWeight={600} fill="var(--foreground)" />}
-        </Area>
-      </MonthsChart>
-    </ChartCard>
-  );
-}
 
 /** Los atendidos de cada mes: los que venían por primera vez y los que ya habían venido, apilados. */
 export function VisitorsChart(props: MonthsProps) {

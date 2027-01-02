@@ -1,4 +1,4 @@
-import { CalendarRange, ChartNoAxesCombined, HeartPulse, Info, Shapes, Sparkles, Table2, Users } from "@/components/icons";
+import { Activity, ChartNoAxesCombined, HeartPulse, Info, Table2 } from "@/components/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -21,7 +21,7 @@ import { HealthTab } from "@/features/admin/analytics/health-tab";
 import { PatientsTab } from "@/features/admin/analytics/patients/patients-tab";
 import { TypesTab } from "@/features/admin/analytics/types-tab";
 import { UsageTab } from "@/features/admin/analytics/usage-tab";
-import { useAdminAnalytics, useAdminAnalyticsMonths } from "@/hooks/queries/use-admin";
+import { useAdminAnalytics, useAdminAnalyticsMonths, useAdminAnalyticsPatients } from "@/hooks/queries/use-admin";
 import { DEFAULT_TIMEZONE } from "@/lib/constants/app";
 import { getZonedNow } from "@/lib/time";
 import type { AnalyticsMonth, AnalyticsPeriod, AnalyticsPeriodDays, ISODate } from "@/types";
@@ -31,13 +31,21 @@ import type { AnalyticsMonth, AnalyticsPeriod, AnalyticsPeriodDays, ISODate } fr
  * `?dias=` o `?mes=`) para recargar o volver sin perderlas.
  */
 const TABS = [
-  { value: "pacientes", label: "Pacientes e ingresos", short: "Pacientes", icon: Users },
-  { value: "comparar", label: "Comparar", short: "Comparar", icon: Table2 },
-  { value: "meses", label: "Mes a mes", short: "Meses", icon: CalendarRange },
-  { value: "tipos", label: "Por tipo de negocio", short: "Por tipo", icon: Shapes },
-  { value: "salud", label: "Salud y ventas", short: "Salud", icon: HeartPulse },
-  { value: "uso", label: "Uso y valor", short: "Uso", icon: Sparkles },
+  { value: "pacientes", label: "Resumen", group: "resumen" },
+  { value: "comparar", label: "Comparar", group: "negocios" },
+  { value: "meses", label: "Mes a mes", group: "negocios" },
+  { value: "tipos", label: "Por tipo", group: "negocios" },
+  { value: "salud", label: "Salud y ventas", group: "salud" },
+  { value: "uso", label: "Uso y valor", group: "salud" },
 ] as const;
+/** Las tres secciones (spec 085); dentro de «Negocios» y de «Salud y uso», sus vistas. */
+const GROUPS = [
+  { value: "resumen", label: "Resumen", icon: Activity },
+  { value: "negocios", label: "Negocios", icon: Table2 },
+  { value: "salud", label: "Salud y uso", icon: HeartPulse },
+] as const;
+type Group = (typeof GROUPS)[number]["value"];
+const ALL_BUSINESSES = "todos";
 type Tab = (typeof TABS)[number]["value"];
 const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.value === value);
 const PERIODS: AnalyticsPeriodDays[] = [30, 90];
@@ -69,10 +77,10 @@ function ComputedChip({ computedAt, today }: { computedAt: string; today: ISODat
 }
 
 /**
- * Analítica del super admin (spec 016; por mes, spec 057; «Tablero compacto», spec 066): arriba el periodo y las
- * cifras clave de toda la plataforma con sus gráficas (spec 081), iguales en las seis pestañas; debajo, cada pestaña en filas de tarjetas de
- * la misma altura. Las cifras las prepara el cron una vez al día (la «foto»): la página sólo la lee. Sin datos de
- * pacientes: sólo cifras por negocio y el contacto de cada propietario.
+ * Analítica del super admin (spec 016; por mes, spec 057; en tres secciones, spec 085). «Resumen» es el Pulso: los pacientes y lo ganado, de
+ * todos los negocios o de uno, desde el inicio o en un periodo. «Negocios» lleva las cifras clave de la plataforma y sus comparaciones, y
+ * «Salud y uso», a quién llamar y qué funciones usan. Las cifras las prepara el cron una vez al día (la «foto»): la página sólo la lee. Sin
+ * datos de pacientes: sólo cifras por negocio y el contacto de cada propietario.
  */
 export default function AdminAnalyticsPage() {
   const [params, setParams] = useSearchParams();
@@ -82,6 +90,9 @@ export default function AdminAnalyticsPage() {
     return isTab(requested) ? requested : "pacientes";
   });
   const [period, setPeriod] = useState<AnalyticsPeriod>(() => periodFromParams(params));
+  // «Todo» es sólo del Resumen: las demás secciones comparan periodos y van con 30 días, 90 o un mes.
+  const [sinceStart, setSinceStart] = useState(() => !params.has("dias") && !params.has("mes"));
+  const [business, setBusiness] = useState<string | null>(null);
   // La pestaña que acaba de abrirse (spec 066, historia 6): su panel lleva `data-entering` durante ENTERING_MS.
   const [entering, setEntering] = useState<Tab | null>(null);
   const enteringTimer = useRef<number | undefined>(undefined);
@@ -112,9 +123,22 @@ export default function AdminAnalyticsPage() {
   };
   const changePeriod = (next: AnalyticsPeriod) => {
     setPeriod(next);
+    setSinceStart(false);
     setParams((current) => periodParams(current, next), { replace: true });
   };
-  const changeDays = (value: string) => changePeriod({ days: value === "90" ? 90 : 30 });
+  const changeDays = (value: string) => {
+    if (value !== "todo") return changePeriod({ days: value === "90" ? 90 : 30 });
+    setSinceStart(true);
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("dias");
+        next.delete("mes");
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const changeMonth = (value: string) => {
     if (isMonth(value)) changePeriod({ month: value });
   };
@@ -162,7 +186,22 @@ export default function AdminAnalyticsPage() {
   const health = useAdminAnalytics(DEFAULT_PERIOD, { enabled: month !== null });
   const snapshot = analytics.data;
   const today = getZonedNow(DEFAULT_TIMEZONE).date;
-  const tabs = TABS.filter((item) => item.value !== "meses" || withMonths);
+  const group: Group = TABS.find((item) => item.value === activeTab)!.group;
+  const views = TABS.filter((item) => item.group === group && (item.value !== "meses" || withMonths));
+  // Cada sección se abre en la última vista que se miró de ella.
+  const lastView = useRef<Partial<Record<Group, Tab>>>({});
+  useEffect(() => {
+    lastView.current[group] = activeTab;
+  }, [group, activeTab]);
+  const changeGroup = (value: string) => {
+    const next = lastView.current[value as Group] ?? TABS.find((item) => item.group === value)?.value;
+    if (next) showTab(next);
+  };
+
+  const summary = group === "resumen";
+  const everything = summary && sinceStart;
+  // La misma consulta que la del Resumen: sólo para los nombres del selector.
+  const names = useAdminAnalyticsPatients("all").data?.businesses ?? [];
 
   // Al llegar la primera foto, la pestaña abierta también entra con su animación.
   const ready = Boolean(snapshot);
@@ -186,18 +225,40 @@ export default function AdminAnalyticsPage() {
       <PageTitle title="Analítica" />
       {/* El encabezado (spec 066): el título con cuándo se prepararon las cifras, el periodo en una línea y, a la
           derecha, «30 días», «90 días» y el mes, sin partirse. */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1 className="text-3xl font-extrabold tracking-[-0.02em]">Analítica</h1>
             {snapshot && <ComputedChip computedAt={snapshot.computedAt} today={today} />}
           </div>
-          <p className="text-muted-foreground">{snapshot ? periodLabel(snapshot) : "Cómo le va a cada negocio, frente a los demás y frente a su tipo."}</p>
+          <p className="text-muted-foreground">
+            {everything ? "Desde el inicio, hasta ayer" : snapshot ? periodLabel(snapshot) : "Cómo le va a cada negocio, frente a los demás y frente a su tipo."}
+          </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {/* Con un mes elegido, ninguna de las dos queda marcada. */}
-          <Tabs value={"days" in shown ? String(shown.days) : ""} onValueChange={changeDays}>
-            <TabsList aria-label="Periodo">
+        <div className="flex flex-wrap items-center gap-2">
+          {summary && names.length > 1 && (
+            <Select value={business ?? ALL_BUSINESSES} onValueChange={(value) => setBusiness(value === ALL_BUSINESSES ? null : value)}>
+              <SelectTrigger aria-label="Negocio" className="w-full min-w-0 bg-background sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="end" className="max-w-[calc(100vw-2rem)]">
+                <SelectItem value={ALL_BUSINESSES}>Todos los negocios</SelectItem>
+                {names.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {/* Con un mes elegido, ninguna queda marcada. */}
+          <Tabs value={everything ? "todo" : "days" in shown ? String(shown.days) : ""} onValueChange={changeDays} className="max-sm:w-full">
+            <TabsList aria-label="Periodo" className="max-sm:w-full">
+              {summary && (
+                <TabsTrigger value="todo" aria-label="Desde el inicio" className="px-3">
+                  Todo
+                </TabsTrigger>
+              )}
               {PERIODS.map((days) => (
                 <TabsTrigger key={days} value={String(days)} className="px-3">
                   {days} días
@@ -206,8 +267,8 @@ export default function AdminAnalyticsPage() {
             </TabsList>
           </Tabs>
           {withMonths && (
-            <Select value={month ?? ""} onValueChange={changeMonth} disabled={!available?.length}>
-              <SelectTrigger aria-label="Mes" className="w-full bg-background sm:w-52">
+            <Select value={everything ? "" : (month ?? "")} onValueChange={changeMonth} disabled={!available?.length}>
+              <SelectTrigger aria-label="Mes" className="w-full bg-background sm:w-44">
                 <SelectValue placeholder="Un mes" />
               </SelectTrigger>
               <SelectContent position="popper" align="end">
@@ -240,35 +301,40 @@ export default function AdminAnalyticsPage() {
         />
       ) : (
         <>
-          <AnalyticsKpis snapshot={snapshot} onPick={pickFromKpis} />
-          <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-[1.75fr_1fr]">
-            <DaysHero snapshot={snapshot} />
-            <OutcomesPanel snapshot={snapshot} onUnclosed={() => pickFromKpis("sin-cerrar", "desc")} />
-          </div>
-          <Tabs ref={tabsTop} value={activeTab} onValueChange={changeTab} className="scroll-mt-20 gap-5 lg:scroll-mt-6">
-            <div className="overflow-x-auto border-b">
-              <TabsList
-                variant="line"
-                aria-label="Secciones de la analítica"
-                className="w-full gap-1 p-0 group-data-horizontal/tabs:h-11 max-sm:grid max-sm:grid-cols-3 max-sm:group-data-horizontal/tabs:h-20 sm:w-fit sm:justify-start sm:gap-4"
-              >
-                {tabs.map(({ value, label, short, icon: Icon }) => (
-                  <TabsTrigger
-                    key={value}
-                    value={value}
-                    aria-label={label}
-                    className="flex-none px-0.5 text-[0.8125rem] max-[300px]:text-[0.6875rem] sm:px-1 sm:text-[0.9375rem] after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink"
-                  >
+          <Tabs value={group} onValueChange={changeGroup}>
+            <div className="border-b">
+              <TabsList variant="line" aria-label="Secciones de la analítica" className="w-full justify-start gap-4 p-0 group-data-horizontal/tabs:h-11 max-[340px]:gap-2 sm:gap-7">
+                {GROUPS.map(({ value, label, icon: Icon }) => (
+                  <TabsTrigger key={value} value={value} className="flex-none px-0.5 text-[0.9375rem] max-[340px]:text-xs after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-ink">
                     <Icon aria-hidden className="hidden sm:block" />
-                    <span className="2xl:hidden">{short}</span>
-                    <span className="hidden 2xl:inline">{label}</span>
+                    {label}
                   </TabsTrigger>
                 ))}
               </TabsList>
             </div>
+          </Tabs>
+          {group === "negocios" && (
+            <>
+              <AnalyticsKpis snapshot={snapshot} onPick={pickFromKpis} />
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 @[46rem]:grid-cols-[1.75fr_1fr]">
+                <DaysHero snapshot={snapshot} />
+                <OutcomesPanel snapshot={snapshot} onUnclosed={() => pickFromKpis("sin-cerrar", "desc")} />
+              </div>
+            </>
+          )}
+          <Tabs ref={tabsTop} value={activeTab} onValueChange={changeTab} className="scroll-mt-20 gap-5 lg:scroll-mt-6">
+            {!summary && (
+              <TabsList aria-label={GROUPS.find((item) => item.value === group)!.label} className="max-sm:w-full">
+                {views.map(({ value, label }) => (
+                  <TabsTrigger key={value} value={value} className="px-3 max-[340px]:px-1 max-[340px]:text-xs">
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            )}
             <TabsContent {...panel("pacientes")}>
               <PanelEnteringContext value={entering === "pacientes"}>
-                <PatientsTab period={shown} today={today} />
+                <PatientsTab period={sinceStart ? null : shown} today={today} selected={business} onSelect={setBusiness} />
               </PanelEnteringContext>
             </TabsContent>
             <TabsContent {...panel("comparar")}>

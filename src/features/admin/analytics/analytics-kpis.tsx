@@ -27,7 +27,7 @@ function PointsChip({ points, lowerIsBetter }: { points: number; lowerIsBetter?:
 }
 
 /**
- * Las cifras clave (specs 066 y 081): de toda la plataforma en el periodo elegido, en las seis pestañas, con su cambio y su forma. Cuentan
+ * Las cifras clave (specs 066 y 081): de toda la plataforma en el periodo elegido, en «Negocios», con su cambio y su forma. Cuentan
  * hasta su valor al cargar y al cambiar de periodo (sin «reducir movimiento»). «Negocios sanos» lleva a «Comparar» por salud; con un mes, que
  * no tiene salud (spec 057), sale cuántos tuvieron citas. Los ingresos y las citas sin cerrar van en las tarjetas de abajo.
  */
